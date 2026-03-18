@@ -1,89 +1,89 @@
-namespace IA_Library_ECS
+namespace CitosIALib.ECS
 {
-    public abstract class LayerComponent : ECSComponent
-    {
-    }
+	public abstract class LayerComponent : ECSComponent
+	{
+	}
 
-    public class Layer
-    {
-        public int neuronCount;
-        public float[,] weights;
+	public class Layer
+	{
+		public int neuronCount;
+		public float[,] weights;
 
-        public Layer(int neuronCount, float[,] weights)
-        {
-            this.neuronCount = neuronCount;
-            this.weights = weights;
-        }
+		public Layer(int neuronCount, float[,] weights)
+		{
+			this.neuronCount = neuronCount;
+			this.weights = weights;
+		}
 
-        public Layer(int neuronCount)
-        {
-            this.neuronCount = neuronCount;
-        }
-    }
+		public Layer(int neuronCount)
+		{
+			this.neuronCount = neuronCount;
+		}
+	}
 
-    public class InputLayerComponent : LayerComponent
-    {
-        public Layer layer;
-        public int inputCount;
-        
-        public InputLayerComponent(Layer layer)
-        {
-            this.layer = layer;
-        }
-    }
+	public class InputLayerComponent : LayerComponent
+	{
+		public Layer layer;
+		public int inputCount;
 
-    public class HiddenLayerComponent : LayerComponent
-    {
-        public Layer[] hiddenLayers;
-        public int HiggestLayerSize = 0;
+		public InputLayerComponent(Layer layer)
+		{
+			this.layer = layer;
+		}
+	}
 
-        public HiddenLayerComponent(Layer[] hiddenLayers)
-        {
-            this.hiddenLayers = hiddenLayers;
-            SetHighestLayerSize();
-        }
-        
-        public void SetHighestLayerSize()
-        {
-            foreach (var layer in this.hiddenLayers)
-            {
-                if (layer.neuronCount < HiggestLayerSize)
-                {
-                    HiggestLayerSize = layer.neuronCount;
-                }
-            }
-        }
-    }
+	public class HiddenLayerComponent : LayerComponent
+	{
+		public Layer[] hiddenLayers;
+		public int HiggestLayerSize = 0;
 
-    public class OutputLayerComponent : LayerComponent
-    {
-        public Layer layer;
+		public HiddenLayerComponent(Layer[] hiddenLayers)
+		{
+			this.hiddenLayers = hiddenLayers;
+			SetHighestLayerSize();
+		}
 
-        public OutputLayerComponent(Layer layer)
-        {
-            this.layer = layer;
-        }
-    }
+		public void SetHighestLayerSize()
+		{
+			foreach (var layer in this.hiddenLayers)
+			{
+				if (layer.neuronCount < HiggestLayerSize)
+				{
+					HiggestLayerSize = layer.neuronCount;
+				}
+			}
+		}
+	}
 
-    public class OutputComponent : ECSComponent
-    {
-        public float[] output;
+	public class OutputLayerComponent : LayerComponent
+	{
+		public Layer layer;
 
-        public OutputComponent(float[] output)
-        {
-            this.output = output;
-        }
-    }
+		public OutputLayerComponent(Layer layer)
+		{
+			this.layer = layer;
+		}
+	}
 
-    public class InputComponent : ECSComponent
-    {
-        public float[] inputs;
-        public int size;
-        
-        public InputComponent(float[] inputs, int size)
-        {
-            this.inputs = inputs;
-            this.size = size;
-        }
-    }
+	public class OutputComponent : ECSComponent
+	{
+		public float[] output;
+
+		public OutputComponent(float[] output)
+		{
+			this.output = output;
+		}
+	}
+
+	public class InputComponent : ECSComponent
+	{
+		public float[] inputs;
+		public int size;
+
+		public InputComponent(float[] inputs, int size)
+		{
+			this.inputs = inputs;
+			this.size = size;
+		}
+	}
 }

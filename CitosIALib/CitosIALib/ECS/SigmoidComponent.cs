@@ -1,9 +1,9 @@
-namespace IA_Library_ECS
+namespace CitosIALib.ECS
 {
-    public class SigmoidComponent : FloatComponent
-    {
-        public SigmoidComponent(float X) : base(X)
-        {
-        }
-    }
+	public class SigmoidComponent : FloatComponent
+	{
+		public SigmoidComponent(float X) : base(X)
+		{
+		}
+	}
 }

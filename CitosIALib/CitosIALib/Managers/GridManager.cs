@@ -1,7 +1,6 @@
-using System;
 using System.Numerics;
 
-namespace IA_Library
+namespace CitosIALib
 {
     public class GridManager
     {

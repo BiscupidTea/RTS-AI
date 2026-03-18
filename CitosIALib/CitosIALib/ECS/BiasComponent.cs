@@ -1,10 +1,9 @@
-namespace IA_Library_ECS
+namespace CitosIALib.ECS
 {
-    public class BiasComponent : FloatComponent
-    {
-        public BiasComponent(float X) : base(X)
-        {
-            
-        }
-    }
+	public class BiasComponent : FloatComponent
+	{
+		public BiasComponent(float X) : base(X)
+		{
+		}
+	}
 }

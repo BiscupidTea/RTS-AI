@@ -1,7 +1,4 @@
-using System.Collections.Generic;
-using System.IO;
-
-namespace IA_Library
+namespace CitosIALib
 {
     public class SaveDataSystem
     {

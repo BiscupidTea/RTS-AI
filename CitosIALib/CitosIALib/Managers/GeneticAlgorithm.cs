@@ -1,8 +1,6 @@
-using System;
-using System.Collections.Generic;
-using IA_Library.Brain;
+using CitosIALib.Brain;
 
-namespace IA_Library
+namespace CitosIALib
 {
     [Serializable]
     public class GeneticData

@@ -1,13 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using IA_Library_ECS;
-using IA_Library_FSM;
-using IA_Library.Brain;
+﻿using CitosIALib.Agents;
+using CitosIALib.Brain;
+using CitosIALib.ECS;
 using Random = System.Random;
 using Vector2 = System.Numerics.Vector2;
 
-namespace IA_Library
+namespace CitosIALib
 {
     [Serializable]
     public class Simulation

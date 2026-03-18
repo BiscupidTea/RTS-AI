@@ -1,13 +1,21 @@
-namespace IA_Library_ECS
+namespace CitosIALib.ECS
 {
-    public abstract class ECSComponent
-    {
-        private uint entityOwnerID = 0;
+	public abstract class ECSComponent
+	{
+		private uint entityOwnerID = 0;
 
-        public uint EntityOwnerID { get => entityOwnerID; set => entityOwnerID = value; }
+		public uint EntityOwnerID
+		{
+			get => entityOwnerID;
+			set => entityOwnerID = value;
+		}
 
-        protected ECSComponent() { }
+		protected ECSComponent()
+		{
+		}
 
-        public virtual void Dispose() { }
-    }
+		public virtual void Dispose()
+		{
+		}
+	}
 }

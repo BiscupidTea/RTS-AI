@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace IA_Library.Brain
+namespace CitosIALib.Brain
 {
     [Serializable]
     public class BrainData

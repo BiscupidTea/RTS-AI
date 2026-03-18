@@ -1,12 +1,12 @@
-namespace IA_Library_ECS
+namespace CitosIALib.ECS
 {
-    public abstract class FloatComponent : ECSComponent
-    {
-        public float X;
+	public abstract class FloatComponent : ECSComponent
+	{
+		public float X;
 
-        public FloatComponent(float X)
-        {
-            this.X = X;
-        }
-    }
+		public FloatComponent(float X)
+		{
+			this.X = X;
+		}
+	}
 }
