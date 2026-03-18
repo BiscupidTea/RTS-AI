@@ -14,7 +14,6 @@ namespace CitosIALib
 
         private int totalHerbivores;
         private int totalCarnivores;
-        private int totalScavengers;
         private int totalElite;
 
         private float mutationChance;
@@ -25,18 +24,15 @@ namespace CitosIALib
 
         public float averageHerbivoreFitness = 0;
         public float averageCarnivoreFitness = 0;
-        public float averageScavengerFitness = 0;
 
         public int finalHerbivoreAlive = 0;
         public int finalCarnivoreAlive = 0;
-        public int finalScavengerAlive = 0;
 
-        public event Action<int, float, int, float, int, float> OnFitnessCalculated;
+        public event Action<int, float, int, float> OnFitnessCalculated;
 
         //Agents
         public List<AgentHerbivore> Herbivore = new List<AgentHerbivore>();
         public List<AgentCarnivore> Carnivore = new List<AgentCarnivore>();
-        public List<AgentScavenger> Scavenger = new List<AgentScavenger>();
         public List<AgentPlant> Plants = new List<AgentPlant>();
 
         //Herbivore Brains
@@ -50,14 +46,9 @@ namespace CitosIALib
         private List<Brain.Brain> carnivoreMoveBrain = new List<Brain.Brain>();
         private List<Brain.Brain> carnivoreEatBrain = new List<Brain.Brain>();
 
-        //Scavenger Brains
-        private List<Brain.Brain> scavengerMainBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> scavengerFlockingBrain = new List<Brain.Brain>();
-
         //Save Brain Data
         private List<BrainData> herbivoreData;
         private List<BrainData> carnivoreData;
-        private List<BrainData> scavengerData;
 
         //Genetics Algorithm
         private GeneticData HeMainBrain;
@@ -67,8 +58,6 @@ namespace CitosIALib
         private GeneticData CaMainBrain;
         private GeneticData CaMoveBrain;
         private GeneticData CaEatBrain;
-        private GeneticData ScaMainBrain;
-        private GeneticData ScaFlockingBrain;
 
         public string fileToLoad;
         public string fileExtension;
@@ -82,14 +71,13 @@ namespace CitosIALib
         private SaveDataSystem manager = new SaveDataSystem();
 
         public Simulation(GridManager grid,
-            List<BrainData> herbivoreData, List<BrainData> carnivoreData, List<BrainData> scavengerData,
-            int totalHerbivores, int totalCarnivores, int totalScavengers, int totalElite,
+            List<BrainData> herbivoreData, List<BrainData> carnivoreData,
+            int totalHerbivores, int totalCarnivores, int totalElite,
             float mutationChance, float mutationRate, int generationLifeTime)
         {
             //Data
             this.herbivoreData = herbivoreData;
             this.carnivoreData = carnivoreData;
-            this.scavengerData = scavengerData;
 
             //Settings
             gridManager = grid;
@@ -97,7 +85,7 @@ namespace CitosIALib
 
             this.totalHerbivores = totalHerbivores;
             this.totalCarnivores = totalCarnivores;
-            this.totalScavengers = totalScavengers;
+            
             this.totalElite = totalElite;
             this.mutationChance = mutationChance;
             this.mutationRate = mutationRate;
@@ -131,14 +119,6 @@ namespace CitosIALib
                 carnivoreEatBrain.Add(Carnivore[i].eatBrain);
             }
 
-            for (int i = 0; i < totalScavengers; i++)
-            {
-                Scavenger.Add(new AgentScavenger(this, gridManager, scavengerData[0].CreateBrain(),
-                    scavengerData[1].CreateBrain()));
-                scavengerMainBrain.Add(Scavenger[i].mainBrain);
-                scavengerFlockingBrain.Add(Scavenger[i].flockingBrain);
-            }
-
             HeMainBrain = new GeneticData(totalElite, mutationChance, mutationRate, herbivoreMainBrain[0]);
             HeEatBrain = new GeneticData(totalElite, mutationChance, mutationRate, herbivoreEatBrain[0]);
             HeMoveFoodBrain = new GeneticData(totalElite, mutationChance, mutationRate, herbivoreMoveFoodBrain[0]);
@@ -146,8 +126,6 @@ namespace CitosIALib
             CaMainBrain = new GeneticData(totalElite, mutationChance, mutationRate, carnivoreMainBrain[0]);
             CaEatBrain = new GeneticData(totalElite, mutationChance, mutationRate, carnivoreEatBrain[0]);
             CaMoveBrain = new GeneticData(totalElite, mutationChance, mutationRate, carnivoreMoveBrain[0]);
-            ScaMainBrain = new GeneticData(totalElite, mutationChance, mutationRate, scavengerMainBrain[0]);
-            ScaFlockingBrain = new GeneticData(totalElite, mutationChance, mutationRate, scavengerFlockingBrain[0]);
 
             data.Add(HeMainBrain);
             data.Add(HeMoveEscapeBrain);
@@ -157,9 +135,6 @@ namespace CitosIALib
             data.Add(CaMainBrain);
             data.Add(CaMoveBrain);
             data.Add(CaEatBrain);
-
-            data.Add(ScaMainBrain);
-            data.Add(ScaFlockingBrain);
 
             foreach (GeneticData geneticData in data)
             {
@@ -187,12 +162,6 @@ namespace CitosIALib
                 CreateEntity(Carnivore[i].mainBrain);
                 CreateEntity(Carnivore[i].moveToFoodBrain);
                 CreateEntity(Carnivore[i].eatBrain);
-            }
-
-            for (int i = 0; i < totalScavengers; i++)
-            {
-                CreateEntity(Scavenger[i].mainBrain);
-                CreateEntity(Scavenger[i].flockingBrain);
             }
         }
 
@@ -237,11 +206,9 @@ namespace CitosIALib
 
             EpochHerbivore();
             EpochCarnivore();
-            EpochScavenger();
 
             OnFitnessCalculated?.Invoke(finalHerbivoreAlive, averageHerbivoreFitness,
-                finalCarnivoreAlive, averageCarnivoreFitness,
-                finalScavengerAlive, averageScavengerFitness);
+                finalCarnivoreAlive, averageCarnivoreFitness);
 
             string file = $"{filepath}{currentGeneration}.{fileExtension}";
             manager.SaveAll(file);
@@ -255,7 +222,6 @@ namespace CitosIALib
 
             averageHerbivoreFitness = 0;
             averageCarnivoreFitness = 0;
-            averageScavengerFitness = 0;
         }
 
         private void EpochHerbivore()
@@ -323,34 +289,6 @@ namespace CitosIALib
             EpochSingle(carnivoreEatBrain, isGenerationDead, CaEatBrain);
         }
 
-        private void EpochScavenger()
-        {
-            int count = 0;
-            float totalFitness = 0f;
-
-            foreach (AgentScavenger current in Scavenger)
-            {
-                current.ApplyFitness();
-                if (current.hasEaten)
-                {
-                    count++;
-                    totalFitness += current.mainBrain.fitness;
-                }
-                else
-                {
-                    current.mainBrain.Set0Fitness();
-                    current.flockingBrain.Set0Fitness();
-                }
-            }
-
-            finalScavengerAlive = count;
-            bool isGenerationDead = count <= 1;
-            averageScavengerFitness = isGenerationDead ? 0f : totalFitness;
-
-            EpochSingle(scavengerMainBrain, isGenerationDead, ScaMainBrain);
-            EpochSingle(scavengerFlockingBrain, isGenerationDead, ScaFlockingBrain);
-        }
-
         private void EpochSingle(List<Brain.Brain> brains, bool force, GeneticData data)
         {
             Genome[] newGenomes = GeneticAlgorithm.Epoch(GetGenomes(brains), data, force);
@@ -374,8 +312,6 @@ namespace CitosIALib
             CaMainBrain = dataToPaste[4];
             CaEatBrain = dataToPaste[5];
             CaMoveBrain = dataToPaste[6];
-            ScaMainBrain = dataToPaste[7];
-            ScaFlockingBrain = dataToPaste[8];
 
             manager.ClearDatasets();
             manager.AddDataset(HeMainBrain);
@@ -385,8 +321,6 @@ namespace CitosIALib
             manager.AddDataset(CaMainBrain);
             manager.AddDataset(CaEatBrain);
             manager.AddDataset(CaMoveBrain);
-            manager.AddDataset(ScaMainBrain);
-            manager.AddDataset(ScaFlockingBrain);
 
 
             currentGeneration = HeMainBrain.generationCount;
@@ -397,8 +331,6 @@ namespace CitosIALib
             RestoreBrainsData(carnivoreMainBrain, CaMainBrain);
             RestoreBrainsData(carnivoreEatBrain, CaEatBrain);
             RestoreBrainsData(carnivoreMoveBrain, CaMoveBrain);
-            RestoreBrainsData(scavengerMainBrain, ScaMainBrain);
-            RestoreBrainsData(scavengerFlockingBrain, ScaFlockingBrain);
             ResetPositions();
         }
 
@@ -440,22 +372,17 @@ namespace CitosIALib
 
         private void ResetPositions()
         {
-            foreach (var herb in Herbivore)
+            foreach (AgentHerbivore herb in Herbivore)
             {
                 herb.Reset();
             }
 
-            foreach (var carn in Carnivore)
+            foreach (AgentCarnivore carn in Carnivore)
             {
                 carn.Reset();
             }
 
-            foreach (var scav in Scavenger)
-            {
-                scav.Reset();
-            }
-
-            foreach (var plant in Plants)
+            foreach (AgentPlant plant in Plants)
             {
                 plant.Reset();
             }
@@ -469,11 +396,6 @@ namespace CitosIALib
             }
 
             foreach (AgentCarnivore current in Carnivore)
-            {
-                current.SettingBrainUpdate(deltaTime);
-            }
-
-            foreach (AgentScavenger current in Scavenger)
             {
                 current.SettingBrainUpdate(deltaTime);
             }
@@ -502,11 +424,6 @@ namespace CitosIALib
             }
 
             foreach (AgentCarnivore current in Carnivore)
-            {
-                current.Update(deltaTime);
-            }
-
-            foreach (AgentScavenger current in Scavenger)
             {
                 current.Update(deltaTime);
             }
@@ -648,17 +565,6 @@ namespace CitosIALib
             }
 
             return nearestPoint?.position;
-        }
-
-        public List<AgentScavenger> GetNearestScavengers(Vector2 position, int count)
-        {
-            List<AgentScavenger> sortedScavengers = Scavenger
-                .OrderBy(h => (h.position.X - position.X) * (h.position.X - position.X) +
-                              (h.position.Y - position.Y) * (h.position.Y - position.Y))
-                .Take(Math.Min(count, Carnivore.Count))
-                .ToList();
-
-            return sortedScavengers;
         }
 
         #endregion
