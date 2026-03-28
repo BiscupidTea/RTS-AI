@@ -1,83 +1,93 @@
 ﻿using System.Collections;
-using CitosIALib.Pathfinding;
 
 public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 	where NodeType : INode<CoordType>, new()
 	where CoordType : IEquatable<CoordType>, ICoordType<float>, new()
 {
 	private int id = 0;
-	private Algorithm algorithmType;
+
+	private NodeType[,] grid;
 	private IDictionary<int, NodeType> nodes = new Dictionary<int, NodeType>();
-	private float nodeGap = 0;
 
-	public Grapf(int rows, int collumns, int nodeGap, Algorithm algorithmType)
+	private int width;
+	private int height;
+	private float nodeGap;
+
+	public Grapf(int rows, int columns, float nodeGap)
 	{
+		width = rows;
+		height = columns;
 		this.nodeGap = nodeGap;
-		this.algorithmType = algorithmType;
-		CoordinateType startPosition = new CoordinateType();
 
-		for (int y = 0; y < collumns; y++)
+		grid = new NodeType[width, height];
+
+		for (int y = 0; y < height; y++)
 		{
-			for (int x = 0; x < rows; x++)
+			for (int x = 0; x < width; x++)
 			{
 				NodeType node = new NodeType();
 				CoordType coord = new CoordType();
 
-				startPosition.Init(0, 0);
-
-				coord.Init(startPosition.GetXY()[0] + (x * nodeGap), startPosition.GetXY()[1] - (y * nodeGap));
+				coord.Init(x * nodeGap, y * nodeGap);
 
 				node.SetCoordinate(coord);
 				node.SetBloqued(false);
 				node.SetNodeCost(0);
 				node.SetId(id);
+
+				grid[x, y] = node;
 				nodes.Add(id, node);
+
 				id++;
 			}
 		}
 
-		foreach (NodeType currentNode in nodes.Values)
+		for (int y = 0; y < height; y++)
 		{
-			SetNeighborsNodes(currentNode);
+			for (int x = 0; x < width; x++)
+			{
+				SetNeighbors(x, y);
+			}
 		}
 	}
 
-	public void SetNeighborsNodes(NodeType currentNode)
+	private void SetNeighbors(int x, int y)
 	{
-		foreach (NodeType neighbor in nodes.Values)
+		NodeType node = grid[x, y];
+
+		if (x > 0)
 		{
-			if (neighbor.GetCoordinate().GetXY()[0] == currentNode.GetCoordinate().GetXY()[0] &&
-			    Math.Abs(neighbor.GetCoordinate().GetXY()[1] - currentNode.GetCoordinate().GetXY()[1]) == 1)
-			{
-				currentNode.AddNeighbour(neighbor.GetId());
-			}
+			node.AddNeighbour(grid[x - 1, y].GetId());
+		}
 
-			else if (neighbor.GetCoordinate().GetXY()[1] == currentNode.GetCoordinate().GetXY()[1] &&
-			         Math.Abs(neighbor.GetCoordinate().GetXY()[0] - currentNode.GetCoordinate().GetXY()[0]) == 1)
-			{
-				currentNode.AddNeighbour(neighbor.GetId());
-			}
+		if (x < width - 1)
+		{
+			node.AddNeighbour(grid[x + 1, y].GetId());
+		}
 
-			if (algorithmType == Algorithm.AStarPathfinder ||
-			    algorithmType == Algorithm.DijstraPathfinder)
-			{
-				if (Math.Abs(neighbor.GetCoordinate().GetXY()[1] - currentNode.GetCoordinate().GetXY()[1]) == 1 &&
-				    Math.Abs(neighbor.GetCoordinate().GetXY()[0] - currentNode.GetCoordinate().GetXY()[0]) == 1)
-					currentNode.AddNeighbour(neighbor.GetId());
-			}
+		if (y > 0)
+		{
+			node.AddNeighbour(grid[x, y - 1].GetId());
+		}
+
+		if (y < height - 1)
+		{
+			node.AddNeighbour(grid[x, y + 1].GetId());
 		}
 	}
 
 	public ICollection<NodeType> GetNeighborsNodes(int nodeId)
 	{
-		List<NodeType> Neighbors = new List<NodeType>();
+		List<NodeType> neighbors = new List<NodeType>();
 
-		for (int i = 0; i < nodes[nodeId].GetNeighboursID().Count; i++)
+		List<int> ids = nodes[nodeId].GetNeighboursID();
+
+		for (int i = 0; i < ids.Count; i++)
 		{
-			Neighbors.Add(nodes[nodes[nodeId].GetNeighboursID()[i]]);
+			neighbors.Add(nodes[ids[i]]);
 		}
 
-		return Neighbors;
+		return neighbors;
 	}
 
 	public float GetDistanceBetweenNodes(NodeType A, NodeType B)
@@ -87,18 +97,15 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	public NodeType SerchNearNode(float x, float y)
 	{
-		foreach (KeyValuePair<int, NodeType> serchNode in nodes)
-		{
-			if (serchNode.Value.GetCoordinate().GetXY()[0] == (int)x)
-			{
-				if (serchNode.Value.GetCoordinate().GetXY()[1] == (int)y)
-				{
-					return serchNode.Value;
-				}
-			}
-		}
+		int gridX = (int)(x / nodeGap);
+		int gridY = (int)(y / nodeGap);
 
-		return nodes[0];
+		if (gridX < 0) gridX = 0;
+		if (gridY < 0) gridY = 0;
+		if (gridX >= width) gridX = width - 1;
+		if (gridY >= height) gridY = height - 1;
+
+		return grid[gridX, gridY];
 	}
 
 	public IEnumerator<NodeType> GetEnumerator()
@@ -113,7 +120,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	public void Add(NodeType item)
 	{
-		nodes.Values.Add(item);
+		nodes.Add(item.GetId(), item);
 	}
 
 	public void Clear()
@@ -123,7 +130,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	public bool Contains(NodeType item)
 	{
-		return nodes.Values.Contains(item);
+		return nodes.ContainsKey(item.GetId());
 	}
 
 	public void CopyTo(NodeType[] array, int arrayIndex)
@@ -133,9 +140,16 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	public bool Remove(NodeType item)
 	{
-		return nodes.Values.Remove(item);
+		return nodes.Remove(item.GetId());
 	}
 
-	public int Count { get; }
-	public bool IsReadOnly { get; }
+	public int Count
+	{
+		get { return nodes.Count; }
+	}
+
+	public bool IsReadOnly
+	{
+		get { return false; }
+	}
 }

@@ -68,19 +68,19 @@
 		{
 			case NodeTypeCost.Mountain:
 				isBlocked = false;
-				nodeCost = 0;
+				nodeCost = 10;
 				break;
 			case NodeTypeCost.Plain:
 				isBlocked = false;
-				nodeCost = 0;
+				nodeCost = 10;
 				break;
 			case NodeTypeCost.Sand:
 				isBlocked = false;
-				nodeCost = 0;
+				nodeCost = 10;
 				break;
 			case NodeTypeCost.Lagoon:
 				isBlocked = false;
-				nodeCost = 0;
+				nodeCost = 10;
 				break;
 		}
 
