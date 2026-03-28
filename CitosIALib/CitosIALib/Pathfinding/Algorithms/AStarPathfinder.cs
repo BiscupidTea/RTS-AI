@@ -6,7 +6,13 @@
 	{
 		protected override float Distance(NodeType A, NodeType B, IGraph<NodeType> graph)
 		{
-			return graph.GetDistanceBetweenNodes(A, B);
+			float[] a = A.GetCoordinate().GetXY();
+			float[] b = B.GetCoordinate().GetXY();
+
+			float dx = Math.Abs(a[0] - b[0]);
+			float dy = Math.Abs(a[1] - b[1]);
+
+			return dx + dy;
 		}
 
 		protected override ICollection<NodeType> GetNeighbors(NodeType node, IGraph<NodeType> graph)
