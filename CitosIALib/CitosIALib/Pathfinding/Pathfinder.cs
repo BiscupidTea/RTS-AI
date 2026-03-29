@@ -2,7 +2,7 @@ namespace CitosIALib.Pathfinding
 {
 	public abstract class Pathfinder<NodeType, CoordType>
 		where NodeType : INode<CoordType>
-		where CoordType : IEquatable<CoordType>, ICoordType<float>, new()
+		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
 		public List<NodeType> FindPath(
 			NodeType startNode,

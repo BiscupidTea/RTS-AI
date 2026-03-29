@@ -2,7 +2,7 @@
 
 public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 	where NodeType : INode<CoordType>, new()
-	where CoordType : IEquatable<CoordType>, ICoordType<float>, new()
+	where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 {
 	private int id = 0;
 
@@ -92,7 +92,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	public float GetDistanceBetweenNodes(NodeType A, NodeType B)
 	{
-		return A.GetCoordinate().DistanceTo(B.GetCoordinate().GetXY());
+		return A.GetCoordinate().DistanceTo(B.GetCoordinate());
 	}
 
 	public NodeType SerchNearNode(float x, float y)

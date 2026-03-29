@@ -2,7 +2,7 @@ namespace CitosIALib.Pathfinding
 {
     public class Voronoi<NodeType, CoordType>
         where NodeType : INode<CoordType>
-        where CoordType : IEquatable<CoordType>, ICoordType<float>, new()
+        where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
     {
         private Dictionary<NodeType, int> owners;
         private Dictionary<NodeType, int> costs;

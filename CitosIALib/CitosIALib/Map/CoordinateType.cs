@@ -1,52 +1,64 @@
 using System.Numerics;
 
-public class CoordinateType : ICoordType<float>, IEquatable<CoordinateType>
+namespace CitosIALib.Map
 {
-	private Vector2 coordinate;
-
-	public void Init(params float[] parameter)
+	public class CoordinateType : ICoordType<float, CoordinateType>, IEquatable<CoordinateType>
 	{
-		coordinate = new Vector2(parameter[0], parameter[1]);
-	}
+		private Vector2 coordinate;
 
-	public float[] GetXY()
-	{
-		float[] result = new float[2];
-		result[0] = coordinate.X;
-		result[1] = coordinate.Y;
-		return result;
-	}
-
-	public float DistanceTo(float[] coordinates)
-	{
-		Vector2 other = new Vector2(coordinates[0], coordinates[1]);
-		return Vector2.Distance(coordinate, other);
-	}
-
-	public bool Equals(CoordinateType other)
-	{
-		if (other == null)
+		public void Init(params float[] parameter)
 		{
-			return false;
+			if (parameter == null || parameter.Length < 2)
+			{
+				throw new ArgumentException("Invalid parameters");
+			}
+
+			coordinate = new Vector2(parameter[0], parameter[1]);
 		}
 
-		return coordinate.X == other.coordinate.X &&
-		       coordinate.Y == other.coordinate.Y;
-	}
-
-	public override bool Equals(object obj)
-	{
-		CoordinateType other = obj as CoordinateType;
-		if (other == null)
+		public float[] GetXY()
 		{
-			return false;
+			float[] result = new float[2];
+			result[0] = coordinate.X;
+			result[1] = coordinate.Y;
+			return result;
 		}
 
-		return Equals(other);
-	}
+		public float DistanceTo(CoordinateType other)
+		{
+			return Vector2.Distance(coordinate, other.coordinate);
+		}
 
-	public override int GetHashCode()
-	{
-		return HashCode.Combine(coordinate.X, coordinate.Y);
+		public bool Equals(CoordinateType other)
+		{
+			if (other == null)
+			{
+				return false;
+			}
+
+			float epsilon = 0.0001f;
+
+			return Math.Abs(coordinate.X - other.coordinate.X) < epsilon &&
+			       Math.Abs(coordinate.Y - other.coordinate.Y) < epsilon;
+		}
+
+		public override bool Equals(object obj)
+		{
+			CoordinateType other = obj as CoordinateType;
+			if (other == null)
+			{
+				return false;
+			}
+
+			return Equals(other);
+		}
+
+		public override int GetHashCode()
+		{
+			float precision = 0.0001f;
+			int x = (int)(coordinate.X / precision);
+			int y = (int)(coordinate.Y / precision);
+			return HashCode.Combine(x, y);
+		}
 	}
 }

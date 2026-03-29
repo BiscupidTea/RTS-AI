@@ -2,7 +2,7 @@
 {
 	public class DijkstraPathfinder<NodeType, CoordType> : Pathfinder<NodeType, CoordType>
 		where NodeType : INode<CoordType>
-		where CoordType : IEquatable<CoordType>, ICoordType<float>, new()
+		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
 		protected override float Distance(NodeType A, NodeType B, IGraph<NodeType> graph)
 		{

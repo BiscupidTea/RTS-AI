@@ -1,7 +1,7 @@
-public interface ICoordType<T>
+public interface ICoordType<T, TCoord>
+	where TCoord : ICoordType<T, TCoord>
 {
-    public void Init(params T[] parameter);
-    public T[] GetXY();
-
-    public float DistanceTo(T[] coordinates);
+	void Init(params T[] parameter);
+	T[] GetXY();
+	float DistanceTo(TCoord other);
 }
