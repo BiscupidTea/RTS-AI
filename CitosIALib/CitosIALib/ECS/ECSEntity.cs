@@ -4,44 +4,17 @@ namespace CitosIALib.ECS
 	{
 		private class EntityID
 		{
-			private static uint LastEntityID = 0;
-			internal static uint GetNew() => LastEntityID++;
+			private static uint lastEntityID = 0;
+			internal static uint GetNew() => lastEntityID++;
 		}
 
-		private uint ID;
-		private List<Type> componentsType;
+		private uint id;
 
 		public ECSEntity()
 		{
-			ID = EntityID.GetNew();
-			componentsType = new List<Type>();
+			id = EntityID.GetNew();
 		}
 
-		public uint GetID() => ID;
-
-		public void Dispose()
-		{
-			componentsType.Clear();
-		}
-
-		public void AddComponentType<ComponentType>() where ComponentType : ECSComponent
-		{
-			AddComponentType(typeof(ComponentType));
-		}
-
-		public void AddComponentType(Type ComponentType)
-		{
-			componentsType.Add(ComponentType);
-		}
-
-		public bool ContainsComponentType<ComponentType>() where ComponentType : ECSComponent
-		{
-			return ContainsComponentType(typeof(ComponentType));
-		}
-
-		public bool ContainsComponentType(Type ComponentType)
-		{
-			return componentsType.Contains(ComponentType);
-		}
+		public uint GetID() => id;
 	}
 }
