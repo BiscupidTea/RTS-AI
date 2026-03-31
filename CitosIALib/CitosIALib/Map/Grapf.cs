@@ -1,9 +1,11 @@
 ﻿using System.Collections;
+using CitosIALib.Tools;
 
-public class Grapf<NodeType, CoordType> : IGraph<NodeType>
+public class Grapf<NodeType, CoordType> : IGraph<NodeType>, IService
 	where NodeType : INode<CoordType>, new()
 	where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 {
+	public bool IsPersistance => false;
 	private int id = 0;
 
 	private NodeType[,] grid;
