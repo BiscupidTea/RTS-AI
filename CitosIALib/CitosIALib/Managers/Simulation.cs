@@ -1,5 +1,5 @@
 ﻿using CitosIALib.Agents;
-using CitosIALib.Brain;
+using CitosIALib.Brains;
 using CitosIALib.ECS;
 using Random = System.Random;
 using Vector2 = System.Numerics.Vector2;
@@ -9,7 +9,6 @@ namespace CitosIALib
     [Serializable]
     public class Simulation
     {
-        public GridManager gridManager;
         private int currentGeneration = 0;
 
         private int totalHerbivores;
@@ -36,15 +35,15 @@ namespace CitosIALib
         public List<AgentPlant> Plants = new List<AgentPlant>();
 
         //Herbivore Brains
-        private List<Brain.Brain> herbivoreMainBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> herbivoreMoveFoodBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> herbivoreMoveEscapeBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> herbivoreEatBrain = new List<Brain.Brain>();
+        private List<Brains.Brain> herbivoreMainBrain = new List<Brains.Brain>();
+        private List<Brains.Brain> herbivoreMoveFoodBrain = new List<Brains.Brain>();
+        private List<Brains.Brain> herbivoreMoveEscapeBrain = new List<Brains.Brain>();
+        private List<Brains.Brain> herbivoreEatBrain = new List<Brains.Brain>();
 
         //Carnivore Brains
-        private List<Brain.Brain> carnivoreMainBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> carnivoreMoveBrain = new List<Brain.Brain>();
-        private List<Brain.Brain> carnivoreEatBrain = new List<Brain.Brain>();
+        private List<Brains.Brain> carnivoreMainBrain = new List<Brains.Brain>();
+        private List<Brains.Brain> carnivoreMoveBrain = new List<Brains.Brain>();
+        private List<Brains.Brain> carnivoreEatBrain = new List<Brains.Brain>();
 
         //Save Brain Data
         private List<BrainData> herbivoreData;
@@ -67,11 +66,10 @@ namespace CitosIALib
         Random random = new Random();
 
         public bool isActive;
-        private Dictionary<uint, Brain.Brain> entities;
+        private Dictionary<uint, Brains.Brain> entities;
         private SaveDataSystem manager = new SaveDataSystem();
 
-        public Simulation(GridManager grid,
-            List<BrainData> herbivoreData, List<BrainData> carnivoreData,
+        public Simulation(List<BrainData> herbivoreData, List<BrainData> carnivoreData,
             int totalHerbivores, int totalCarnivores, int totalElite,
             float mutationChance, float mutationRate, int generationLifeTime)
         {
@@ -80,7 +78,6 @@ namespace CitosIALib
             this.carnivoreData = carnivoreData;
 
             //Settings
-            gridManager = grid;
             this.generationLifeTime = generationLifeTime;
 
             this.totalHerbivores = totalHerbivores;
@@ -92,7 +89,7 @@ namespace CitosIALib
 
             ECSManager.Init();
             CreateEntities();
-            entities = new Dictionary<uint, Brain.Brain>();
+            entities = new Dictionary<uint, Brains.Brain>();
             CreateECSEntities();
             CreateNewGeneration();
         }
@@ -101,7 +98,7 @@ namespace CitosIALib
         {
             for (int i = 0; i < totalHerbivores; i++)
             {
-                Herbivore.Add(new AgentHerbivore(this, gridManager, herbivoreData[0].CreateBrain(),
+                Herbivore.Add(new AgentHerbivore(this, herbivoreData[0].CreateBrain(),
                     herbivoreData[1].CreateBrain(), herbivoreData[2].CreateBrain(), herbivoreData[3].CreateBrain()));
 
                 herbivoreMainBrain.Add(Herbivore[i].mainBrain);
@@ -112,7 +109,7 @@ namespace CitosIALib
 
             for (int i = 0; i < totalCarnivores; i++)
             {
-                Carnivore.Add(new AgentCarnivore(this, gridManager, carnivoreData[0].CreateBrain(),
+                Carnivore.Add(new AgentCarnivore(this, carnivoreData[0].CreateBrain(),
                     carnivoreData[1].CreateBrain(), carnivoreData[2].CreateBrain()));
                 carnivoreMainBrain.Add(Carnivore[i].mainBrain);
                 carnivoreMoveBrain.Add(Carnivore[i].moveToFoodBrain);
@@ -143,7 +140,7 @@ namespace CitosIALib
 
             for (int i = 0; i < totalHerbivores * 2; i++)
             {
-                Plants.Add(new AgentPlant(this, gridManager));
+                Plants.Add(new AgentPlant(this));
             }
         }
 
@@ -165,7 +162,7 @@ namespace CitosIALib
             }
         }
 
-        private void CreateEntity(Brain.Brain brain)
+        private void CreateEntity(Brains.Brain brain)
         {
             uint entityID = ECSManager.CreateEntity();
             ECSManager.AddComponent<InputLayerComponent>(entityID, new InputLayerComponent(brain.GetInputLayer()));
@@ -212,7 +209,7 @@ namespace CitosIALib
 
             string file = $"{filepath}{currentGeneration}.{fileExtension}";
             manager.SaveAll(file);
-            foreach (KeyValuePair<uint, Brain.Brain> entity in entities)
+            foreach (KeyValuePair<uint, Brains.Brain> entity in entities)
             {
                 HiddenLayerComponent inputComponent = ECSManager.GetComponent<HiddenLayerComponent>(entity.Key);
                 inputComponent.hiddenLayers = entity.Value.GetHiddenLayers();
@@ -289,14 +286,14 @@ namespace CitosIALib
             EpochSingle(carnivoreEatBrain, isGenerationDead, CaEatBrain);
         }
 
-        private void EpochSingle(List<Brain.Brain> brains, bool force, GeneticData data)
+        private void EpochSingle(List<Brains.Brain> brains, bool force, GeneticData data)
         {
             Genome[] newGenomes = GeneticAlgorithm.Epoch(GetGenomes(brains), data, force);
             data.lastGenome = newGenomes;
 
             for (int i = 0; i < brains.Count; i++)
             {
-                brains[i] = new Brain.Brain(data.brainStructure);
+                brains[i] = new Brains.Brain(data.brainStructure);
                 brains[i].SetWeights(newGenomes[i].genome);
             }
         }
@@ -334,7 +331,7 @@ namespace CitosIALib
             ResetPositions();
         }
 
-        private void RestoreBrainsData(List<Brain.Brain> brains, GeneticData info)
+        private void RestoreBrainsData(List<Brains.Brain> brains, GeneticData info)
         {
             for (int i = 0; i < brains.Count; i++)
             {
@@ -344,12 +341,12 @@ namespace CitosIALib
                     counter -= info.lastGenome.Length;
                 }
 
-                brains[counter] = new Brain.Brain(info.brainStructure);
+                brains[counter] = new Brains.Brain(info.brainStructure);
                 brains[counter].SetWeights(info.lastGenome[counter].genome);
             }
         }
 
-        private static Genome[] GetGenomes(List<Brain.Brain> brains)
+        private static Genome[] GetGenomes(List<Brains.Brain> brains)
         {
             List<Genome> genomes = new List<Genome>();
             foreach (var brain in brains)
@@ -403,7 +400,7 @@ namespace CitosIALib
 
         private void UpdateInputs()
         {
-            foreach (KeyValuePair<uint, Brain.Brain> entity in entities)
+            foreach (KeyValuePair<uint, Brains.Brain> entity in entities)
             {
                 InputComponent inputComponent = ECSManager.GetComponent<InputComponent>(entity.Key);
                 inputComponent.inputs = entity.Value.inputs;
@@ -412,7 +409,7 @@ namespace CitosIALib
 
         public void UpdateOutputs(float deltaTime)
         {
-            foreach (KeyValuePair<uint, Brain.Brain> entity in entities)
+            foreach (KeyValuePair<uint, Brains.Brain> entity in entities)
             {
                 OutputComponent output = ECSManager.GetComponent<OutputComponent>(entity.Key);
                 entity.Value.outputs = output.output;
@@ -449,124 +446,5 @@ namespace CitosIALib
 
             currentTurn = 0;
         }
-
-        #region Getters
-
-        public AgentPlant GetNearestPlantAgents(Vector2 position)
-        {
-            AgentPlant nearestPoint = Plants[0];
-            float minDistanceSquared = (Plants[0].position.X - position.X) * (Plants[0].position.X - position.X) +
-                                       (Plants[0].position.Y - position.Y) * (Plants[0].position.Y - position.Y);
-
-            foreach (AgentPlant point in Plants)
-            {
-                float distanceSquared = (point.position.X - position.X) * (point.position.X - position.X) +
-                                        (point.position.Y - position.Y) * (point.position.Y - position.Y);
-                if (distanceSquared < minDistanceSquared)
-                {
-                    minDistanceSquared = distanceSquared;
-                    nearestPoint = point;
-                }
-            }
-
-            return nearestPoint;
-        }
-
-        public Vector2 GetNearestPlantPosition(Vector2 position)
-        {
-            AgentPlant nearestPoint = Plants[0];
-            float minDistanceSquared = (Plants[0].position.X - position.X) * (Plants[0].position.X - position.X) +
-                                       (Plants[0].position.Y - position.Y) * (Plants[0].position.Y - position.Y);
-
-            foreach (AgentPlant point in Plants)
-            {
-                float distanceSquared = (point.position.X - position.X) * (point.position.X - position.X) +
-                                        (point.position.Y - position.Y) * (point.position.Y - position.Y);
-                if (distanceSquared < minDistanceSquared)
-                {
-                    minDistanceSquared = distanceSquared;
-                    nearestPoint = point;
-                }
-            }
-
-            return nearestPoint.position;
-        }
-
-        public List<Vector2> GetNearestCarnivoresPositions(Vector2 position, int count)
-        {
-            var sortedCarnivores = Carnivore
-                .OrderBy(h => (h.position.X - position.X) * (h.position.X - position.X) +
-                              (h.position.Y - position.Y) * (h.position.Y - position.Y))
-                .Select(h => h.position)
-                .Take(Math.Min(count, Carnivore.Count))
-                .ToList();
-
-            return sortedCarnivores;
-        }
-
-        public AgentHerbivore GetNearestHerbivoreAgent(Vector2 position)
-        {
-            AgentHerbivore nearestPoint = Herbivore[0];
-            float minDistanceSquared = (Herbivore[0].position.X - position.X) * (Herbivore[0].position.X - position.X) +
-                                       (Herbivore[0].position.Y - position.Y) * (Herbivore[0].position.Y - position.Y);
-
-            foreach (var point in Herbivore)
-            {
-                float distanceSquared = (point.position.X - position.X) * (point.position.X - position.X) +
-                                        (point.position.Y - position.Y) * (point.position.Y - position.Y);
-                if (distanceSquared < minDistanceSquared)
-                {
-                    minDistanceSquared = distanceSquared;
-                    nearestPoint = point;
-                }
-            }
-
-            return nearestPoint;
-        }
-
-        public Vector2 GetNearestHerbivorePosition(Vector2 position)
-        {
-            AgentHerbivore nearestPoint = Herbivore[0];
-            float minDistanceSquared = (Herbivore[0].position.X - position.X) * (Herbivore[0].position.X - position.X) +
-                                       (Herbivore[0].position.Y - position.Y) * (Herbivore[0].position.Y - position.Y);
-
-            foreach (var point in Herbivore)
-            {
-                float distanceSquared = (point.position.X - position.X) * (point.position.X - position.X) +
-                                        (point.position.Y - position.Y) * (point.position.Y - position.Y);
-                if (distanceSquared < minDistanceSquared)
-                {
-                    minDistanceSquared = distanceSquared;
-                    nearestPoint = point;
-                }
-            }
-
-            return nearestPoint.position;
-        }
-
-        public Vector2? GetNearestDeadHerbivorePosition(Vector2 position)
-        {
-            AgentHerbivore nearestPoint = null;
-            float minDistanceSquared = float.MaxValue;
-
-            foreach (var point in Herbivore)
-            {
-                if (!point.CanBeEaten())
-                    continue;
-
-                float distanceSquared = (point.position.X - position.X) * (point.position.X - position.X) +
-                                        (point.position.Y - position.Y) * (point.position.Y - position.Y);
-
-                if (distanceSquared < minDistanceSquared)
-                {
-                    minDistanceSquared = distanceSquared;
-                    nearestPoint = point;
-                }
-            }
-
-            return nearestPoint?.position;
-        }
-
-        #endregion
     }
 }

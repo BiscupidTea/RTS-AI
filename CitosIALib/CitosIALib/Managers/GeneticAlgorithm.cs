@@ -1,4 +1,4 @@
-using CitosIALib.Brain;
+using CitosIALib.Brains;
 
 namespace CitosIALib
 {
@@ -10,7 +10,7 @@ namespace CitosIALib
         public float mutationChance = 0.0f;
         public float mutationRate = 0.0f;
         public readonly int maxStalledGenerationsUntilEvolve = 5;
-        public Brain.Brain brainStructure;
+        public Brains.Brain brainStructure;
         public Genome[] lastGenome = Array.Empty<Genome>();
         public int generationStalled = 0;
         public int generationCount = 0;
@@ -33,7 +33,7 @@ namespace CitosIALib
             mutationRate = BitConverter.ToSingle(data, offset);
             offset += sizeof(float);
 
-            brainStructure = new Brain.Brain(data, ref offset);
+            brainStructure = new Brains.Brain(data, ref offset);
 
             lastGenome = CreateGenomeArray(data, ref offset);
 
@@ -86,7 +86,7 @@ namespace CitosIALib
             return bytes.ToArray();
         }
 
-        public GeneticData(int eliteCount, float mutationChance, float mutationRate, Brain.Brain brain,
+        public GeneticData(int eliteCount, float mutationChance, float mutationRate, Brains.Brain brain,
             int maxStalledGenerationsUntilEvolve = 5)
         {
             this.eliteCount = eliteCount;
@@ -231,7 +231,7 @@ namespace CitosIALib
             return data.lastGenome;
         }
 
-        private static void CalculateNeuronsToAdd(Brain.Brain brain)
+        private static void CalculateNeuronsToAdd(Brains.Brain brain)
         {
             newNeuronToAddQuantity = random.Next(1, 3);
             randomLayer = random.Next(1, brain.layers.Count - 1);
