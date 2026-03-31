@@ -1,4 +1,4 @@
-namespace CitosIALib.Brain
+namespace CitosIALib.Brains
 {
     [Serializable]
     public class NeuronLayer

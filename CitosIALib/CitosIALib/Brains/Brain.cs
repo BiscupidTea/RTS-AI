@@ -1,6 +1,6 @@
 using CitosIALib.ECS;
 
-namespace CitosIALib.Brain
+namespace CitosIALib.Brains
 {
 	[Serializable]
 	public class Brain

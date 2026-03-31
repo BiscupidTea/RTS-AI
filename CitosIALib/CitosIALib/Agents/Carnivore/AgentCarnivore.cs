@@ -4,14 +4,14 @@ namespace CitosIALib.Agents
 {
 	public class AgentCarnivore : Agent
 	{
-		public Brain.Brain moveToFoodBrain = new Brain.Brain();
-		public Brain.Brain eatBrain = new Brain.Brain();
+		public Brains.Brain moveToFoodBrain = new Brains.Brain();
+		public Brains.Brain eatBrain = new Brains.Brain();
 		int counterEating = 0;
 		Vector2 nearestFoodPosition;
 		AgentHerbivore herbivore;
 
-		public AgentCarnivore(Simulation simulation, GridManager gridManager,
-			Brain.Brain mainBrain, Brain.Brain moveToFoodBrain, Brain.Brain eatBrain) : base(simulation, gridManager, mainBrain)
+		public AgentCarnivore(Simulation simulation,
+			Brains.Brain mainBrain, Brains.Brain moveToFoodBrain, Brains.Brain eatBrain) : base(simulation, mainBrain)
 		{
 			Action<bool> onHasEantenEnoughFood;
 			Action<Vector2> onMove;
@@ -72,7 +72,6 @@ namespace CitosIALib.Agents
 
 			currentFood = 0;
 			hasEaten = false;
-			position = gridManager.GetRandomValuePositionGrid();
 
 			fsmController.ForcedState(Behaviours.MoveToFood);
 		}
@@ -91,7 +90,6 @@ namespace CitosIALib.Agents
 
 		public override void MoveTo(Vector2 direction)
 		{
-			position = gridManager.GetNewPositionInGrid(position, direction);
 		}
 
 		public override void SettingBrainUpdate(float deltaTime)

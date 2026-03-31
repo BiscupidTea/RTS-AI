@@ -7,7 +7,7 @@ namespace CitosIALib.Agents
 		private int lives = 5;
 		private bool isAlive = true;
 
-		public AgentPlant(Simulation simulation, GridManager gridManager) : base(simulation, gridManager, null)
+		public AgentPlant(Simulation simulation) : base(null)
 		{
 		}
 
@@ -31,8 +31,6 @@ namespace CitosIALib.Agents
 
 		public override void Reset()
 		{
-			position = gridManager.GetRandomValuePositionGrid();
-			;
 			lives = 5;
 			isAlive = true;
 		}
@@ -58,11 +56,6 @@ namespace CitosIALib.Agents
 		}
 
 		public override void SettingBrainUpdate(float deltaTime)
-		{
-			throw new NotImplementedException();
-		}
-
-		public override void SetEatState(bool state)
 		{
 			throw new NotImplementedException();
 		}

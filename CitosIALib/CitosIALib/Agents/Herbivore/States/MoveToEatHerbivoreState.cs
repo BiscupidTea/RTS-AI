@@ -1,5 +1,5 @@
 using System.Numerics;
-using CitosIALib.Brain;
+using CitosIALib.Brains;
 using CitosIALib.FSM;
 
 namespace CitosIALib.Agents;
@@ -11,7 +11,7 @@ public class MoveToEatHerbivoreState : MoveState
 
 	public override BehavioursActions GetOnEnterBehaviour(params object[] parameters)
 	{
-		brain = parameters[0] as Brain.Brain;
+		brain = parameters[0] as Brains.Brain;
 		positiveHalf = Neuron.Sigmoid(0.5f, brain.p);
 		negativeHalf = Neuron.Sigmoid(-0.5f, brain.p);
 		return default;

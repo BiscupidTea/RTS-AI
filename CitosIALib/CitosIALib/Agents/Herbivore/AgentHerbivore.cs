@@ -4,9 +4,9 @@ namespace CitosIALib.Agents
 {
 	public class AgentHerbivore : Agent
 	{
-		public Brain.Brain moveToFoodBrain;
-		public Brain.Brain moveToEscapeBrain;
-		public Brain.Brain eatBrain;
+		public Brains.Brain moveToFoodBrain;
+		public Brains.Brain moveToEscapeBrain;
+		public Brains.Brain eatBrain;
 
 		private int maxMovementPerTurn = 3;
 		private int livesUntilCountdownDissapears = 30;
@@ -19,9 +19,8 @@ namespace CitosIALib.Agents
 		private Vector2 nearFoodPosition;
 		private AgentPlant nearestFood;
 
-		public AgentHerbivore(Simulation simulation, GridManager gridManager,
-			Brain.Brain mainBrain, Brain.Brain moveToFoodBrain, Brain.Brain moveToEscapeBrain, Brain.Brain eatBrain) : base(simulation,
-			gridManager, mainBrain)
+		public AgentHerbivore(Simulation simulation,
+			Brains.Brain mainBrain, Brains.Brain moveToFoodBrain, Brains.Brain moveToEscapeBrain, Brains.Brain eatBrain) : base(simulation, mainBrain)
 		{
 			maxFood = 2;
 

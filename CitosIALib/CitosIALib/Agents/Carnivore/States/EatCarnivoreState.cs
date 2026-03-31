@@ -7,7 +7,7 @@ public class EatCarnivoreState : EatState
 {
 	public override BehavioursActions GetOnEnterBehaviour(params object[] parameters)
 	{
-		brain = parameters[0] as Brain.Brain;
+		brain = parameters[0] as Brains.Brain;
 		return default;
 	}
 
