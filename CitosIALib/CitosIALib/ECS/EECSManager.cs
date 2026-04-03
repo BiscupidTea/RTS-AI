@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS
@@ -36,7 +33,6 @@ namespace CitosIALib.ECS
 				if (typeof(ECSSystem).IsAssignableFrom(type) && !type.IsAbstract)
 				{
 					ECSSystem system = Activator.CreateInstance(type) as ECSSystem;
-					system.SetManager(this);
 					systems.Add(system);
 				}
 			}

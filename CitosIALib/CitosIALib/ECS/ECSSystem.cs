@@ -1,17 +1,14 @@
+using CitosIALib.Tools;
+
 namespace CitosIALib.ECS
 {
 	public abstract class ECSSystem
 	{
-		protected ECSManager manager;
+		protected ECSManager EcsManager => ServiceProvider.Instance.GetService<ECSManager>();
 
-		internal void SetManager(ECSManager ecsManager)
-		{
-			manager = ecsManager;
-		}
-
-		public virtual void Initialize() { }
-		public virtual void PreExecute(float deltaTime) { }
-		public virtual void Execute(float deltaTime) { }
-		public virtual void PostExecute(float deltaTime) { }
+		public abstract void Initialize();
+		public abstract void PreExecute(float deltaTime);
+		public abstract void Execute(float deltaTime);
+		public abstract void PostExecute(float deltaTime);
 	}
 }
