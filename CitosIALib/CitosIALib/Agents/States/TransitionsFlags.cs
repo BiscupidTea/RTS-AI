@@ -1,13 +1,15 @@
 namespace CitosIALib.Agents
 {
-	public enum Flags
+	public enum TransitionsFlags
 	{
 		None,
-		OnTransitionIdle,
-		OnTransitionMove,
-		OnTransitionCollectResources,
-		OnTransitionEat,
-		OnTransitionDeath,
-		OnTransitionCorpse,
+		ToIdle,
+		ToMove,
+		ToCollectResources,
+		ToDepositResources,
+		ToBuild,
+		ToEat,
+		ToDeath,
+		ToCorpse,
 	}
 }

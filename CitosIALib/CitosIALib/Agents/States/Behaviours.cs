@@ -2,10 +2,13 @@ namespace CitosIALib.Agents
 {
 	public enum Behaviours
 	{
-		MoveToFood,
-		MoveEscape,
+		Idle,
+		Move,
+		CollectResources,
+		DepositResources,
+		Build,
 		Eat,
 		Death,
-		Corpse
+		Corpse,
 	}
 }
