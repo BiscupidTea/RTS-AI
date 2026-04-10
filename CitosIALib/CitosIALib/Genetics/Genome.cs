@@ -1,6 +1,6 @@
 using System;
 
-namespace CitosIALib.Brains
+namespace CitosIALib.Genetics
 {
     [Serializable]
     public class Genome

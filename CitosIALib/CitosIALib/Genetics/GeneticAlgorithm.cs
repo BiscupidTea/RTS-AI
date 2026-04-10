@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using CitosIALib.Brains;
 
-namespace CitosIALib
+namespace CitosIALib.Genetics
 {
 	[Serializable]
 	public class GeneticAlgorithm
