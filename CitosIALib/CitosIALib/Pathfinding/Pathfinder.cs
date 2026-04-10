@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace CitosIALib.Pathfinding
 {
 	public abstract class Pathfinder<NodeType, CoordType>

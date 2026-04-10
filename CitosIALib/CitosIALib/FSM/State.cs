@@ -1,3 +1,5 @@
+using System;
+
 namespace CitosIALib.FSM
 {
 	public abstract class State

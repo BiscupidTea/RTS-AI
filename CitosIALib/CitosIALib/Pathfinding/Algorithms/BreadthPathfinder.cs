@@ -1,4 +1,7 @@
-﻿namespace CitosIALib.Pathfinding
+﻿using System;
+using System.Collections.Generic;
+
+namespace CitosIALib.Pathfinding
 {
 	public class BreadthPathfinder<NodeType, CoordType> : Pathfinder<NodeType, CoordType>
 		where NodeType : INode<CoordType>

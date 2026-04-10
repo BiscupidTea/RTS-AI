@@ -1,4 +1,7 @@
-﻿public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<Coordinate>
+﻿using System;
+using System.Collections.Generic;
+
+public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<Coordinate>
 {
 	private int Id;
 	private Coordinate coordinate;

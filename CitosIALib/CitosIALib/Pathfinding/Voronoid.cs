@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using CitosIALib.Tools;
+
 namespace CitosIALib.Pathfinding
 {
     public class Voronoi<NodeType, CoordType>

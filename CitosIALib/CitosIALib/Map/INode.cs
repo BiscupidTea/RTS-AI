@@ -1,4 +1,7 @@
-﻿public enum NodeTypeCost
+﻿using System;
+using System.Collections.Generic;
+
+public enum NodeTypeCost
 {
     Mountain,
     Plain,

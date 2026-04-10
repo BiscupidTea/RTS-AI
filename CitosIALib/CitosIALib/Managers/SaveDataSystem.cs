@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.IO;
+
 namespace CitosIALib
 {
     public class SaveDataSystem

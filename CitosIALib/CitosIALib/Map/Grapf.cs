@@ -1,4 +1,6 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using CitosIALib.Tools;
 
 public class Grapf<NodeType, CoordType> : IGraph<NodeType>, IService
@@ -9,7 +11,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>, IService
 	private int id = 0;
 
 	private NodeType[,] grid;
-	private IDictionary<int, NodeType> nodes = new Dictionary<int, NodeType>();
+	private Dictionary<int, NodeType> nodes = new Dictionary<int, NodeType>();
 
 	private int width;
 	private int height;

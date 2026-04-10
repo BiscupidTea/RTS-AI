@@ -1,4 +1,7 @@
-﻿namespace CitosIALib.Tools
+﻿using System;
+using System.Collections.Generic;
+
+namespace CitosIALib.Tools
 
 {
 	public sealed class ServiceProvider
