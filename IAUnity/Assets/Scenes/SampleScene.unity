@@ -38,12 +38,12 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.18028378, g: 0.22571412, b: 0.30692285, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
-  serializedVersion: 12
+  serializedVersion: 13
+  m_BakeOnSceneLoad: 0
   m_GISettings:
     serializedVersion: 2
     m_BounceScale: 1
@@ -248,14 +248,14 @@ MonoBehaviour:
   m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
   m_RequiresDepthTexture: 0
   m_RequiresColorTexture: 0
-  m_Version: 2
   m_TaaSettings:
-    quality: 3
-    frameInfluence: 0.1
-    jitterScale: 1
-    mipBias: 0
-    varianceClampScale: 0.9
-    contrastAdaptiveSharpening: 0
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -282,14 +282,14 @@ Light:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   m_Enabled: 1
-  serializedVersion: 11
+  serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 2
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
-  m_CookieSize: 10
+  m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
     m_Type: 2
     m_Resolution: -1
@@ -336,6 +336,9 @@ Light:
   m_ForceVisible: 0
   m_ShadowRadius: 0
   m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
 --- !u!4 &410087041
 Transform:
   m_ObjectHideFlags: 0
@@ -363,17 +366,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Version: 3
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
-  m_LightLayerMask: 1
-  m_RenderingLayers: 1
   m_CustomShadowLayers: 0
-  m_ShadowLayerMask: 1
-  m_ShadowRenderingLayers: 1
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 1
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -423,6 +432,76 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1570583752
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1570583754}
+  - component: {fileID: 1570583753}
+  m_Layer: 0
+  m_Name: Simulation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1570583753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570583752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7cd718d7c320ed4bbd7365ca4ef2be9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulationUnity
+  seed: 282828
+  villagerMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  villagerMaterial: {fileID: 2100000, guid: b1c20a35bd83f5d4daa15575c9475aa4, type: 2}
+  BuilderMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  BuilderMaterial: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
+  CaravanMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  CaravanMaterial: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
+  BunnyMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  BunnyMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
+  LionMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  LionMaterial: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
+  TreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  TreeMaterial: {fileID: 2100000, guid: ee3e97f360f9f7d43a96aa3d619e98f3, type: 2}
+  DeadTreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  DeadTreeMaterial: {fileID: 2100000, guid: f929359b468f22c44b3108aa268098c1, type: 2}
+  MineMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  MineMaterial: {fileID: 2100000, guid: cbefa7f6ffb9ed747b84382caccbace5, type: 2}
+  TowerMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  TowerMaterial: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
+  TownCenterMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  TownCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
+  gridMesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
+  plainMaterial: {fileID: 2100000, guid: e8c1ed71ba5534942bfacee7e57450e7, type: 2}
+  mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}
+  sandMaterial: {fileID: 2100000, guid: b224121d4bbb01d498b5df2c30c20f53, type: 2}
+  lagoonMaterial: {fileID: 2100000, guid: b34f6d664e8920d4b967791d2e985bb1, type: 2}
+--- !u!4 &1570583754
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570583752}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -430,3 +509,4 @@ SceneRoots:
   - {fileID: 330585546}
   - {fileID: 410087041}
   - {fileID: 832575519}
+  - {fileID: 1570583754}
