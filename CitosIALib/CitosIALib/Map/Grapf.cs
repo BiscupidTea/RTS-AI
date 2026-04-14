@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using CitosIALib.Tools;
 
-public class Grapf<NodeType, CoordType> : IGraph<NodeType>, IService
+public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 	where NodeType : INode<CoordType>, new()
 	where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 {
@@ -145,6 +145,21 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>, IService
 	public bool Remove(NodeType item)
 	{
 		return nodes.Remove(item.GetId());
+	}
+	
+	public ICollection<NodeType> GetAllNodes()
+	{
+		return nodes.Values;
+	}
+	
+	public NodeType GetNode(int x, int y)
+	{
+		if (x < 0) x = 0;
+		if (y < 0) y = 0;
+		if (x >= width) x = width - 1;
+		if (y >= height) y = height - 1;
+
+		return grid[x, y];
 	}
 
 	public int Count

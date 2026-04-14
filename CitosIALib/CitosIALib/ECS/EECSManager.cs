@@ -30,48 +30,24 @@ namespace CitosIALib.ECS
 
 		public void Init()
 		{
-			// Systems
-			foreach (Type type in typeof(ECSSystem).Assembly.GetTypes())
-			{
-				if (typeof(ECSSystem).IsAssignableFrom(type) && !type.IsAbstract)
-				{
-					ECSSystem system = Activator.CreateInstance(type) as ECSSystem;
-					systems.Add(system);
-				}
-			}
-
 			for (int i = 0; i < systems.Count; i++)
 			{
 				systems[i].Initialize();
 			}
+		}
 
-			// Components
-			foreach (Type type in typeof(ECSComponent).Assembly.GetTypes())
-			{
-				if (typeof(ECSComponent).IsAssignableFrom(type) && !type.IsAbstract)
-				{
-					Type dictType = typeof(ConcurrentDictionary<,>).MakeGenericType(typeof(uint), type);
-					components[type] = Activator.CreateInstance(dictType);
-				}
-			}
+		public void RegisterSystem(ECSSystem system)
+		{
+			systems.Add(system);
 		}
 
 		public void Tick(float deltaTime)
 		{
-			Parallel.ForEach(systems, parallelOptions, system =>
-			{
-				system.PreExecute(deltaTime);
-			});
+			Parallel.ForEach(systems, parallelOptions, system => { system.PreExecute(deltaTime); });
 
-			Parallel.ForEach(systems, parallelOptions, system =>
-			{
-				system.Execute(deltaTime);
-			});
+			Parallel.ForEach(systems, parallelOptions, system => { system.Execute(deltaTime); });
 
-			Parallel.ForEach(systems, parallelOptions, system =>
-			{
-				system.PostExecute(deltaTime);
-			});
+			Parallel.ForEach(systems, parallelOptions, system => { system.PostExecute(deltaTime); });
 		}
 
 		public uint CreateEntity()
@@ -84,11 +60,14 @@ namespace CitosIALib.ECS
 		public void AddComponent<ComponentType>(uint entityID, ComponentType component)
 			where ComponentType : ECSComponent
 		{
-			component.EntityOwnerID = entityID;
+			Type type = typeof(ComponentType);
+
+			object dictObj = components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
 
 			ConcurrentDictionary<uint, ComponentType> dict =
-				(ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
+				(ConcurrentDictionary<uint, ComponentType>)dictObj;
 
+			component.EntityOwnerID = entityID;
 			dict[entityID] = component;
 		}
 

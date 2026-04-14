@@ -71,19 +71,19 @@ public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<
 		{
 			case NodeTypeCost.Mountain:
 				isBlocked = false;
-				nodeCost = 10;
+				nodeCost = 50;
 				break;
 			case NodeTypeCost.Plain:
 				isBlocked = false;
-				nodeCost = 10;
+				nodeCost = 1;
 				break;
 			case NodeTypeCost.Sand:
 				isBlocked = false;
-				nodeCost = 10;
+				nodeCost = 15;
 				break;
 			case NodeTypeCost.Lagoon:
-				isBlocked = false;
-				nodeCost = 10;
+				isBlocked = true;
+				nodeCost = 100;
 				break;
 		}
 

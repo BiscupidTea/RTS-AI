@@ -1,6 +1,6 @@
 using CitosIALib.Agents;
 
-namespace CitosIALib.ECS
+namespace CitosIALib.ECS.Components
 {
 	public class FSMComponent : ECSComponent
 	{

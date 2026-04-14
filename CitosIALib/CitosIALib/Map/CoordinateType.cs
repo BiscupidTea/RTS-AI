@@ -30,12 +30,41 @@ namespace CitosIALib.Map
 			return Vector2.Distance(coordinate, other.coordinate);
 		}
 
+		public CoordinateType Add(CoordinateType other)
+		{
+			CoordinateType result = new CoordinateType();
+			result.coordinate = this.coordinate + other.coordinate;
+			return result;
+		}
+
+		public CoordinateType Subtract(CoordinateType other)
+		{
+			CoordinateType result = new CoordinateType();
+			result.coordinate = this.coordinate - other.coordinate;
+			return result;
+		}
+
+		public CoordinateType Multiply(float value)
+		{
+			CoordinateType result = new CoordinateType();
+			result.coordinate = this.coordinate * value;
+			return result;
+		}
+
+		public CoordinateType Normalize()
+		{
+			if (coordinate.Length() <= 0.0001f)
+				return this;
+
+			CoordinateType result = new CoordinateType();
+			result.coordinate = Vector2.Normalize(coordinate);
+			return result;
+		}
+
 		public bool Equals(CoordinateType other)
 		{
 			if (other == null)
-			{
 				return false;
-			}
 
 			float epsilon = 0.0001f;
 
@@ -47,9 +76,7 @@ namespace CitosIALib.Map
 		{
 			CoordinateType other = obj as CoordinateType;
 			if (other == null)
-			{
 				return false;
-			}
 
 			return Equals(other);
 		}
