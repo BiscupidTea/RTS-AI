@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using CitosIALib.Tools;
 
 public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 	where NodeType : INode<CoordType>, new()
@@ -32,7 +31,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 				NodeType node = new NodeType();
 				CoordType coord = new CoordType();
 
-				coord.Init(x * nodeGap, y * nodeGap);
+				coord.Set(x * nodeGap, y * nodeGap);
 
 				node.SetCoordinate(coord);
 				node.SetBloqued(false);

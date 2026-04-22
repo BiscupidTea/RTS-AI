@@ -1,14 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 
-public enum NodeTypeCost
-{
-    Mountain,
-    Plain,
-    Sand,
-    Lagoon
-}
-
 public interface INode
 {
     public int GetId();
@@ -17,8 +9,8 @@ public interface INode
     public void SetBloqued(bool BlockState);
     public int GetNodeCost();
     public void SetNodeCost(int NodeCost);
-    public void SetNodeType(NodeTypeCost NodeType);
-    public NodeTypeCost GetNodeType();
+    public void SetNodeType(NodeType NodeType);
+    public NodeType GetNodeType();
 }
 
 public interface INode<Coordinate> : INode where Coordinate : IEquatable<Coordinate>

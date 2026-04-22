@@ -8,7 +8,7 @@ public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<
 	private bool isBlocked;
 	private int nodeCost;
 	private List<int> neightboursId = new List<int>();
-	private NodeTypeCost nodeTypeCost;
+	private NodeType nodeType;
 
 	public void SetCoordinate(Coordinate newCoordinate)
 	{
@@ -65,33 +65,33 @@ public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<
 		nodeCost = NodeCost;
 	}
 
-	public void SetNodeType(NodeTypeCost nodeType)
+	public void SetNodeType(NodeType nodeType)
 	{
 		switch (nodeType)
 		{
-			case NodeTypeCost.Mountain:
+			case NodeType.Mountain:
 				isBlocked = false;
 				nodeCost = 50;
 				break;
-			case NodeTypeCost.Plain:
+			case NodeType.Plain:
 				isBlocked = false;
 				nodeCost = 1;
 				break;
-			case NodeTypeCost.Sand:
+			case NodeType.Sand:
 				isBlocked = false;
 				nodeCost = 15;
 				break;
-			case NodeTypeCost.Lagoon:
+			case NodeType.Lagoon:
 				isBlocked = true;
 				nodeCost = 100;
 				break;
 		}
 
-		nodeTypeCost = nodeType;
+		this.nodeType = nodeType;
 	}
 
-	public NodeTypeCost GetNodeType()
+	public NodeType GetNodeType()
 	{
-		return nodeTypeCost;
+		return nodeType;
 	}
 }

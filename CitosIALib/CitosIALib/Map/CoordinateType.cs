@@ -7,22 +7,13 @@ namespace CitosIALib.Map
 	{
 		private Vector2 coordinate;
 
-		public void Init(params float[] parameter)
-		{
-			if (parameter == null || parameter.Length < 2)
-			{
-				throw new ArgumentException("Invalid parameters");
-			}
+		public float X => coordinate.X;
+		public float Y => coordinate.Y;
 
-			coordinate = new Vector2(parameter[0], parameter[1]);
-		}
-
-		public float[] GetXY()
+		public void Set(float x, float y)
 		{
-			float[] result = new float[2];
-			result[0] = coordinate.X;
-			result[1] = coordinate.Y;
-			return result;
+			coordinate.X = x;
+			coordinate.Y = y;
 		}
 
 		public float DistanceTo(CoordinateType other)
@@ -53,11 +44,13 @@ namespace CitosIALib.Map
 
 		public CoordinateType Normalize()
 		{
-			if (coordinate.Length() <= 0.0001f)
+			float length = coordinate.Length();
+
+			if (length <= 0.0001f)
 				return this;
 
 			CoordinateType result = new CoordinateType();
-			result.coordinate = Vector2.Normalize(coordinate);
+			result.coordinate = coordinate / length;
 			return result;
 		}
 

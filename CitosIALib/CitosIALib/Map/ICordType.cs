@@ -1,8 +1,11 @@
 public interface ICoordType<T, TCoord>
 	where TCoord : ICoordType<T, TCoord>
 {
-	void Init(params T[] parameter);
-	T[] GetXY();
+	T X { get; }
+	T Y { get; }
+
+	void Set(T x, T y);
+	
 	float DistanceTo(TCoord other);
 	TCoord Add(TCoord other);
 	TCoord Subtract(TCoord other);

@@ -1,14 +1,14 @@
 namespace CitosIALib.Pathfinding
 {
-	public class RabbitRules<NodeType> : ITraversalRules<NodeType>
-		where NodeType : INode
+	public class RabbitRules<NodeT> : ITraversalRules<NodeT>
+		where NodeT : INode
 	{
-		public bool IsBlocked(NodeType node)
+		public bool IsBlocked(NodeT node)
 		{
 			return false;
 		}
 
-		public int GetAdditionalCost(NodeType from, NodeType to)
+		public int GetAdditionalCost(NodeT from, NodeT to)
 		{
 			return 0;
 		}

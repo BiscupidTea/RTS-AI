@@ -1,14 +1,14 @@
 namespace CitosIALib.Pathfinding
 {
-	public class VillagerRules<NodeType> : ITraversalRules<NodeType>
-		where NodeType : INode
+	public class VillagerRules<NodeT> : ITraversalRules<NodeT>
+		where NodeT : INode
 	{
-		public bool IsBlocked(NodeType node)
+		public bool IsBlocked(NodeT node)
 		{
-			return node.GetNodeType() == NodeTypeCost.Lagoon;
+			return node.GetNodeType() == NodeType.Lagoon;
 		}
 
-		public int GetAdditionalCost(NodeType from, NodeType to)
+		public int GetAdditionalCost(NodeT from, NodeT to)
 		{
 			return 0;
 		}

@@ -1,21 +1,21 @@
 namespace CitosIALib.Pathfinding
 {
-	public class CaravanRules<NodeType> : ITraversalRules<NodeType>
-		where NodeType : INode
+	public class CaravanRules<NodeT> : ITraversalRules<NodeT>
+		where NodeT : INode
 	{
-		public bool IsBlocked(NodeType node)
+		public bool IsBlocked(NodeT node)
 		{
-			NodeTypeCost type = node.GetNodeType();
+			NodeType type = node.GetNodeType();
 
-			if (type == NodeTypeCost.Lagoon) return true;
-			if (type == NodeTypeCost.Mountain) return true;
+			if (type == NodeType.Lagoon) return true;
+			if (type == NodeType.Mountain) return true;
 
 			return false;
 		}
 
-		public int GetAdditionalCost(NodeType from, NodeType to)
+		public int GetAdditionalCost(NodeT from, NodeT to)
 		{
-			if (to.GetNodeType() == NodeTypeCost.Sand)
+			if (to.GetNodeType() == NodeType.Sand)
 			{
 				return (int)(to.GetNodeCost() * 0.15f);
 			}

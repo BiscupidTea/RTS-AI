@@ -9,11 +9,11 @@ namespace CitosIALib.Pathfinding
 	{
 		protected override float Distance(NodeType A, NodeType B, IGraph<NodeType> graph)
 		{
-			float[] a = A.GetCoordinate().GetXY();
-			float[] b = B.GetCoordinate().GetXY();
+			CoordType coordA = A.GetCoordinate();
+			CoordType coordB = B.GetCoordinate();
 
-			float dx = Math.Abs(a[0] - b[0]);
-			float dy = Math.Abs(a[1] - b[1]);
+			float dx = Math.Abs(coordA.X - coordB.X);
+			float dy = Math.Abs(coordA.Y - coordB.Y);
 
 			return dx + dy;
 		}
