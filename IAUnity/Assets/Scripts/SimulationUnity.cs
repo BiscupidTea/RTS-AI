@@ -1,7 +1,7 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib;
-using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
 using CitosIALib.Tools;
@@ -12,13 +12,15 @@ public class SimulationUnity : MonoBehaviour
 	private Simulation simulation;
 
 	private IGraph<Node<CoordinateType>> Graph => ServiceProvider.Instance.GetService<IGraph<Node<CoordinateType>>>();
-	
-	private Dictionary<NodeTypeCost, List<Matrix4x4>> matricesByType = new Dictionary<NodeTypeCost, List<Matrix4x4>>();
+
+	private Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
+
+	private Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices = new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
+	private Dictionary<uint, EntityType> entityTypesCache = new Dictionary<uint, EntityType>();
 
 	public int seed;
-	
-	[Header("Agents")]
-	public Mesh villagerMesh;
+
+	[Header("Agents")] public Mesh villagerMesh;
 	public Material villagerMaterial;
 	public Mesh BuilderMesh;
 	public Material BuilderMaterial;
@@ -28,39 +30,39 @@ public class SimulationUnity : MonoBehaviour
 	public Material BunnyMaterial;
 	public Mesh LionMesh;
 	public Material LionMaterial;
-	
-	[Header("Resources")]
-	public Mesh TreeMesh;
+
+	[Header("Resources")] public Mesh TreeMesh;
 	public Material TreeMaterial;
 	public Mesh DeadTreeMesh;
 	public Material DeadTreeMaterial;
 	public Mesh MineMesh;
 	public Material MineMaterial;
 	
-	[Header("Buildings")]
+	[Header("Buildings")] public Mesh TownCenterMesh;
+	public Material TownCenterMaterial;
 	public Mesh TowerMesh;
 	public Material TowerMaterial;
-	public Mesh TownCenterMesh;
-	public Material TownCenterMaterial;
-	
-	[Header("Grid")]
-	public Mesh gridMesh;
+
+	[Header("Grid")] public Mesh gridMesh;
 	public Material plainMaterial;
 	public Material mountainMaterial;
 	public Material sandMaterial;
 	public Material lagoonMaterial;
-	
+
 	void Start()
 	{
 		simulation = new Simulation(seed);
 		simulation.Init();
 
 		BuildGridMatrices();
+		InitEntityRendering();
 	}
 
 	void Update()
 	{
 		simulation.Update(Time.deltaTime);
+
+		UpdateEntityMatrices();
 
 		DrawGrid();
 		DrawEntities();
@@ -70,22 +72,22 @@ public class SimulationUnity : MonoBehaviour
 	{
 		simulation.Dispose();
 	}
-	
+
 	private void BuildGridMatrices()
 	{
 		matricesByType.Clear();
-		matricesByType[NodeTypeCost.Plain] = new List<Matrix4x4>();
-		matricesByType[NodeTypeCost.Mountain] = new List<Matrix4x4>();
-		matricesByType[NodeTypeCost.Sand] = new List<Matrix4x4>();
-		matricesByType[NodeTypeCost.Lagoon] = new List<Matrix4x4>();
+		matricesByType[NodeType.Plain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Mountain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Sand] = new List<Matrix4x4>();
+		matricesByType[NodeType.Lagoon] = new List<Matrix4x4>();
 
 		foreach (Node<CoordinateType> cell in Graph)
 		{
-			NodeTypeCost type = cell.GetNodeType();
+			NodeType type = cell.GetNodeType();
 
 			Matrix4x4 matrix = Matrix4x4.TRS(
-				new Vector3(cell.GetCoordinate().GetXY()[0], 0f, cell.GetCoordinate().GetXY()[1]),
-				Quaternion.Euler(0f, 0f, 0f),
+				new Vector3(cell.GetCoordinate().X, 0f, cell.GetCoordinate().Y),
+				Quaternion.identity,
 				Vector3.one * 0.10f
 			);
 
@@ -97,13 +99,13 @@ public class SimulationUnity : MonoBehaviour
 	{
 		int batchSize = 1023;
 
-		DrawByType(NodeTypeCost.Plain, plainMaterial, batchSize);
-		DrawByType(NodeTypeCost.Mountain, mountainMaterial, batchSize);
-		DrawByType(NodeTypeCost.Sand, sandMaterial, batchSize);
-		DrawByType(NodeTypeCost.Lagoon, lagoonMaterial, batchSize);
+		DrawByType(NodeType.Plain, plainMaterial, batchSize);
+		DrawByType(NodeType.Mountain, mountainMaterial, batchSize);
+		DrawByType(NodeType.Sand, sandMaterial, batchSize);
+		DrawByType(NodeType.Lagoon, lagoonMaterial, batchSize);
 	}
-	
-	private void DrawByType(NodeTypeCost type, Material material, int batchSize)
+
+	private void DrawByType(NodeType type, Material material, int batchSize)
 	{
 		List<Matrix4x4> matrices = matricesByType[type];
 
@@ -120,23 +122,107 @@ public class SimulationUnity : MonoBehaviour
 		}
 	}
 
+	private void InitEntityRendering()
+	{
+		foreach (EntityType type in Enum.GetValues(typeof(EntityType)))
+		{
+			entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
+		}
+
+		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+		ConcurrentDictionary<uint, EntityTypeComponent> types = simulation.Ecs.GetComponents<EntityTypeComponent>();
+
+		foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
+		{
+			uint id = kvp.Key;
+
+			EntityTypeComponent typeComponent;
+			if (!types.TryGetValue(id, out typeComponent))
+			{
+				continue;
+			}
+
+			EntityType type = typeComponent.EntityType;
+			entityTypesCache[id] = type;
+
+			Matrix4x4 matrix = BuildMatrix(kvp.Value.Position);
+			entityMatrices[type][id] = matrix;
+		}
+	}
+
+	private void UpdateEntityMatrices()
+	{
+		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+		foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
+		{
+			uint id = kvp.Key;
+
+			EntityType type;
+			if (!entityTypesCache.TryGetValue(id, out type))
+			{
+				continue;
+			}
+
+			Matrix4x4 newMatrix = BuildMatrix(kvp.Value.Position);
+
+			Matrix4x4 oldMatrix;
+			if (!entityMatrices[type].TryGetValue(id, out oldMatrix))
+			{
+				entityMatrices[type][id] = newMatrix;
+				continue;
+			}
+
+			if (newMatrix != oldMatrix)
+			{
+				entityMatrices[type][id] = newMatrix;
+			}
+		}
+	}
+
 	private void DrawEntities()
 	{
-		List<CoordinateType> entityPositions = simulation.GetEntitiesPositions();
+		int batchSize = 1023;
+
+		DrawEntityBatch(EntityType.Villager, villagerMesh, villagerMaterial, batchSize);
+		DrawEntityBatch(EntityType.Builder, BuilderMesh, BuilderMaterial, batchSize);
+		DrawEntityBatch(EntityType.Caravan, CaravanMesh, CaravanMaterial, batchSize);
+		DrawEntityBatch(EntityType.Rabbit, BunnyMesh, BunnyMaterial, batchSize);
+		DrawEntityBatch(EntityType.Lion, LionMesh, LionMaterial, batchSize);
 		
-		foreach (CoordinateType entities in entityPositions)
+		DrawEntityBatch(EntityType.Tree, TreeMesh, TreeMaterial, batchSize);
+		DrawEntityBatch(EntityType.DeadTree, DeadTreeMesh, DeadTreeMaterial, batchSize);
+		DrawEntityBatch(EntityType.GoldMine, MineMesh, MineMaterial, batchSize);
+		
+		DrawEntityBatch(EntityType.TownCenter, TownCenterMesh, TownCenterMaterial, batchSize);
+		DrawEntityBatch(EntityType.Tower, TowerMesh, TowerMaterial, batchSize);
+	}
+
+	private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)
+	{
+		Dictionary<uint, Matrix4x4> dict = entityMatrices[type];
+
+		List<Matrix4x4> matrices = new List<Matrix4x4>(dict.Values);
+
+		for (int i = 0; i < matrices.Count; i += batchSize)
 		{
-			Matrix4x4 matrix = Matrix4x4.TRS(
-				new Vector3(entities.GetXY()[0], 1f, entities.GetXY()[1]),
-				Quaternion.Euler(0f, 0f, 0f),
-				Vector3.one
-			);
-			Graphics.DrawMesh(
-				villagerMesh,
-				matrix,
-				villagerMaterial,
-				0
+			int count = Mathf.Min(batchSize, matrices.Count - i);
+
+			Graphics.DrawMeshInstanced(
+				mesh,
+				0,
+				material,
+				matrices.GetRange(i, count)
 			);
 		}
+	}
+
+	private Matrix4x4 BuildMatrix(CoordinateType pos)
+	{
+		return Matrix4x4.TRS(
+			new Vector3(pos.X, 1f, pos.Y),
+			Quaternion.identity,
+			Vector3.one
+		);
 	}
 }
