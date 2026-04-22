@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using CitosIALib.Tools;
 
-public interface IGraph<NodeType> : ICollection<NodeType>, IService
+public interface IGraph<NodeT> : ICollection<NodeT>, IService
 {
-    public ICollection<NodeType> GetNeighborsNodes(int nodeId);
+    public ICollection<NodeT> GetNeighborsNodes(NodeT node);
 
-    public float GetDistanceBetweenNodes(NodeType A, NodeType B);
+    public float GetDistanceBetweenNodes(NodeT A, NodeT B);
 
-    public ICollection<NodeType> GetAllNodes();
+    public ICollection<NodeT> GetAllNodes();
 
-    public NodeType GetNode(int x, int y);
+    public NodeT GetNode(int x, int y);
 }

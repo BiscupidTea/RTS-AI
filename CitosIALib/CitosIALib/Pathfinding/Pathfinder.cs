@@ -3,34 +3,34 @@ using System.Collections.Generic;
 
 namespace CitosIALib.Pathfinding
 {
-	public abstract class Pathfinder<NodeType, CoordType>
-		where NodeType : INode<CoordType>
+	public abstract class Pathfinder<NodeT, CoordType>
+		where NodeT : INode<CoordType, NodeT>
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		public List<NodeType> FindPath(
-			NodeType startNode,
-			NodeType destinationNode,
-			IGraph<NodeType> graph,
-			ITraversalRules<NodeType> rules)
+		public List<NodeT> FindPath(
+			NodeT startNode,
+			NodeT destinationNode,
+			IGraph<NodeT> graph,
+			ITraversalRules<NodeT> rules)
 		{
-			Dictionary<NodeType, (NodeType Parent, int Cost, float Heuristic)> nodes =
-				new Dictionary<NodeType, (NodeType Parent, int Cost, float Heuristic)>();
+			Dictionary<NodeT, (NodeT Parent, int Cost, float Heuristic)> nodes =
+				new Dictionary<NodeT, (NodeT Parent, int Cost, float Heuristic)>();
 
-			foreach (NodeType node in graph)
+			foreach (NodeT node in graph)
 			{
-				nodes.Add(node, (default(NodeType), int.MaxValue, 0));
+				nodes.Add(node, (default(NodeT), int.MaxValue, 0));
 			}
 
-			List<NodeType> openList = new List<NodeType>();
-			HashSet<NodeType> closedList = new HashSet<NodeType>();
+			List<NodeT> openList = new List<NodeT>();
+			HashSet<NodeT> closedList = new HashSet<NodeT>();
 
-			nodes[startNode] = (default(NodeType), 0, Distance(startNode, destinationNode, graph));
+			nodes[startNode] = (default(NodeT), 0, Distance(startNode, destinationNode, graph));
 
 			openList.Add(startNode);
 
 			while (openList.Count > 0)
 			{
-				NodeType currentNode = openList[0];
+				NodeT currentNode = openList[0];
 				int currentIndex = 0;
 
 				for (int i = 1; i < openList.Count; i++)
@@ -53,7 +53,7 @@ namespace CitosIALib.Pathfinding
 					return GeneratePath(startNode, destinationNode, nodes);
 				}
 
-				foreach (NodeType neighbor in GetNeighbors(currentNode, graph))
+				foreach (NodeT neighbor in GetNeighbors(currentNode, graph))
 				{
 					if (rules.IsBlocked(neighbor) || closedList.Contains(neighbor))
 					{
@@ -82,13 +82,13 @@ namespace CitosIALib.Pathfinding
 			return null;
 		}
 
-		private List<NodeType> GeneratePath(
-			NodeType startNode,
-			NodeType goalNode,
-			Dictionary<NodeType, (NodeType Parent, int Cost, float Heuristic)> nodes)
+		private List<NodeT> GeneratePath(
+			NodeT startNode,
+			NodeT goalNode,
+			Dictionary<NodeT, (NodeT Parent, int Cost, float Heuristic)> nodes)
 		{
-			List<NodeType> path = new List<NodeType>();
-			NodeType currentNode = goalNode;
+			List<NodeT> path = new List<NodeT>();
+			NodeT currentNode = goalNode;
 
 			while (!NodesEquals(currentNode, startNode))
 			{
@@ -100,12 +100,12 @@ namespace CitosIALib.Pathfinding
 			return path;
 		}
 
-		protected abstract ICollection<NodeType> GetNeighbors(NodeType node, IGraph<NodeType> graph);
+		protected abstract ICollection<NodeT> GetNeighbors(NodeT node, IGraph<NodeT> graph);
 
-		protected abstract float Distance(NodeType A, NodeType B, IGraph<NodeType> graph);
+		protected abstract float Distance(NodeT A, NodeT B, IGraph<NodeT> graph);
 
-		protected abstract bool NodesEquals(NodeType A, NodeType B);
+		protected abstract bool NodesEquals(NodeT A, NodeT B);
 
-		protected abstract int MoveToNeighborCost(NodeType A, NodeType B, ITraversalRules<NodeType> rules);
+		protected abstract int MoveToNeighborCost(NodeT A, NodeT B, ITraversalRules<NodeT> rules);
 	}
 }

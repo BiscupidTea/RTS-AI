@@ -4,23 +4,23 @@ using CitosIALib.Tools;
 
 namespace CitosIALib.Pathfinding
 {
-    public class Voronoi<NodeType, CoordType>
-        where NodeType : INode<CoordType>
+    public class Voronoi<NodeT, CoordType>
+        where NodeT : INode<CoordType, NodeT>
         where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
     {
-        private Dictionary<NodeType, int> owners;
-        private Dictionary<NodeType, int> costs;
+        private Dictionary<NodeT, int> owners;
+        private Dictionary<NodeT, int> costs;
 
-        public void Generate(IGraph<NodeType> graph, List<NodeType> seeds, ITraversalRules<NodeType> rules)
+        public void Generate(IGraph<NodeT> graph, List<NodeT> seeds, ITraversalRules<NodeT> rules)
         {
-            owners = new Dictionary<NodeType, int>();
-            costs = new Dictionary<NodeType, int>();
+            owners = new Dictionary<NodeT, int>();
+            costs = new Dictionary<NodeT, int>();
 
-            PriorityQueue<NodeType, int> queue = new PriorityQueue<NodeType, int>();
+            PriorityQueue<NodeT, int> queue = new PriorityQueue<NodeT, int>();
             
             for (int i = 0; i < seeds.Count; i++)
             {
-                NodeType seed = seeds[i];
+                NodeT seed = seeds[i];
 
                 owners[seed] = i;
                 costs[seed] = 0;
@@ -30,9 +30,9 @@ namespace CitosIALib.Pathfinding
             
             while (queue.Count > 0)
             {
-                NodeType current = queue.Dequeue();
+                NodeT current = queue.Dequeue();
 
-                foreach (NodeType neighbor in graph.GetNeighborsNodes(current.GetId()))
+                foreach (NodeT neighbor in graph.GetNeighborsNodes(current))
                 {
                     if (rules.IsBlocked(neighbor))
                         continue;
@@ -52,7 +52,7 @@ namespace CitosIALib.Pathfinding
             }
         }
 
-        public int GetOwner(NodeType node)
+        public int GetOwner(NodeT node)
         {
             if (owners.ContainsKey(node))
                 return owners[node];
@@ -60,7 +60,7 @@ namespace CitosIALib.Pathfinding
             return -1;
         }
 
-        public int GetCost(NodeType node)
+        public int GetCost(NodeT node)
         {
             if (costs.ContainsKey(node))
                 return costs[node];

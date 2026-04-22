@@ -2,46 +2,40 @@
 using System.Collections;
 using System.Collections.Generic;
 
-public class Grapf<NodeType, CoordType> : IGraph<NodeType>
-	where NodeType : INode<CoordType>, new()
+public class Graph<NodeT, CoordType> : IGraph<NodeT>
+	where NodeT : INode<CoordType, NodeT>, new()
 	where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 {
 	public bool IsPersistance => false;
-	private int id = 0;
 
-	private NodeType[,] grid;
-	private Dictionary<int, NodeType> nodes = new Dictionary<int, NodeType>();
+	private NodeT[,] grid;
 
 	private int width;
 	private int height;
 	private float nodeGap;
 
-	public Grapf(int rows, int columns, float nodeGap)
+	public Graph(int rows, int columns, float nodeGap)
 	{
-		width = rows;
-		height = columns;
+		this.width = rows;
+		this.height = columns;
 		this.nodeGap = nodeGap;
 
-		grid = new NodeType[width, height];
+		grid = new NodeT[width, height];
 
 		for (int y = 0; y < height; y++)
 		{
 			for (int x = 0; x < width; x++)
 			{
-				NodeType node = new NodeType();
+				NodeT node = new NodeT();
 				CoordType coord = new CoordType();
 
 				coord.Set(x * nodeGap, y * nodeGap);
 
 				node.SetCoordinate(coord);
-				node.SetBloqued(false);
+				node.SetBlocked(false);
 				node.SetNodeCost(0);
-				node.SetId(id);
 
 				grid[x, y] = node;
-				nodes.Add(id, node);
-
-				id++;
 			}
 		}
 
@@ -56,49 +50,40 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 
 	private void SetNeighbors(int x, int y)
 	{
-		NodeType node = grid[x, y];
+		NodeT node = grid[x, y];
 
 		if (x > 0)
 		{
-			node.AddNeighbour(grid[x - 1, y].GetId());
+			node.AddNeighbour(grid[x - 1, y]);
 		}
 
 		if (x < width - 1)
 		{
-			node.AddNeighbour(grid[x + 1, y].GetId());
+			node.AddNeighbour(grid[x + 1, y]);
 		}
 
 		if (y > 0)
 		{
-			node.AddNeighbour(grid[x, y - 1].GetId());
+			node.AddNeighbour(grid[x, y - 1]);
 		}
 
 		if (y < height - 1)
 		{
-			node.AddNeighbour(grid[x, y + 1].GetId());
+			node.AddNeighbour(grid[x, y + 1]);
 		}
 	}
 
-	public ICollection<NodeType> GetNeighborsNodes(int nodeId)
+	public ICollection<NodeT> GetNeighborsNodes(NodeT node)
 	{
-		List<NodeType> neighbors = new List<NodeType>();
-
-		List<int> ids = nodes[nodeId].GetNeighboursID();
-
-		for (int i = 0; i < ids.Count; i++)
-		{
-			neighbors.Add(nodes[ids[i]]);
-		}
-
-		return neighbors;
+		return node.GetNeighbours();
 	}
 
-	public float GetDistanceBetweenNodes(NodeType A, NodeType B)
+	public float GetDistanceBetweenNodes(NodeT A, NodeT B)
 	{
 		return A.GetCoordinate().DistanceTo(B.GetCoordinate());
 	}
 
-	public NodeType SerchNearNode(float x, float y)
+	public NodeT SearchNearNode(float x, float y)
 	{
 		int gridX = (int)(x / nodeGap);
 		int gridY = (int)(y / nodeGap);
@@ -111,47 +96,7 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 		return grid[gridX, gridY];
 	}
 
-	public IEnumerator<NodeType> GetEnumerator()
-	{
-		return nodes.Values.GetEnumerator();
-	}
-
-	IEnumerator IEnumerable.GetEnumerator()
-	{
-		return GetEnumerator();
-	}
-
-	public void Add(NodeType item)
-	{
-		nodes.Add(item.GetId(), item);
-	}
-
-	public void Clear()
-	{
-		nodes.Clear();
-	}
-
-	public bool Contains(NodeType item)
-	{
-		return nodes.ContainsKey(item.GetId());
-	}
-
-	public void CopyTo(NodeType[] array, int arrayIndex)
-	{
-		nodes.Values.CopyTo(array, arrayIndex);
-	}
-
-	public bool Remove(NodeType item)
-	{
-		return nodes.Remove(item.GetId());
-	}
-	
-	public ICollection<NodeType> GetAllNodes()
-	{
-		return nodes.Values;
-	}
-	
-	public NodeType GetNode(int x, int y)
+	public NodeT GetNode(int x, int y)
 	{
 		if (x < 0) x = 0;
 		if (y < 0) y = 0;
@@ -161,13 +106,63 @@ public class Grapf<NodeType, CoordType> : IGraph<NodeType>
 		return grid[x, y];
 	}
 
-	public int Count
+	public IEnumerator<NodeT> GetEnumerator()
 	{
-		get { return nodes.Count; }
+		for (int y = 0; y < height; y++)
+		{
+			for (int x = 0; x < width; x++)
+			{
+				yield return grid[x, y];
+			}
+		}
 	}
 
-	public bool IsReadOnly
+	IEnumerator IEnumerable.GetEnumerator()
 	{
-		get { return false; }
+		return GetEnumerator();
+	}
+
+	public int Count => width * height;
+
+	public bool IsReadOnly => true;
+
+	public void Add(NodeT item)
+	{
+		throw new NotSupportedException("Grid graph is fixed size");
+	}
+
+	public void Clear()
+	{
+		throw new NotSupportedException("Grid graph cannot be cleared");
+	}
+
+	public bool Contains(NodeT item)
+	{
+		return true;
+	}
+
+	public void CopyTo(NodeT[] array, int arrayIndex)
+	{
+		foreach (NodeT node in this)
+		{
+			array[arrayIndex++] = node;
+		}
+	}
+
+	public bool Remove(NodeT item)
+	{
+		throw new NotSupportedException("Cannot remove from grid graph");
+	}
+
+	public ICollection<NodeT> GetAllNodes()
+	{
+		List<NodeT> result = new List<NodeT>(width * height);
+
+		foreach (NodeT node in this)
+		{
+			result.Add(node);
+		}
+
+		return result;
 	}
 }

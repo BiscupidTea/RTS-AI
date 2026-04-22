@@ -3,7 +3,8 @@ using System.Numerics;
 
 namespace CitosIALib.Map
 {
-	public class CoordinateType : ICoordType<float, CoordinateType>, IEquatable<CoordinateType>
+
+	public struct CoordinateType : ICoordType<float, CoordinateType>, IEquatable<CoordinateType>
 	{
 		private Vector2 coordinate;
 
@@ -23,22 +24,22 @@ namespace CitosIALib.Map
 
 		public CoordinateType Add(CoordinateType other)
 		{
-			CoordinateType result = new CoordinateType();
-			result.coordinate = this.coordinate + other.coordinate;
+			CoordinateType result;
+			result.coordinate = coordinate + other.coordinate;
 			return result;
 		}
 
 		public CoordinateType Subtract(CoordinateType other)
 		{
-			CoordinateType result = new CoordinateType();
-			result.coordinate = this.coordinate - other.coordinate;
+			CoordinateType result;
+			result.coordinate = coordinate - other.coordinate;
 			return result;
 		}
 
 		public CoordinateType Multiply(float value)
 		{
-			CoordinateType result = new CoordinateType();
-			result.coordinate = this.coordinate * value;
+			CoordinateType result;
+			result.coordinate = coordinate * value;
 			return result;
 		}
 
@@ -47,18 +48,17 @@ namespace CitosIALib.Map
 			float length = coordinate.Length();
 
 			if (length <= 0.0001f)
+			{
 				return this;
+			}
 
-			CoordinateType result = new CoordinateType();
+			CoordinateType result;
 			result.coordinate = coordinate / length;
 			return result;
 		}
 
 		public bool Equals(CoordinateType other)
 		{
-			if (other == null)
-				return false;
-
 			float epsilon = 0.0001f;
 
 			return Math.Abs(coordinate.X - other.coordinate.X) < epsilon &&
@@ -67,18 +67,21 @@ namespace CitosIALib.Map
 
 		public override bool Equals(object obj)
 		{
-			CoordinateType other = obj as CoordinateType;
-			if (other == null)
-				return false;
+			if (obj is CoordinateType other)
+			{
+				return Equals(other);
+			}
 
-			return Equals(other);
+			return false;
 		}
 
 		public override int GetHashCode()
 		{
 			float precision = 0.0001f;
+
 			int x = (int)(coordinate.X / precision);
 			int y = (int)(coordinate.Y / precision);
+
 			return HashCode.Combine(x, y);
 		}
 	}

@@ -3,21 +3,21 @@ using System.Collections.Generic;
 
 namespace CitosIALib.Pathfinding
 {
-	public class DepthFirstPathfinder<NodeType, CoordType> : Pathfinder<NodeType, CoordType>
-		where NodeType : INode<CoordType>
+	public class DepthFirstPathfinder<NodeT, CoordType> : Pathfinder<NodeT, CoordType>
+		where NodeT : INode<CoordType, NodeT>
 		where CoordType : IEquatable<CoordType>,ICoordType<float, CoordType>, new()
 	{
-		protected override float Distance(NodeType A, NodeType B, IGraph<NodeType> graph)
+		protected override float Distance(NodeT A, NodeT B, IGraph<NodeT> graph)
 		{
 			return 0;
 		}
 
-		protected override ICollection<NodeType> GetNeighbors(NodeType node, IGraph<NodeType> graph)
+		protected override ICollection<NodeT> GetNeighbors(NodeT node, IGraph<NodeT> graph)
 		{
-			List<NodeType> reverseNodes = new List<NodeType>();
-			ICollection<NodeType> neighbors = graph.GetNeighborsNodes(node.GetId());
+			List<NodeT> reverseNodes = new List<NodeT>();
+			ICollection<NodeT> neighbors = graph.GetNeighborsNodes(node);
 
-			List<NodeType> tempList = new List<NodeType>(neighbors);
+			List<NodeT> tempList = new List<NodeT>(neighbors);
 
 			for (int i = tempList.Count - 1; i >= 0; i--)
 			{
@@ -27,12 +27,12 @@ namespace CitosIALib.Pathfinding
 			return reverseNodes;
 		}
 
-		protected override int MoveToNeighborCost(NodeType A, NodeType B, ITraversalRules<NodeType> rules)
+		protected override int MoveToNeighborCost(NodeT A, NodeT B, ITraversalRules<NodeT> rules)
 		{
 			return 1;
 		}
 
-		protected override bool NodesEquals(NodeType A, NodeType B)
+		protected override bool NodesEquals(NodeT A, NodeT B)
 		{
 			return Equals(A, B);
 		}

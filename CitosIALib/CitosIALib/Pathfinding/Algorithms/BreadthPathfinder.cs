@@ -3,26 +3,26 @@ using System.Collections.Generic;
 
 namespace CitosIALib.Pathfinding
 {
-	public class BreadthPathfinder<NodeType, CoordType> : Pathfinder<NodeType, CoordType>
-		where NodeType : INode<CoordType>
+	public class BreadthPathfinder<NodeT, CoordType> : Pathfinder<NodeT, CoordType>
+		where NodeT : INode<CoordType, NodeT>
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		protected override float Distance(NodeType A, NodeType B, IGraph<NodeType> graph)
+		protected override float Distance(NodeT A, NodeT B, IGraph<NodeT> graph)
 		{
 			return 0;
 		}
 
-		protected override ICollection<NodeType> GetNeighbors(NodeType node, IGraph<NodeType> graph)
+		protected override ICollection<NodeT> GetNeighbors(NodeT node, IGraph<NodeT> graph)
 		{
-			return graph.GetNeighborsNodes(node.GetId());
+			return graph.GetNeighborsNodes(node);
 		}
 
-		protected override int MoveToNeighborCost(NodeType A, NodeType B, ITraversalRules<NodeType> rules)
+		protected override int MoveToNeighborCost(NodeT A, NodeT B, ITraversalRules<NodeT> rules)
 		{
 			return 1;
 		}
 
-		protected override bool NodesEquals(NodeType A, NodeType B)
+		protected override bool NodesEquals(NodeT A, NodeT B)
 		{
 			return Equals(A, B);
 		}

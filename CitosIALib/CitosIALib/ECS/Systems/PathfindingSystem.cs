@@ -7,14 +7,14 @@ using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
-	public class PathfindingSystem<NodeType, CoordType> : ECSSystem
-		where NodeType : INode<CoordType>
+	public class PathfindingSystem<NodeT, CoordType> : ECSSystem
+		where NodeT : INode<CoordType, NodeT>
 		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private Pathfinder<NodeType, CoordType> pathfinder;
-		private IGraph<NodeType> graph;
+		private Pathfinder<NodeT, CoordType> pathfinder;
+		private IGraph<NodeT> graph;
 
-		private Dictionary<TraversalType, ITraversalRules<NodeType>> rulesMap;
+		private Dictionary<TraversalType, ITraversalRules<NodeT>> rulesMap;
 
 		private ConcurrentDictionary<uint, FSMComponent> fsmComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
@@ -23,14 +23,14 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Initialize()
 		{
-			pathfinder = new AStarPathfinder<NodeType, CoordType>();
-			graph = ServiceProvider.Instance.GetService<IGraph<NodeType>>();
-			rulesMap = new Dictionary<TraversalType, ITraversalRules<NodeType>>();
+			pathfinder = new AStarPathfinder<NodeT, CoordType>();
+			graph = ServiceProvider.Instance.GetService<IGraph<NodeT>>();
+			rulesMap = new Dictionary<TraversalType, ITraversalRules<NodeT>>();
 			
-			rulesMap[TraversalType.Villager] = new VillagerRules<NodeType>();
-			rulesMap[TraversalType.Builder] = new BuilderRules<NodeType>();
-			rulesMap[TraversalType.Caravan] = new CaravanRules<NodeType>();
-			rulesMap[TraversalType.Rabbit] = new RabbitRules<NodeType>();
+			rulesMap[TraversalType.Villager] = new VillagerRules<NodeT>();
+			rulesMap[TraversalType.Builder] = new BuilderRules<NodeT>();
+			rulesMap[TraversalType.Caravan] = new CaravanRules<NodeT>();
+			rulesMap[TraversalType.Rabbit] = new RabbitRules<NodeT>();
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -65,15 +65,15 @@ namespace CitosIALib.ECS.Systems
 				PositionComponent<CoordType> pos = positionComponents[entity];
 				PathfindingComponent pathComp = pathfindingComponents[entity];
 				
-				ITraversalRules<NodeType> rules;
+				ITraversalRules<NodeT> rules;
 				
 				if (!rulesMap.TryGetValue(pathComp.TraversalType, out rules))
 					continue;
 				
-				NodeType startNode = graph.GetNode((int)pos.Position.X, (int)pos.Position.Y);
-				NodeType targetNode = graph.GetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y);
+				NodeT startNode = graph.GetNode((int)pos.Position.X, (int)pos.Position.Y);
+				NodeT targetNode = graph.GetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y);
 				
-				List<NodeType> nodePath = pathfinder.FindPath(
+				List<NodeT> nodePath = pathfinder.FindPath(
 					startNode,
 					targetNode,
 					graph,
@@ -82,7 +82,7 @@ namespace CitosIALib.ECS.Systems
 
 				List<CoordType> path = new List<CoordType>();
 				
-				foreach (NodeType node in nodePath)
+				foreach (NodeT node in nodePath)
 				{
 					path.Add(node.GetCoordinate());
 				}

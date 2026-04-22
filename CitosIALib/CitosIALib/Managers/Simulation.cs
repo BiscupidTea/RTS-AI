@@ -24,7 +24,9 @@ namespace CitosIALib
 		public Simulation(int seed)
 		{
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
-			ServiceProvider.Instance.AddService<IGraph<Node<CoordinateType>>>(new Grapf<Node<CoordinateType>, CoordinateType>(200, 200, 1f));
+			ServiceProvider.Instance.AddService<IGraph<Node<CoordinateType>>>(
+				new Graph<Node<CoordinateType>, CoordinateType>(200, 200, 1f)
+			);
 
 			random = new Random(seed);
 

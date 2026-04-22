@@ -1,97 +1,110 @@
 ﻿using System;
 using System.Collections.Generic;
 
-public class Node<Coordinate> : INode<Coordinate> where Coordinate : IEquatable<Coordinate>
+namespace CitosIALib.Map
 {
-	private int Id;
-	private Coordinate coordinate;
-	private bool isBlocked;
-	private int nodeCost;
-	private List<int> neightboursId = new List<int>();
-	private NodeType nodeType;
-
-	public void SetCoordinate(Coordinate newCoordinate)
+	public class Node<Coordinate> : INode<Coordinate, Node<Coordinate>> where Coordinate : IEquatable<Coordinate>
 	{
-		this.coordinate = newCoordinate;
-	}
+		private int id;
+		private Coordinate coordinate;
 
-	public Coordinate GetCoordinate()
-	{
-		return coordinate;
-	}
+		private bool isBlocked;
+		private int nodeCost;
 
-	public void AddNeighbour(int newNeighbourId)
-	{
-		neightboursId.Add(newNeighbourId);
-	}
+		private List<Node<Coordinate>> neighbours;
+		private NodeType nodeType;
 
-	public List<int> GetNeighboursID()
-	{
-		return neightboursId;
-	}
-
-	public void Init(Coordinate coordinate)
-	{
-		this.coordinate = coordinate;
-	}
-
-	public int GetId()
-	{
-		return Id;
-	}
-
-	public void SetId(int Id)
-	{
-		this.Id = Id;
-	}
-
-	public bool GetBloqued()
-	{
-		return isBlocked;
-	}
-
-	public void SetBloqued(bool BlockState)
-	{
-		isBlocked = BlockState;
-	}
-
-	public int GetNodeCost()
-	{
-		return nodeCost;
-	}
-
-	public void SetNodeCost(int NodeCost)
-	{
-		nodeCost = NodeCost;
-	}
-
-	public void SetNodeType(NodeType nodeType)
-	{
-		switch (nodeType)
+		public Node()
 		{
-			case NodeType.Mountain:
-				isBlocked = false;
-				nodeCost = 50;
-				break;
-			case NodeType.Plain:
-				isBlocked = false;
-				nodeCost = 1;
-				break;
-			case NodeType.Sand:
-				isBlocked = false;
-				nodeCost = 15;
-				break;
-			case NodeType.Lagoon:
-				isBlocked = true;
-				nodeCost = 100;
-				break;
+			neighbours = new List<Node<Coordinate>>(4);
 		}
 
-		this.nodeType = nodeType;
-	}
+		public void Init(Coordinate coordinate)
+		{
+			this.coordinate = coordinate;
+		}
 
-	public NodeType GetNodeType()
-	{
-		return nodeType;
+		public void SetCoordinate(Coordinate coordinate)
+		{
+			this.coordinate = coordinate;
+		}
+
+		public Coordinate GetCoordinate()
+		{
+			return coordinate;
+		}
+
+		public void AddNeighbour(Node<Coordinate> node)
+		{
+			neighbours.Add(node);
+		}
+
+		public List<Node<Coordinate>> GetNeighbours()
+		{
+			return neighbours;
+		}
+
+		public int GetId()
+		{
+			return id;
+		}
+
+		public void SetId(int id)
+		{
+			this.id = id;
+		}
+
+		public bool GetBlocked()
+		{
+			return isBlocked;
+		}
+
+		public void SetBlocked(bool state)
+		{
+			isBlocked = state;
+		}
+
+		public int GetNodeCost()
+		{
+			return nodeCost;
+		}
+
+		public void SetNodeCost(int cost)
+		{
+			nodeCost = cost;
+		}
+
+		public void SetNodeType(NodeType nodeType)
+		{
+			this.nodeType = nodeType;
+
+			switch (nodeType)
+			{
+				case NodeType.Mountain:
+					isBlocked = false;
+					nodeCost = 50;
+					break;
+
+				case NodeType.Plain:
+					isBlocked = false;
+					nodeCost = 1;
+					break;
+
+				case NodeType.Sand:
+					isBlocked = false;
+					nodeCost = 15;
+					break;
+
+				case NodeType.Lagoon:
+					isBlocked = true;
+					nodeCost = 100;
+					break;
+			}
+		}
+
+		public NodeType GetNodeType()
+		{
+			return nodeType;
+		}
 	}
 }
