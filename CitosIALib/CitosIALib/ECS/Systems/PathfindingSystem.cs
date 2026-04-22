@@ -70,8 +70,8 @@ namespace CitosIALib.ECS.Systems
 				if (!rulesMap.TryGetValue(pathComp.TraversalType, out rules))
 					continue;
 				
-				NodeType startNode = graph.GetNode((int)pos.Position.GetXY()[0], (int)pos.Position.GetXY()[1]);
-				NodeType targetNode = graph.GetNode((int)move.TargetPosition.GetXY()[0], (int)move.TargetPosition.GetXY()[1]);
+				NodeType startNode = graph.GetNode((int)pos.Position.X, (int)pos.Position.Y);
+				NodeType targetNode = graph.GetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y);
 				
 				List<NodeType> nodePath = pathfinder.FindPath(
 					startNode,
