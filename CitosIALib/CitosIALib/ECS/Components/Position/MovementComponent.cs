@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CitosIALib.Pathfinding;
 
 namespace CitosIALib.ECS.Components
 {
@@ -11,5 +12,6 @@ namespace CitosIALib.ECS.Components
 		public int CurrentPathIndex;
 
 		public float Speed;
+		public TraversalType TraversalType;
 	}
 }

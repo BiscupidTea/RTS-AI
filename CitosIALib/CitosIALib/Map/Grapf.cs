@@ -9,7 +9,8 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 	public bool IsPersistance => false;
 
 	private NodeT[,] grid;
-
+	private NodeT[] nodesById;
+	
 	private int width;
 	private int height;
 	private float nodeGap;
@@ -21,21 +22,29 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 		this.nodeGap = nodeGap;
 
 		grid = new NodeT[width, height];
-
+		nodesById = new NodeT[width * height];
+		
 		for (int y = 0; y < height; y++)
 		{
 			for (int x = 0; x < width; x++)
 			{
 				NodeT node = new NodeT();
+
 				CoordType coord = new CoordType();
 
 				coord.Set(x * nodeGap, y * nodeGap);
+
+				int id = y * width + x;
+
+				node.SetId(id);
 
 				node.SetCoordinate(coord);
 				node.SetBlocked(false);
 				node.SetNodeCost(0);
 
 				grid[x, y] = node;
+
+				nodesById[id] = node;
 			}
 		}
 
@@ -95,15 +104,22 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 
 		return grid[gridX, gridY];
 	}
-
-	public NodeT GetNode(int x, int y)
+	
+	public NodeT GetNodeById(int id)
 	{
-		if (x < 0) x = 0;
-		if (y < 0) y = 0;
-		if (x >= width) x = width - 1;
-		if (y >= height) y = height - 1;
+		return nodesById[id];
+	}
 
-		return grid[x, y];
+	public bool TryGetNode(int x, int y, out NodeT node)
+	{
+		if (x < 0 || y < 0 || x >= width || y >= height)
+		{
+			node = default(NodeT);
+			return false;
+		}
+
+		node = grid[x, y];
+		return true;
 	}
 
 	public IEnumerator<NodeT> GetEnumerator()

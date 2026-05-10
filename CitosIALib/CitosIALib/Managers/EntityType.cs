@@ -1,6 +1,6 @@
 namespace CitosIALib
 {
-	public enum EntityType
+	public enum EntityType : sbyte
 	{
 		Villager,
 		Builder,
@@ -14,6 +14,5 @@ namespace CitosIALib
 		
 		Tower,
 		TownCenter,
-		
 	}
 }

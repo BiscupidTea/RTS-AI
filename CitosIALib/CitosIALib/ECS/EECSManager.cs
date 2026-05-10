@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using CitosIALib.ECS.Components;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS
@@ -94,5 +95,28 @@ namespace CitosIALib.ECS
 		{
 			return (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
 		}
+
+		public List<uint> GetEntitiesByType(EntityType entityType)
+		{
+			List<uint> entitiesFound = new List<uint>();
+
+			if (!components.TryGetValue(typeof(EntityTypeComponent), out object dictObj))
+			{
+				return entitiesFound;
+			}
+
+			ConcurrentDictionary<uint, EntityTypeComponent> dict = (ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
+
+			foreach (KeyValuePair<uint, EntityTypeComponent> pair in dict)
+			{
+				if (pair.Value.EntityType == entityType)
+				{
+					entitiesFound.Add(pair.Key);
+				}
+			}
+
+			return entitiesFound;
+		}
+
 	}
 }

@@ -3,89 +3,113 @@ using System.Collections.Generic;
 
 namespace CitosIALib.Tools
 {
- public class PriorityQueue<TElement, TPriority>
-        where TPriority : IComparable<TPriority>
-    {
-        private List<(TElement Element, TPriority Priority)> heap;
+	public class PriorityQueue<TElement, TPriority>
+		where TPriority : IComparable<TPriority>
+	{
+		private readonly List<(TElement Element, TPriority Priority)> heap;
 
-        public int Count => heap.Count;
+		public int Count => heap.Count;
 
-        public PriorityQueue()
-        {
-            heap = new List<(TElement, TPriority)>();
-        }
+		public PriorityQueue()
+		{
+			heap = new List<(TElement, TPriority)>();
+		}
 
-        public void Enqueue(TElement element, TPriority priority)
-        {
-            heap.Add((element, priority));
-            HeapifyUp(heap.Count - 1);
-        }
+		public void Enqueue(TElement element, TPriority priority)
+		{
+			heap.Add((element, priority));
+			HeapifyUp(heap.Count - 1);
+		}
 
-        public TElement Dequeue()
-        {
-            (TElement Element, TPriority Priority) root = heap[0];
-            (TElement Element, TPriority Priority) last = heap[heap.Count - 1];
+		public TElement Dequeue()
+		{
+			if (heap.Count == 0)
+			{
+				throw new InvalidOperationException("Queue is empty");
+			}
 
-            heap[0] = last;
-            heap.RemoveAt(heap.Count - 1);
+			(TElement Element, TPriority Priority) root = heap[0];
+			(TElement Element, TPriority Priority) last = heap[heap.Count - 1];
 
-            if (heap.Count > 0)
-            {
-                HeapifyDown(0);
-            }
+			heap[0] = last;
+			heap.RemoveAt(heap.Count - 1);
 
-            return root.Element;
-        }
+			if (heap.Count > 0)
+			{
+				HeapifyDown(0);
+			}
 
-        private void HeapifyUp(int index)
-        {
-            while (index > 0)
-            {
-                int parentIndex = (index - 1) / 2;
+			return root.Element;
+		}
 
-                if (heap[index].Priority.CompareTo(heap[parentIndex].Priority) >= 0)
-                    break;
+		public TElement Peek()
+		{
+			if (heap.Count == 0)
+			{
+				throw new InvalidOperationException("Queue is empty");
+			}
 
-                Swap(index, parentIndex);
-                index = parentIndex;
-            }
-        }
+			return heap[0].Element;
+		}
 
-        private void HeapifyDown(int index)
-        {
-            int lastIndex = heap.Count - 1;
+		public void Clear()
+		{
+			heap.Clear();
+		}
 
-            while (true)
-            {
-                int leftChild = index * 2 + 1;
-                int rightChild = index * 2 + 2;
-                int smallest = index;
+		private void HeapifyUp(int index)
+		{
+			while (index > 0)
+			{
+				int parentIndex = (index - 1) / 2;
 
-                if (leftChild <= lastIndex &&
-                    heap[leftChild].Priority.CompareTo(heap[smallest].Priority) < 0)
-                {
-                    smallest = leftChild;
-                }
+				if (heap[index].Priority.CompareTo(heap[parentIndex].Priority) >= 0)
+				{
+					break;
+				}
 
-                if (rightChild <= lastIndex &&
-                    heap[rightChild].Priority.CompareTo(heap[smallest].Priority) < 0)
-                {
-                    smallest = rightChild;
-                }
+				Swap(index, parentIndex);
+				index = parentIndex;
+			}
+		}
 
-                if (smallest == index)
-                    break;
+		private void HeapifyDown(int index)
+		{
+			int lastIndex = heap.Count - 1;
 
-                Swap(index, smallest);
-                index = smallest;
-            }
-        }
+			while (true)
+			{
+				int leftChild = index * 2 + 1;
+				int rightChild = index * 2 + 2;
+				int smallest = index;
 
-        private void Swap(int a, int b)
-        {
-            (TElement Element, TPriority Priority) temp = heap[a];
-            heap[a] = heap[b];
-            heap[b] = temp;
-        }
-    }
+				if (leftChild <= lastIndex &&
+				    heap[leftChild].Priority.CompareTo(heap[smallest].Priority) < 0)
+				{
+					smallest = leftChild;
+				}
+
+				if (rightChild <= lastIndex &&
+				    heap[rightChild].Priority.CompareTo(heap[smallest].Priority) < 0)
+				{
+					smallest = rightChild;
+				}
+
+				if (smallest == index)
+				{
+					break;
+				}
+
+				Swap(index, smallest);
+				index = smallest;
+			}
+		}
+
+		private void Swap(int a, int b)
+		{
+			(TElement Element, TPriority Priority) temp = heap[a];
+			heap[a] = heap[b];
+			heap[b] = temp;
+		}
+	}
 }

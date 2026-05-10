@@ -23,16 +23,21 @@ namespace CitosIALib
 
 		public Simulation(int seed)
 		{
+			Log.LogMessage("Start Services");
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 			ServiceProvider.Instance.AddService<IGraph<Node<CoordinateType>>>(
-				new Graph<Node<CoordinateType>, CoordinateType>(200, 200, 1f)
-			);
+				new Graph<Node<CoordinateType>, CoordinateType>(200, 200, 1f));
+			ServiceProvider.Instance.AddService<RuleMaps<Node<CoordinateType>, CoordinateType>>(new RuleMaps<Node<CoordinateType>, CoordinateType>());
+			ServiceProvider.Instance.AddService<VoronoiRegistry<Node<CoordinateType>, CoordinateType>>(
+				new VoronoiRegistry<Node<CoordinateType>, CoordinateType>());
 
 			random = new Random(seed);
 
+			Log.LogMessage("Register ECS Systems");
 			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
 			//Ecs.RegisterSystem(new FlockingSystem<CoordinateType>());
 			Ecs.RegisterSystem(new PathfindingSystem<Node<CoordinateType>, CoordinateType>());
+			Ecs.RegisterSystem(new VoronoiSystem<Node<CoordinateType>, CoordinateType>());
 			Ecs.Init();
 		}
 
@@ -44,13 +49,16 @@ namespace CitosIALib
 
 		public void Init()
 		{
+			Log.LogMessage("Create Map");
 			CreateMap();
+			
+			Log.LogMessage("Create Entities");
 			CreateVillager(199, 199);
 			CreateVillager(198, 199);
 			CreateVillager(197, 199);
 			CreateVillager(196, 199);
 			CreateVillager(195, 199);
-			
+
 			CreateTree(100, 50);
 			CreateTree(150, 50);
 			CreateTree(85, 50);
@@ -144,23 +152,34 @@ namespace CitosIALib
 		{
 			uint entity = Ecs.CreateEntity();
 
+			Node<CoordinateType> node;
+
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = Graph.GetNode(spawnPositionX, spawnPositionY).GetCoordinate();
+			if (Graph.TryGetNode(spawnPositionX, spawnPositionY, out node))
+			{
+				position.Position = node.GetCoordinate();
+			}
+
 			Ecs.AddComponent(entity, position);
 
 			MovementComponent<CoordinateType> movement = new MovementComponent<CoordinateType>();
-			movement.TargetPosition = Graph.GetNode(100, 50).GetCoordinate();
 			movement.Speed = 8f;
+			movement.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, movement);
 
 			FSMComponent fsm = new FSMComponent();
-			fsm.currentBehaviour = Behaviours.Idle;
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
+			fsm.currentBehaviour = Behaviours.Search;
+			fsm.transitionTransitionsFlag = TransitionsFlags.None;
 			Ecs.AddComponent(entity, fsm);
 
 			PathfindingComponent path = new PathfindingComponent();
 			path.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, path);
+			
+			VoronoiComponent voronoi = new VoronoiComponent();
+			voronoi.SearchEntity = true;
+			voronoi.TargetEntityType = EntityType.Tree;
+			Ecs.AddComponent(entity, voronoi);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Villager;
@@ -168,14 +187,21 @@ namespace CitosIALib
 
 			return entity;
 		}
+
 		private uint CreateTree(int spawnPositionX, int spawnPositionY)
 		{
 			uint entity = Ecs.CreateEntity();
 
+			Node<CoordinateType> node;
+
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = Graph.GetNode(spawnPositionX, spawnPositionY).GetCoordinate();
+			if (Graph.TryGetNode(spawnPositionX, spawnPositionY, out node))
+			{
+				position.Position = node.GetCoordinate();
+			}
+
 			Ecs.AddComponent(entity, position);
-			
+
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Tree;
 			Ecs.AddComponent(entity, typeComponent);

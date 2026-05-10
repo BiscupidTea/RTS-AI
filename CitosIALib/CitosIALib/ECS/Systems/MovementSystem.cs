@@ -33,13 +33,11 @@ namespace CitosIALib.ECS.Systems
 				uint entity = kvp.Key;
 				MovementComponent<CoordType> move = kvp.Value;
 
-				if (!positionComponents.ContainsKey(entity))
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 					continue;
 
-				if (!fsmComponents.ContainsKey(entity))
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 					continue;
-
-				FSMComponent fsm = fsmComponents[entity];
 
 				if (fsm.currentBehaviour != Behaviours.Move)
 					continue;
@@ -50,7 +48,6 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				PositionComponent<CoordType> position = positionComponents[entity];
 
 				CoordType target = move.Path[move.CurrentPathIndex];
 

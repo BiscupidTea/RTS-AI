@@ -14,7 +14,7 @@ namespace CitosIALib.ECS.Systems
 		private Pathfinder<NodeT, CoordType> pathfinder;
 		private IGraph<NodeT> graph;
 
-		private Dictionary<TraversalType, ITraversalRules<NodeT>> rulesMap;
+		private RuleMaps<NodeT, CoordType> rulesMap => ServiceProvider.Instance.GetService<RuleMaps<NodeT, CoordType>>();
 
 		private ConcurrentDictionary<uint, FSMComponent> fsmComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
@@ -25,12 +25,6 @@ namespace CitosIALib.ECS.Systems
 		{
 			pathfinder = new AStarPathfinder<NodeT, CoordType>();
 			graph = ServiceProvider.Instance.GetService<IGraph<NodeT>>();
-			rulesMap = new Dictionary<TraversalType, ITraversalRules<NodeT>>();
-			
-			rulesMap[TraversalType.Villager] = new VillagerRules<NodeT>();
-			rulesMap[TraversalType.Builder] = new BuilderRules<NodeT>();
-			rulesMap[TraversalType.Caravan] = new CaravanRules<NodeT>();
-			rulesMap[TraversalType.Rabbit] = new RabbitRules<NodeT>();
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -43,62 +37,56 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, FSMComponent> fsmComponent in fsmComponents)
+			foreach (KeyValuePair<uint, PathfindingComponent> pathfindingPair in pathfindingComponents)
 			{
-				uint entity = fsmComponent.Key;
-				FSMComponent fsm = fsmComponent.Value;
+				uint entity = pathfindingPair.Key;
+				PathfindingComponent pathComp = pathfindingPair.Value;
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+					continue;
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.ToMove)
 					continue;
 
-				if (!pathfindingComponents.ContainsKey(entity))
+				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
 					continue;
-				
-				if (!movementComponents.ContainsKey(entity))
-					continue;
-				
-				if (!positionComponents.ContainsKey(entity))
-					continue;
-				
 
-				MovementComponent<CoordType> move = movementComponents[entity];
-				PositionComponent<CoordType> pos = positionComponents[entity];
-				PathfindingComponent pathComp = pathfindingComponents[entity];
-				
-				ITraversalRules<NodeT> rules;
-				
-				if (!rulesMap.TryGetValue(pathComp.TraversalType, out rules))
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> pos))
 					continue;
-				
-				NodeT startNode = graph.GetNode((int)pos.Position.X, (int)pos.Position.Y);
-				NodeT targetNode = graph.GetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y);
-				
-				List<NodeT> nodePath = pathfinder.FindPath(
-					startNode,
-					targetNode,
-					graph,
-					rules
-				);
 
-				List<CoordType> path = new List<CoordType>();
-				
-				foreach (NodeT node in nodePath)
-				{
-					path.Add(node.GetCoordinate());
-				}
-				
-				if (nodePath != null && nodePath.Count > 0)
-				{
-					move.Path = path;
-					move.CurrentPathIndex = 0;
-					
-					fsm.currentBehaviour = Behaviours.Move;
-				}
-				else
+				if (!rulesMap.Maps.TryGetValue(pathComp.TraversalType, out ITraversalRules<NodeT> rules))
+					continue;
+
+				bool hasStart = graph.TryGetNode((int)pos.Position.X, (int)pos.Position.Y, out NodeT startNode);
+				bool hasTarget = graph.TryGetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y, out NodeT targetNode);
+
+				if (!hasStart || !hasTarget)
 				{
 					fsm.currentBehaviour = Behaviours.Idle;
+					fsm.transitionTransitionsFlag = TransitionsFlags.None;
+					continue;
 				}
-				
+
+				List<NodeT> nodePath = pathfinder.FindPath(startNode, targetNode, graph, rules);
+
+				if (nodePath == null || nodePath.Count == 0)
+				{
+					fsm.currentBehaviour = Behaviours.Idle;
+					fsm.transitionTransitionsFlag = TransitionsFlags.None;
+					continue;
+				}
+
+				List<CoordType> path = new List<CoordType>(nodePath.Count);
+
+				foreach (NodeT t in nodePath)
+				{
+					path.Add(t.GetCoordinate());
+				}
+
+				move.Path = path;
+				move.CurrentPathIndex = 0;
+
+				fsm.currentBehaviour = Behaviours.Move;
 				fsm.transitionTransitionsFlag = TransitionsFlags.None;
 			}
 		}
