@@ -7,12 +7,12 @@ using CitosIALib.Map;
 namespace CitosIALib.ECS.Systems
 {
 	public class MovementSystem<CoordType> : ECSSystem
-	where CoordType : ICoordType<float, CoordType>
+		where CoordType : ICoordType<float, CoordType>
 	{
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
-		ConcurrentDictionary<uint, FSMComponent> fsmComponents;
-		
+		private ConcurrentDictionary<uint, FSMComponent> fsmComponents;
+
 		private const float OBJECTIVE_TOLERANCE = 0.5f;
 
 		public override void Initialize()
