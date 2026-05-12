@@ -122,6 +122,18 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 		return true;
 	}
 
+	public bool TryGetNode(int id, out NodeT node)
+	{
+		if (id < 0 || id >= nodesById.Length)
+		{
+			node = default(NodeT);
+			return false;
+		}
+
+		node = nodesById[id];
+		return true;
+	}
+
 	public IEnumerator<NodeT> GetEnumerator()
 	{
 		for (int y = 0; y < height; y++)

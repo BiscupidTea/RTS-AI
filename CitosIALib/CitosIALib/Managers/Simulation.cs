@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
@@ -33,6 +33,7 @@ namespace CitosIALib
 			random = new Random(seed);
 
 			Log.LogMessage("Register ECS Systems");
+			//Ecs.RegisterSystem(new DecisionSystem());
 			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
 			//Ecs.RegisterSystem(new FlockingSystem<CoordinateType>());
 			Ecs.RegisterSystem(new PathfindingSystem<Node<CoordinateType>, CoordinateType>());

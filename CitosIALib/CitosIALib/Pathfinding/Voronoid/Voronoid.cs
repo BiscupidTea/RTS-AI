@@ -8,26 +8,37 @@ namespace CitosIALib.Pathfinding
 		where NodeT : INode<CoordType, NodeT>
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		public struct VoronoiSeed
+		public struct SeedData
 		{
-			public int Id;
-			public NodeT OriginNode;
+			public int SeedId;
+			public int OriginNodeId;
+			public bool Enabled;
 		}
 
-		private readonly IGraph<NodeT> graph;
+		private struct FrontierNode
+		{
+			public int NodeId;
+			public int OwnerId;
+			public int Cost;
+		}
+
+		private IGraph<NodeT> graph => ServiceProvider.Instance.GetService<IGraph<NodeT>>();
 
 		private readonly ITraversalRules<NodeT> rules;
 
 		private readonly int[] owners;
 		private readonly int[] costs;
 
-		private readonly HashSet<int>[] ownedNodes;
+		private readonly Dictionary<int, SeedData> seeds;
+		private readonly Dictionary<int, HashSet<int>> ownedNodes;
 
-		private readonly PriorityQueue<NodeT, int> frontier;
+		private readonly PriorityQueue<FrontierNode, int> frontier;
 
-		public Voronoi(IGraph<NodeT> graph, ITraversalRules<NodeT> rules)
+		private readonly List<int> invalidatedNodesBuffer;
+		private readonly HashSet<int> borderingSeedsBuffer;
+
+		public Voronoi(ITraversalRules<NodeT> rules)
 		{
-			this.graph = graph;
 			this.rules = rules;
 
 			int nodeCount = graph.Count;
@@ -35,65 +46,218 @@ namespace CitosIALib.Pathfinding
 			owners = new int[nodeCount];
 			costs = new int[nodeCount];
 
-			ownedNodes = new HashSet<int>[nodeCount];
-			frontier = new PriorityQueue<NodeT, int>();
-
 			for (int i = 0; i < nodeCount; i++)
 			{
 				owners[i] = -1;
 				costs[i] = int.MaxValue;
 			}
+
+			seeds = new Dictionary<int, SeedData>();
+
+			ownedNodes = new Dictionary<int, HashSet<int>>();
+
+			frontier = new PriorityQueue<FrontierNode, int>();
+
+			invalidatedNodesBuffer = new List<int>(128);
+			borderingSeedsBuffer = new HashSet<int>();
 		}
 
-		public void Generate(IEnumerable<VoronoiSeed> seeds)
+		public void AddSeed(int seedId, int originNodeId)
 		{
-			Clear();
-
-			foreach (VoronoiSeed seed in seeds)
+			if (seeds.ContainsKey(seedId))
 			{
-				NodeT origin = seed.OriginNode;
-
-				if (origin == null)
-				{
-					continue;
-				}
-				
-				if (rules.IsBlocked(origin))
-				{
-					continue;
-				}
-
-				int nodeId = origin.GetId();
-				
-				owners[nodeId] = seed.Id;
-				costs[nodeId] = 0;
-
-				if (ownedNodes[seed.Id] == null)
-				{
-					ownedNodes[seed.Id] = new HashSet<int>();
-				}
-
-				ownedNodes[seed.Id].Add(nodeId);
-
-				frontier.Enqueue(origin, 0);
+				return;
 			}
 
-			ProcessFrontier();
+			if (!graph.TryGetNode(originNodeId, out NodeT originNode))
+			{
+				return;
+			}
+
+			if (rules.IsBlocked(originNode))
+			{
+				return;
+			}
+
+			SeedData seed = new SeedData
+			{
+				SeedId = seedId,
+				OriginNodeId = originNodeId,
+				Enabled = true
+			};
+
+			seeds.Add(seedId, seed);
+
+			if (!ownedNodes.ContainsKey(seedId))
+			{
+				ownedNodes.Add(seedId, new HashSet<int>());
+			}
+
+			PropagateSeed(seed);
 		}
 
-		private void ProcessFrontier()
+		public void RemoveSeed(int seedId)
 		{
+			if (!seeds.TryGetValue(seedId, out SeedData seed))
+			{
+				return;
+			}
+
+			InvalidateSeedRegion(seedId);
+
+			seeds.Remove(seedId);
+			ownedNodes.Remove(seedId);
+
+			RepropagateBorderingSeeds();
+		}
+
+		public void SetSeedEnabled(int seedId, bool enabled)
+		{
+			if (!seeds.TryGetValue(seedId, out SeedData seed))
+			{
+				return;
+			}
+
+			if (seed.Enabled == enabled)
+			{
+				return;
+			}
+
+			seed.Enabled = enabled;
+
+			seeds[seedId] = seed;
+
+			if (enabled)
+			{
+				PropagateSeed(seed);
+			}
+			else
+			{
+				InvalidateSeedRegion(seedId);
+
+				RepropagateBorderingSeeds();
+			}
+		}
+
+		private void InvalidateSeedRegion(int seedId)
+		{
+			if (!ownedNodes.TryGetValue(seedId, out HashSet<int> region))
+			{
+				return;
+			}
+
+			invalidatedNodesBuffer.Clear();
+			borderingSeedsBuffer.Clear();
+
+			foreach (int nodeId in region)
+			{
+				owners[nodeId] = -1;
+				costs[nodeId] = int.MaxValue;
+
+				invalidatedNodesBuffer.Add(nodeId);
+			}
+
+			region.Clear();
+
+			for (int i = 0; i < invalidatedNodesBuffer.Count; i++)
+			{
+				int nodeId = invalidatedNodesBuffer[i];
+
+				graph.TryGetNode(nodeId, out NodeT currentNode);
+
+				ICollection<NodeT> neighbours = graph.GetNeighborsNodes(currentNode);
+
+				foreach (NodeT neighbour in neighbours)
+				{
+					int neighbourId = neighbour.GetId();
+
+					int neighbourOwner = owners[neighbourId];
+
+					if (neighbourOwner == -1)
+					{
+						continue;
+					}
+
+					if (neighbourOwner == seedId)
+					{
+						continue;
+					}
+
+					borderingSeedsBuffer.Add(neighbourOwner);
+				}
+			}
+		}
+
+		private void RepropagateBorderingSeeds()
+		{
+			foreach (int borderingSeedId in borderingSeedsBuffer)
+			{
+				if (!seeds.TryGetValue(borderingSeedId, out SeedData borderingSeed))
+				{
+					continue;
+				}
+
+				if (!borderingSeed.Enabled)
+				{
+					continue;
+				}
+
+				PropagateSeed(borderingSeed);
+			}
+		}
+
+		private void PropagateSeed(SeedData seed)
+		{
+			if (!graph.TryGetNode(seed.OriginNodeId, out NodeT originNode))
+			{
+				return;
+			}
+
+			frontier.Clear();
+
+			FrontierNode start = new FrontierNode
+			{
+				NodeId = seed.OriginNodeId,
+				OwnerId = seed.SeedId,
+				Cost = 0
+			};
+
+			frontier.Enqueue(start, 0);
+
 			while (frontier.Count > 0)
 			{
-				NodeT current = frontier.Dequeue();
+				FrontierNode current = frontier.Dequeue();
 
-				int currentId = current.GetId();
+				if (current.Cost >= costs[current.NodeId])
+				{
+					continue;
+				}
 
-				int currentOwner = owners[currentId];
+				int previousOwner = owners[current.NodeId];
 
-				int currentCost = costs[currentId];
+				if (previousOwner != -1 && previousOwner != current.OwnerId)
+				{
+					if (ownedNodes.TryGetValue(previousOwner, out HashSet<int> previousSet))
+					{
+						previousSet.Remove(current.NodeId);
+					}
+				}
 
-				ICollection<NodeT> neighbours = graph.GetNeighborsNodes(current);
+				owners[current.NodeId] = current.OwnerId;
+				costs[current.NodeId] = current.Cost;
+
+				if (!ownedNodes.TryGetValue(current.OwnerId, out HashSet<int> set))
+				{
+					set = new HashSet<int>();
+
+					ownedNodes.Add(current.OwnerId, set);
+				}
+
+				set.Add(current.NodeId);
+
+				graph.TryGetNode(current.NodeId, out NodeT currentNode);
+
+				ICollection<NodeT> neighbours = graph.GetNeighborsNodes(currentNode);
 
 				foreach (NodeT neighbour in neighbours)
 				{
@@ -104,67 +268,50 @@ namespace CitosIALib.Pathfinding
 
 					int neighbourId = neighbour.GetId();
 
-					int traversalCost = rules.GetAdditionalCost(current, neighbour);
+					int traversalCost = rules.GetAdditionalCost(currentNode, neighbour);
 
-					int newCost = currentCost + neighbour.GetNodeCost() + traversalCost;
+					int newCost = current.Cost + neighbour.GetNodeCost() + traversalCost;
 
 					if (newCost >= costs[neighbourId])
 					{
 						continue;
 					}
 
-					int previousOwner = owners[neighbourId];
-
-					if (previousOwner != -1)
+					FrontierNode next = new FrontierNode
 					{
-						ownedNodes[previousOwner].Remove(neighbourId);
-					}
+						NodeId = neighbourId,
+						OwnerId = current.OwnerId,
+						Cost = newCost
+					};
 
-					owners[neighbourId] = currentOwner;
-
-					costs[neighbourId] = newCost;
-
-					if (ownedNodes[currentOwner] == null)
-					{
-						ownedNodes[currentOwner] = new HashSet<int>();
-					}
-
-					ownedNodes[currentOwner].Add(neighbourId);
-
-					frontier.Enqueue(neighbour, newCost);
+					frontier.Enqueue(next, newCost);
 				}
 			}
 		}
 
-		private void Clear()
+		public int GetOwner(int nodeId)
 		{
-			frontier.Clear();
-
-			for (int i = 0; i < owners.Length; i++)
-			{
-				owners[i] = -1;
-				costs[i] = int.MaxValue;
-			}
-
-			for (int i = 0; i < ownedNodes.Length; i++)
-			{
-				HashSet<int> set = ownedNodes[i];
-
-				if (set != null)
-				{
-					set.Clear();
-				}
-			}
+			return owners[nodeId];
 		}
 
-		public int GetOwner(NodeT node)
+		public int GetCost(int nodeId)
 		{
-			return owners[node.GetId()];
+			return costs[nodeId];
 		}
 
-		public int GetCost(NodeT node)
+		public bool HasOwner(int nodeId)
 		{
-			return costs[node.GetId()];
+			return owners[nodeId] != -1;
+		}
+
+		public bool IsSeedEnabled(int seedId)
+		{
+			if (!seeds.TryGetValue(seedId, out SeedData seed))
+			{
+				return false;
+			}
+
+			return seed.Enabled;
 		}
 	}
 }

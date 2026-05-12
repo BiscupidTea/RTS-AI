@@ -15,8 +15,7 @@ namespace CitosIALib.ECS.Systems
 		private IGraph<NodeT> graph;
 
 		private RuleMaps<NodeT, CoordType> rulesMap => ServiceProvider.Instance.GetService<RuleMaps<NodeT, CoordType>>();
-
-		private ConcurrentDictionary<uint, FSMComponent> fsmComponents;
+		
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
 		private ConcurrentDictionary<uint, PathfindingComponent> pathfindingComponents;
@@ -58,7 +57,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 
 				bool hasStart = graph.TryGetNode((int)pos.Position.X, (int)pos.Position.Y, out NodeT startNode);
-				bool hasTarget = graph.TryGetNode((int)move.TargetPosition.X, (int)move.TargetPosition.Y, out NodeT targetNode);
+				bool hasTarget = graph.TryGetNode(move.TargetId, out NodeT targetNode);
 
 				if (!hasStart || !hasTarget)
 				{

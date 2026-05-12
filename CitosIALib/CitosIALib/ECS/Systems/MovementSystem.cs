@@ -11,7 +11,6 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
-		private ConcurrentDictionary<uint, FSMComponent> fsmComponents;
 
 		private const float OBJECTIVE_TOLERANCE = 0.5f;
 
@@ -28,10 +27,10 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, MovementComponent<CoordType>> kvp in movementComponents)
+			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movementComponents)
 			{
-				uint entity = kvp.Key;
-				MovementComponent<CoordType> move = kvp.Value;
+				uint entity = pair.Key;
+				MovementComponent<CoordType> move = pair.Value;
 
 				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 					continue;

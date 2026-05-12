@@ -4,6 +4,7 @@ namespace CitosIALib.Agents
 	{
 		Idle,
 		Search,
+		Reserving,
 		Move,
 		CollectResources,
 		DepositResources,

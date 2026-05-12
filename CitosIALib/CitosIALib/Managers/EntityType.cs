@@ -5,6 +5,7 @@ namespace CitosIALib
 		Villager,
 		Builder,
 		Caravan,
+		
 		Rabbit,
 		Lion,
 		
