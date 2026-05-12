@@ -15,6 +15,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
 
+		private IGraph<NodeT> graph => ServiceProvider.Instance.GetService<IGraph<NodeT>>();
 
 		public override void Initialize()
 		{
@@ -43,8 +44,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				
-				
+				resourceComponents.TryGetValue(movement.TargetId, out ResourceSourceComponent resourceSource);
 			}
 		}
 

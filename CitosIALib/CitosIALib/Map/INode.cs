@@ -3,28 +3,28 @@ using System.Collections.Generic;
 
 public interface INode
 {
-    int GetId();
-    void SetId(int id);
+	uint GetId();
+	void SetId(uint id);
 
-    bool GetBlocked();
-    void SetBlocked(bool state);
+	bool GetBlocked();
+	void SetBlocked(bool state);
 
-    int GetNodeCost();
-    void SetNodeCost(int cost);
+	int GetNodeCost();
+	void SetNodeCost(int cost);
 
-    void SetNodeType(NodeType nodeType);
-    NodeType GetNodeType();
+	void SetNodeType(NodeType nodeType);
+	NodeType GetNodeType();
 }
 
-public interface INode<Coordinate, NodeT> : INode 
-    where Coordinate : IEquatable<Coordinate>
-    where NodeT : INode<Coordinate, NodeT>
+public interface INode<Coordinate, NodeT> : INode
+	where Coordinate : IEquatable<Coordinate>
+	where NodeT : INode<Coordinate, NodeT>
 {
-    void SetCoordinate(Coordinate coordinate);
-    Coordinate GetCoordinate();
+	void SetCoordinate(Coordinate coordinate);
+	Coordinate GetCoordinate();
 
-    void AddNeighbour(NodeT node);
-    List<NodeT> GetNeighbours();
+	void AddNeighbour(NodeT node);
+	List<NodeT> GetNeighbours();
 
-    void Init(Coordinate coordinate);
+	void Init(Coordinate coordinate);
 }

@@ -3,15 +3,17 @@ using System.Collections.Generic;
 
 namespace CitosIALib.Map
 {
-	public class Node<Coordinate> : INode<Coordinate, Node<Coordinate>> where Coordinate : IEquatable<Coordinate>
+	public class Node<Coordinate> : INode<Coordinate, Node<Coordinate>>
+		where Coordinate : IEquatable<Coordinate>
 	{
-		private int id;
+		private uint id;
 		private Coordinate coordinate;
 
 		private bool isBlocked;
 		private int nodeCost;
 
-		private List<Node<Coordinate>> neighbours;
+		private readonly List<Node<Coordinate>> neighbours;
+
 		private NodeType nodeType;
 
 		public Node()
@@ -44,12 +46,12 @@ namespace CitosIALib.Map
 			return neighbours;
 		}
 
-		public int GetId()
+		public uint GetId()
 		{
 			return id;
 		}
 
-		public void SetId(int id)
+		public void SetId(uint id)
 		{
 			this.id = id;
 		}

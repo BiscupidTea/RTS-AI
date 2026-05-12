@@ -14,7 +14,7 @@ namespace CitosIALib.ECS.Systems
 	{
 		private struct SeedRuntimeData
 		{
-			public int NodeId;
+			public uint NodeId;
 			public bool Enabled;
 		}
 
@@ -28,8 +28,8 @@ namespace CitosIALib.ECS.Systems
 		private RuleMaps<NodeT, CoordType> rulesMap => ServiceProvider.Instance.GetService<RuleMaps<NodeT, CoordType>>();
 		private VoronoiRegistry<NodeT, CoordType> voronoiRegistry => ServiceProvider.Instance.GetService<VoronoiRegistry<NodeT, CoordType>>();
 
-		private readonly Dictionary<VoronoiKey, Dictionary<int, SeedRuntimeData>> runtimeSeeds =
-			new Dictionary<VoronoiKey, Dictionary<int, SeedRuntimeData>>();
+		private readonly Dictionary<VoronoiKey, Dictionary<uint, SeedRuntimeData>> runtimeSeeds =
+			new Dictionary<VoronoiKey, Dictionary<uint, SeedRuntimeData>>();
 
 		public override void Initialize()
 		{
@@ -129,7 +129,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!graph.TryGetNode(ownerId, out NodeT targetNode))
+				if (!graph.TryGetNode((uint)ownerId, out NodeT targetNode))
 				{
 					continue;
 				}
@@ -150,14 +150,14 @@ namespace CitosIALib.ECS.Systems
 				voronoiRegistry.RegisterVoronoi(key, voronoi);
 			}
 
-			if (!runtimeSeeds.TryGetValue(key, out Dictionary<int, SeedRuntimeData> trackedSeeds))
+			if (!runtimeSeeds.TryGetValue(key, out Dictionary<uint, SeedRuntimeData> trackedSeeds))
 			{
-				trackedSeeds = new Dictionary<int, SeedRuntimeData>();
+				trackedSeeds = new Dictionary<uint, SeedRuntimeData>();
 
 				runtimeSeeds.Add(key, trackedSeeds);
 			}
 
-			HashSet<int> currentSeeds = new HashSet<int>();
+			HashSet<uint> currentSeeds = new HashSet<uint>();
 
 			if (key.SearchEntity)
 			{
@@ -179,7 +179,7 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
-					int nodeId = node.GetId();
+					uint nodeId = node.GetId();
 
 					currentSeeds.Add(nodeId);
 
@@ -187,7 +187,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (!trackedSeeds.TryGetValue(nodeId, out SeedRuntimeData runtimeSeed))
 					{
-						voronoi.AddSeed(nodeId, nodeId);
+						voronoi.AddSeed((int)nodeId, nodeId);
 
 						runtimeSeed = new SeedRuntimeData
 						{
@@ -202,7 +202,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (runtimeSeed.Enabled != enabled)
 					{
-						voronoi.SetSeedEnabled(nodeId, enabled);
+						voronoi.SetSeedEnabled((int)nodeId, enabled);
 
 						runtimeSeed.Enabled = enabled;
 
@@ -219,7 +219,7 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
-					int nodeId = node.GetId();
+					uint nodeId = node.GetId();
 
 					currentSeeds.Add(nodeId);
 
@@ -227,7 +227,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (!trackedSeeds.TryGetValue(nodeId, out SeedRuntimeData runtimeSeed))
 					{
-						voronoi.AddSeed(nodeId, nodeId);
+						voronoi.AddSeed((int)nodeId, nodeId);
 
 						runtimeSeed = new SeedRuntimeData
 						{
@@ -242,7 +242,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (runtimeSeed.Enabled != enabled)
 					{
-						voronoi.SetSeedEnabled(nodeId, enabled);
+						voronoi.SetSeedEnabled((int)nodeId, enabled);
 
 						runtimeSeed.Enabled = enabled;
 
@@ -251,11 +251,11 @@ namespace CitosIALib.ECS.Systems
 				}
 			}
 
-			List<int> removedSeeds = null;
+			List<uint> removedSeeds = null;
 
-			foreach (KeyValuePair<int, SeedRuntimeData> pair in trackedSeeds)
+			foreach (KeyValuePair<uint, SeedRuntimeData> pair in trackedSeeds)
 			{
-				int trackedSeedId = pair.Key;
+				uint trackedSeedId = pair.Key;
 
 				if (currentSeeds.Contains(trackedSeedId))
 				{
@@ -264,7 +264,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (removedSeeds == null)
 				{
-					removedSeeds = new List<int>();
+					removedSeeds = new List<uint>();
 				}
 
 				removedSeeds.Add(trackedSeedId);
@@ -274,9 +274,9 @@ namespace CitosIALib.ECS.Systems
 			{
 				for (int i = 0; i < removedSeeds.Count; i++)
 				{
-					int removedSeedId = removedSeeds[i];
+					uint removedSeedId = removedSeeds[i];
 
-					voronoi.RemoveSeed(removedSeedId);
+					voronoi.RemoveSeed((int)removedSeedId);
 
 					trackedSeeds.Remove(removedSeedId);
 				}

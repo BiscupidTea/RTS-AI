@@ -11,13 +11,13 @@ namespace CitosIALib.Pathfinding
 		public struct SeedData
 		{
 			public int SeedId;
-			public int OriginNodeId;
+			public uint OriginNodeId;
 			public bool Enabled;
 		}
 
 		private struct FrontierNode
 		{
-			public int NodeId;
+			public uint NodeId;
 			public int OwnerId;
 			public int Cost;
 		}
@@ -30,11 +30,11 @@ namespace CitosIALib.Pathfinding
 		private readonly int[] costs;
 
 		private readonly Dictionary<int, SeedData> seeds;
-		private readonly Dictionary<int, HashSet<int>> ownedNodes;
+		private readonly Dictionary<int, HashSet<uint>> ownedNodes;
 
 		private readonly PriorityQueue<FrontierNode, int> frontier;
 
-		private readonly List<int> invalidatedNodesBuffer;
+		private readonly List<uint> invalidatedNodesBuffer;
 		private readonly HashSet<int> borderingSeedsBuffer;
 
 		public Voronoi(ITraversalRules<NodeT> rules)
@@ -54,15 +54,15 @@ namespace CitosIALib.Pathfinding
 
 			seeds = new Dictionary<int, SeedData>();
 
-			ownedNodes = new Dictionary<int, HashSet<int>>();
+			ownedNodes = new Dictionary<int, HashSet<uint>>();
 
 			frontier = new PriorityQueue<FrontierNode, int>();
 
-			invalidatedNodesBuffer = new List<int>(128);
+			invalidatedNodesBuffer = new List<uint>(128);
 			borderingSeedsBuffer = new HashSet<int>();
 		}
 
-		public void AddSeed(int seedId, int originNodeId)
+		public void AddSeed(int seedId, uint originNodeId)
 		{
 			if (seeds.ContainsKey(seedId))
 			{
@@ -90,7 +90,7 @@ namespace CitosIALib.Pathfinding
 
 			if (!ownedNodes.ContainsKey(seedId))
 			{
-				ownedNodes.Add(seedId, new HashSet<int>());
+				ownedNodes.Add(seedId, new HashSet<uint>());
 			}
 
 			PropagateSeed(seed);
@@ -141,7 +141,7 @@ namespace CitosIALib.Pathfinding
 
 		private void InvalidateSeedRegion(int seedId)
 		{
-			if (!ownedNodes.TryGetValue(seedId, out HashSet<int> region))
+			if (!ownedNodes.TryGetValue(seedId, out HashSet<uint> region))
 			{
 				return;
 			}
@@ -149,7 +149,7 @@ namespace CitosIALib.Pathfinding
 			invalidatedNodesBuffer.Clear();
 			borderingSeedsBuffer.Clear();
 
-			foreach (int nodeId in region)
+			foreach (uint nodeId in region)
 			{
 				owners[nodeId] = -1;
 				costs[nodeId] = int.MaxValue;
@@ -161,7 +161,7 @@ namespace CitosIALib.Pathfinding
 
 			for (int i = 0; i < invalidatedNodesBuffer.Count; i++)
 			{
-				int nodeId = invalidatedNodesBuffer[i];
+				uint nodeId = invalidatedNodesBuffer[i];
 
 				graph.TryGetNode(nodeId, out NodeT currentNode);
 
@@ -169,7 +169,7 @@ namespace CitosIALib.Pathfinding
 
 				foreach (NodeT neighbour in neighbours)
 				{
-					int neighbourId = neighbour.GetId();
+					uint neighbourId = neighbour.GetId();
 
 					int neighbourOwner = owners[neighbourId];
 
@@ -237,7 +237,7 @@ namespace CitosIALib.Pathfinding
 
 				if (previousOwner != -1 && previousOwner != current.OwnerId)
 				{
-					if (ownedNodes.TryGetValue(previousOwner, out HashSet<int> previousSet))
+					if (ownedNodes.TryGetValue(previousOwner, out HashSet<uint> previousSet))
 					{
 						previousSet.Remove(current.NodeId);
 					}
@@ -246,9 +246,9 @@ namespace CitosIALib.Pathfinding
 				owners[current.NodeId] = current.OwnerId;
 				costs[current.NodeId] = current.Cost;
 
-				if (!ownedNodes.TryGetValue(current.OwnerId, out HashSet<int> set))
+				if (!ownedNodes.TryGetValue(current.OwnerId, out HashSet<uint> set))
 				{
-					set = new HashSet<int>();
+					set = new HashSet<uint>();
 
 					ownedNodes.Add(current.OwnerId, set);
 				}
@@ -266,7 +266,7 @@ namespace CitosIALib.Pathfinding
 						continue;
 					}
 
-					int neighbourId = neighbour.GetId();
+					uint neighbourId = neighbour.GetId();
 
 					int traversalCost = rules.GetAdditionalCost(currentNode, neighbour);
 
@@ -289,17 +289,17 @@ namespace CitosIALib.Pathfinding
 			}
 		}
 
-		public int GetOwner(int nodeId)
+		public int GetOwner(uint nodeId)
 		{
 			return owners[nodeId];
 		}
 
-		public int GetCost(int nodeId)
+		public int GetCost(uint nodeId)
 		{
 			return costs[nodeId];
 		}
 
-		public bool HasOwner(int nodeId)
+		public bool HasOwner(uint nodeId)
 		{
 			return owners[nodeId] != -1;
 		}

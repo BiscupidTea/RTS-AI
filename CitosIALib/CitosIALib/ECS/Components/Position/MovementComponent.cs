@@ -6,7 +6,7 @@ namespace CitosIALib.ECS.Components
 	public class MovementComponent<CoordType> : ECSComponent
 	where CoordType : ICoordType<float, CoordType>
 	{
-		public int TargetId;
+		public uint TargetId;
 		
 		public List<CoordType> Path;
 		public int CurrentPathIndex;

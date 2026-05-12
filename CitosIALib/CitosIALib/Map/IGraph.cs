@@ -10,5 +10,5 @@ public interface IGraph<NodeT> : ICollection<NodeT>, IService
 	public NodeT SearchNearNode(float x, float y);
 	
 	public bool TryGetNode(int x, int y, out NodeT node);
-	public bool TryGetNode(int id, out NodeT node);
+	public bool TryGetNode(uint id, out NodeT node);
 }

@@ -34,7 +34,7 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 
 				coord.Set(x * nodeGap, y * nodeGap);
 
-				int id = y * width + x;
+				uint id = (uint)(y * width + x);
 
 				node.SetId(id);
 
@@ -122,9 +122,9 @@ public class Graph<NodeT, CoordType> : IGraph<NodeT>
 		return true;
 	}
 
-	public bool TryGetNode(int id, out NodeT node)
+	public bool TryGetNode(uint id, out NodeT node)
 	{
-		if (id < 0 || id >= nodesById.Length)
+		if (id >= nodesById.Length)
 		{
 			node = default(NodeT);
 			return false;
