@@ -10,7 +10,7 @@ namespace CitosIALib.Pathfinding
 	{
 		public struct SeedData
 		{
-			public int SeedId;
+			public uint SeedId;
 			public uint OriginNodeId;
 			public bool Enabled;
 		}
@@ -18,24 +18,26 @@ namespace CitosIALib.Pathfinding
 		private struct FrontierNode
 		{
 			public uint NodeId;
-			public int OwnerId;
+			public uint OwnerId;
 			public int Cost;
 		}
+
+		private const uint InvalidOwner = uint.MaxValue;
 
 		private IGraph<NodeT> graph => ServiceProvider.Instance.GetService<IGraph<NodeT>>();
 
 		private readonly ITraversalRules<NodeT> rules;
 
-		private readonly int[] owners;
+		private readonly uint[] owners;
 		private readonly int[] costs;
 
-		private readonly Dictionary<int, SeedData> seeds;
-		private readonly Dictionary<int, HashSet<uint>> ownedNodes;
+		private readonly Dictionary<uint, SeedData> seeds;
+		private readonly Dictionary<uint, HashSet<uint>> ownedNodes;
 
 		private readonly PriorityQueue<FrontierNode, int> frontier;
 
 		private readonly List<uint> invalidatedNodesBuffer;
-		private readonly HashSet<int> borderingSeedsBuffer;
+		private readonly HashSet<uint> borderingSeedsBuffer;
 
 		public Voronoi(ITraversalRules<NodeT> rules)
 		{
@@ -43,26 +45,26 @@ namespace CitosIALib.Pathfinding
 
 			int nodeCount = graph.Count;
 
-			owners = new int[nodeCount];
+			owners = new uint[nodeCount];
 			costs = new int[nodeCount];
 
 			for (int i = 0; i < nodeCount; i++)
 			{
-				owners[i] = -1;
+				owners[i] = InvalidOwner;
 				costs[i] = int.MaxValue;
 			}
 
-			seeds = new Dictionary<int, SeedData>();
+			seeds = new Dictionary<uint, SeedData>();
 
-			ownedNodes = new Dictionary<int, HashSet<uint>>();
+			ownedNodes = new Dictionary<uint, HashSet<uint>>();
 
 			frontier = new PriorityQueue<FrontierNode, int>();
 
 			invalidatedNodesBuffer = new List<uint>(128);
-			borderingSeedsBuffer = new HashSet<int>();
+			borderingSeedsBuffer = new HashSet<uint>();
 		}
 
-		public void AddSeed(int seedId, uint originNodeId)
+		public void AddSeed(uint seedId, uint originNodeId)
 		{
 			if (seeds.ContainsKey(seedId))
 			{
@@ -96,7 +98,7 @@ namespace CitosIALib.Pathfinding
 			PropagateSeed(seed);
 		}
 
-		public void RemoveSeed(int seedId)
+		public void RemoveSeed(uint seedId)
 		{
 			if (!seeds.TryGetValue(seedId, out SeedData seed))
 			{
@@ -111,7 +113,7 @@ namespace CitosIALib.Pathfinding
 			RepropagateBorderingSeeds();
 		}
 
-		public void SetSeedEnabled(int seedId, bool enabled)
+		public void SetSeedEnabled(uint seedId, bool enabled)
 		{
 			if (!seeds.TryGetValue(seedId, out SeedData seed))
 			{
@@ -139,7 +141,7 @@ namespace CitosIALib.Pathfinding
 			}
 		}
 
-		private void InvalidateSeedRegion(int seedId)
+		private void InvalidateSeedRegion(uint seedId)
 		{
 			if (!ownedNodes.TryGetValue(seedId, out HashSet<uint> region))
 			{
@@ -151,7 +153,7 @@ namespace CitosIALib.Pathfinding
 
 			foreach (uint nodeId in region)
 			{
-				owners[nodeId] = -1;
+				owners[nodeId] = InvalidOwner;
 				costs[nodeId] = int.MaxValue;
 
 				invalidatedNodesBuffer.Add(nodeId);
@@ -171,9 +173,9 @@ namespace CitosIALib.Pathfinding
 				{
 					uint neighbourId = neighbour.GetId();
 
-					int neighbourOwner = owners[neighbourId];
+					uint neighbourOwner = owners[neighbourId];
 
-					if (neighbourOwner == -1)
+					if (neighbourOwner == InvalidOwner)
 					{
 						continue;
 					}
@@ -190,7 +192,7 @@ namespace CitosIALib.Pathfinding
 
 		private void RepropagateBorderingSeeds()
 		{
-			foreach (int borderingSeedId in borderingSeedsBuffer)
+			foreach (uint borderingSeedId in borderingSeedsBuffer)
 			{
 				if (!seeds.TryGetValue(borderingSeedId, out SeedData borderingSeed))
 				{
@@ -233,9 +235,9 @@ namespace CitosIALib.Pathfinding
 					continue;
 				}
 
-				int previousOwner = owners[current.NodeId];
+				uint previousOwner = owners[current.NodeId];
 
-				if (previousOwner != -1 && previousOwner != current.OwnerId)
+				if (previousOwner != InvalidOwner && previousOwner != current.OwnerId)
 				{
 					if (ownedNodes.TryGetValue(previousOwner, out HashSet<uint> previousSet))
 					{
@@ -289,7 +291,7 @@ namespace CitosIALib.Pathfinding
 			}
 		}
 
-		public int GetOwner(uint nodeId)
+		public uint GetOwner(uint nodeId)
 		{
 			return owners[nodeId];
 		}
@@ -301,10 +303,10 @@ namespace CitosIALib.Pathfinding
 
 		public bool HasOwner(uint nodeId)
 		{
-			return owners[nodeId] != -1;
+			return owners[nodeId] != InvalidOwner;
 		}
 
-		public bool IsSeedEnabled(int seedId)
+		public bool IsSeedEnabled(uint seedId)
 		{
 			if (!seeds.TryGetValue(seedId, out SeedData seed))
 			{
