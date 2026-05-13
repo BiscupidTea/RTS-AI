@@ -2,7 +2,7 @@ using CitosIALib.Pathfinding;
 
 namespace CitosIALib.ECS.Components
 {
-	public class PathfindingComponent : ECSComponent
+	public sealed class PathfindingComponent : ECSComponent
 	{
 		public TraversalType TraversalType;
 	}

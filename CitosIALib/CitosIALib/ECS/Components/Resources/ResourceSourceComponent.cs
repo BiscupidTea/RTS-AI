@@ -1,6 +1,6 @@
 namespace CitosIALib.ECS.Components
 {
-	public class ResourceSourceComponent : ECSComponent
+	public sealed class ResourceSourceComponent : ECSComponent
 	{
 		public float Amount;
 		
@@ -9,9 +9,9 @@ namespace CitosIALib.ECS.Components
 		public bool EastSlotOccupied;
 		public bool WestSlotOccupied;
 		
-		public int NorthSlotId;
-		public int SouthSlotId;
-		public int EastSlotId;
-		public int WestSlotId;
+		public uint NorthSlotId;
+		public uint SouthSlotId;
+		public uint EastSlotId;
+		public uint WestSlotId;
 	}
 }

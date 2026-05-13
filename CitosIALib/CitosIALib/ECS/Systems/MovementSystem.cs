@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
 
 namespace CitosIALib.ECS.Systems
 {

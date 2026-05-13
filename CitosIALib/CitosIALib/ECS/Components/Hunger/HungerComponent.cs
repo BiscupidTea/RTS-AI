@@ -1,6 +1,6 @@
 namespace CitosIALib.ECS.Components
 {
-	public class HungerComponent : ECSComponent
+	public sealed class HungerComponent : ECSComponent
 	{
 		public int currentHunger;
 		public int maxHunger;

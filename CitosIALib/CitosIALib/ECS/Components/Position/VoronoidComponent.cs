@@ -1,6 +1,6 @@
 namespace CitosIALib.ECS.Components
 {
-	public class VoronoiComponent : ECSComponent
+	public sealed class VoronoiComponent : ECSComponent
 	{
 		public EntityType TargetEntityType;
 		public NodeType TargetNodeType;

@@ -122,22 +122,16 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				int ownerId = cachedVoronoi.GetOwner(currentNode.GetId());
-
-				if (ownerId == -1)
+				uint ownerId = cachedVoronoi.GetOwner(currentNode.GetId());
+				
+				if (!graph.TryGetNode(ownerId, out NodeT targetNode))
 				{
 					continue;
 				}
 
-				if (!graph.TryGetNode((uint)ownerId, out NodeT targetNode))
-				{
-					continue;
-				}
+				movement.TargetId = ownerId;
 
-				movement.TargetId = targetNode.GetId();
-
-				//fsm.currentBehaviour = Behaviours.Reserving;
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
+				fsm.currentBehaviour = Behaviours.Reserving;
 			}
 		}
 
@@ -187,7 +181,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (!trackedSeeds.TryGetValue(nodeId, out SeedRuntimeData runtimeSeed))
 					{
-						voronoi.AddSeed((int)nodeId, nodeId);
+						voronoi.AddSeed(entity, nodeId);
 
 						runtimeSeed = new SeedRuntimeData
 						{
@@ -202,7 +196,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (runtimeSeed.Enabled != enabled)
 					{
-						voronoi.SetSeedEnabled((int)nodeId, enabled);
+						voronoi.SetSeedEnabled(nodeId, enabled);
 
 						runtimeSeed.Enabled = enabled;
 
@@ -227,7 +221,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (!trackedSeeds.TryGetValue(nodeId, out SeedRuntimeData runtimeSeed))
 					{
-						voronoi.AddSeed((int)nodeId, nodeId);
+						voronoi.AddSeed(nodeId, nodeId);
 
 						runtimeSeed = new SeedRuntimeData
 						{
@@ -242,7 +236,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (runtimeSeed.Enabled != enabled)
 					{
-						voronoi.SetSeedEnabled((int)nodeId, enabled);
+						voronoi.SetSeedEnabled(nodeId, enabled);
 
 						runtimeSeed.Enabled = enabled;
 
@@ -276,7 +270,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					uint removedSeedId = removedSeeds[i];
 
-					voronoi.RemoveSeed((int)removedSeedId);
+					voronoi.RemoveSeed(removedSeedId);
 
 					trackedSeeds.Remove(removedSeedId);
 				}

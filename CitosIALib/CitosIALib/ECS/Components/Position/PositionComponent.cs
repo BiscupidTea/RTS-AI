@@ -1,6 +1,6 @@
 namespace CitosIALib.ECS.Components
 {
-	public class PositionComponent<CoordType> : ECSComponent
+	public sealed class PositionComponent<CoordType> : ECSComponent
 		where CoordType : ICoordType<float, CoordType>
 	{
 		public CoordType Position;

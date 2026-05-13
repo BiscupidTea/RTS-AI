@@ -11,8 +11,6 @@ namespace CitosIALib.ECS.Systems
 		where NodeT : INode<CoordType, NodeT>
 		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private IGraph<NodeT> graph => ServiceProvider.Instance.GetService<IGraph<NodeT>>();
-
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
 		private ConcurrentDictionary<uint, HungerComponent> hungerComponents;

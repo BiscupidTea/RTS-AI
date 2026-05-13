@@ -3,7 +3,7 @@ using CitosIALib.Pathfinding;
 
 namespace CitosIALib.ECS.Components
 {
-	public class MovementComponent<CoordType> : ECSComponent
+	public sealed class MovementComponent<CoordType> : ECSComponent
 	where CoordType : ICoordType<float, CoordType>
 	{
 		public uint TargetId;
