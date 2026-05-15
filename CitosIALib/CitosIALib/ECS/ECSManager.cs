@@ -91,9 +91,42 @@ namespace CitosIALib.ECS
 		}
 
 		public ConcurrentDictionary<uint, ComponentType> GetComponents<ComponentType>()
+		{
+			Type type = typeof(ComponentType);
+
+			if (!components.TryGetValue(type, out object componentDict))
+			{
+				ConcurrentDictionary<uint, ComponentType> newDictionary =
+					new ConcurrentDictionary<uint, ComponentType>();
+
+				components[type] = newDictionary;
+
+				return newDictionary;
+			}
+
+			return (ConcurrentDictionary<uint, ComponentType>)componentDict;
+		}
+		
+		public bool TryGetComponent<ComponentType>(uint entityID, out ComponentType component)
 			where ComponentType : ECSComponent
 		{
-			return (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
+			Type type = typeof(ComponentType);
+
+			if (!components.TryGetValue(type, out object dictObj))
+			{
+				component = null;
+				return false;
+			}
+
+			ConcurrentDictionary<uint, ComponentType> dict =
+				(ConcurrentDictionary<uint, ComponentType>)dictObj;
+
+			if (!dict.TryGetValue(entityID, out component))
+			{
+				return false;
+			}
+
+			return true;
 		}
 
 		public List<uint> GetEntitiesByType(EntityType entityType)

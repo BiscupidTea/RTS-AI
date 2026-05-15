@@ -1,29 +1,30 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
+using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
-	public class PathfindingSystem<NodeT, CoordType> : ECSSystem
-		where NodeT : INode<CoordType, NodeT>
-		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
+	public class PathfindingSystem<CoordType> : ECSSystem
+		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private Pathfinder<NodeT, CoordType> pathfinder;
-		private IGraph<NodeT> graph;
-
-		private RuleMaps<NodeT, CoordType> rulesMap => ServiceProvider.Instance.GetService<RuleMaps<NodeT, CoordType>>();
-		
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
 		private ConcurrentDictionary<uint, PathfindingComponent> pathfindingComponents;
 
+		private ConcurrentDictionary<uint, GridGraphComponent> graphComponents;
+
+		private ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> nodeCoordinateComponents;
+		private ConcurrentDictionary<uint, NodeTypeComponent> nodeTypeComponents;
+		private ConcurrentDictionary<uint, NodeCostComponent> nodeCostComponents;
+		private ConcurrentDictionary<uint, NodeNeighboursComponent> nodeNeighboursComponents;
+
 		public override void Initialize()
 		{
-			pathfinder = new AStarPathfinder<NodeT, CoordType>();
-			graph = ServiceProvider.Instance.GetService<IGraph<NodeT>>();
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -32,69 +33,106 @@ namespace CitosIALib.ECS.Systems
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
 			pathfindingComponents = EcsManager.GetComponents<PathfindingComponent>();
+
+			graphComponents = EcsManager.GetComponents<GridGraphComponent>();
+
+			nodeCoordinateComponents = EcsManager.GetComponents<NodeCoordinateComponent<CoordType>>();
+			nodeTypeComponents = EcsManager.GetComponents<NodeTypeComponent>();
+			nodeCostComponents = EcsManager.GetComponents<NodeCostComponent>();
+			nodeNeighboursComponents = EcsManager.GetComponents<NodeNeighboursComponent>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, PathfindingComponent> pathfindingPair in pathfindingComponents)
+			foreach (KeyValuePair<uint, GridGraphComponent> graphPair in graphComponents)
 			{
-				uint entity = pathfindingPair.Key;
-				PathfindingComponent pathComp = pathfindingPair.Value;
+				GridGraphComponent graph = graphPair.Value;
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-					continue;
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.ToMove)
-					continue;
-
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
-					continue;
-
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> pos))
-					continue;
-
-				if (!rulesMap.Maps.TryGetValue(pathComp.TraversalType, out ITraversalRules<NodeT> rules))
-					continue;
-
-				bool hasStart = graph.TryGetNode((int)pos.Position.X, (int)pos.Position.Y, out NodeT startNode);
-				bool hasTarget = graph.TryGetNode(move.TargetId, out NodeT targetNode);
-
-				if (!hasStart || !hasTarget)
+				foreach (KeyValuePair<uint, PathfindingComponent> pathfindingPair in pathfindingComponents)
 				{
-					fsm.currentBehaviour = Behaviours.Idle;
+					uint entity = pathfindingPair.Key;
+					PathfindingComponent pathComp = pathfindingPair.Value;
+
+					if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+					{
+						continue;
+					}
+
+					if (fsm.transitionTransitionsFlag != TransitionsFlags.ToMove)
+					{
+						continue;
+					}
+
+					if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
+					{
+						continue;
+					}
+
+					if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
+					{
+						continue;
+					}
+
+					uint startNode = GraphUtility.SearchNearNode(
+						graph,
+						position.Position.X,
+						position.Position.Y);
+
+					if (!positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
+					{
+						Log.LogMessage("Target position not found");
+						continue;
+					}
+
+					uint targetNode = GraphUtility.SearchNearNode(
+						graph,
+						targetPosition.Position.X,
+						targetPosition.Position.Y);
+
+					List<uint> nodePath = AStarUtility.FindPath(startNode, targetNode, graph, pathComp.TraversalType, nodeCoordinateComponents,
+						nodeTypeComponents, nodeCostComponents, nodeNeighboursComponents);
+
+					if (nodePath == null || nodePath.Count == 0)
+					{
+						Log.LogMessage("path not finded");
+						
+						fsm.currentBehaviour = Behaviours.Idle;
+						fsm.transitionTransitionsFlag = TransitionsFlags.None;
+
+						continue;
+					}
+
+					List<CoordType> path = new List<CoordType>(nodePath.Count);
+
+					foreach (uint nodeEntity in nodePath)
+					{
+						NodeCoordinateComponent<CoordType> coordinate = nodeCoordinateComponents[nodeEntity];
+						path.Add(coordinate.Coordinate);
+					}
+
+					move.Path = path;
+					move.CurrentPathIndex = 0;
+
+					fsm.currentBehaviour = Behaviours.Move;
 					fsm.transitionTransitionsFlag = TransitionsFlags.None;
-					continue;
 				}
-
-				List<NodeT> nodePath = pathfinder.FindPath(startNode, targetNode, graph, rules);
-
-				if (nodePath == null || nodePath.Count == 0)
-				{
-					fsm.currentBehaviour = Behaviours.Idle;
-					fsm.transitionTransitionsFlag = TransitionsFlags.None;
-					continue;
-				}
-
-				List<CoordType> path = new List<CoordType>(nodePath.Count);
-
-				foreach (NodeT t in nodePath)
-				{
-					path.Add(t.GetCoordinate());
-				}
-
-				move.Path = path;
-				move.CurrentPathIndex = 0;
-
-				fsm.currentBehaviour = Behaviours.Move;
-				fsm.transitionTransitionsFlag = TransitionsFlags.None;
 			}
 		}
 
 		public override void PostExecute(float deltaTime)
 		{
 			fsmComponents = null;
+
 			movementComponents = null;
+			positionComponents = null;
 			pathfindingComponents = null;
+
+			graphComponents = null;
+
+			nodeCoordinateComponents = null;
+			nodeTypeComponents = null;
+			nodeCostComponents = null;
+			nodeNeighboursComponents = null;
 		}
 	}
 }

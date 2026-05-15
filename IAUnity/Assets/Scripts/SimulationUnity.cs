@@ -5,13 +5,29 @@ using CitosIALib.Tools;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class SimulationUnity : MonoBehaviour
 {
     private Simulation simulation;
 
-    private IGraph<Node<CoordinateType>> Graph => ServiceProvider.Instance.GetService<IGraph<Node<CoordinateType>>>();
+    private GridGraphComponent Graph
+    {
+        get
+        {
+            ConcurrentDictionary<uint, GridGraphComponent> graphs =
+                simulation.Ecs.GetComponents<GridGraphComponent>();
+
+            foreach (KeyValuePair<uint, GridGraphComponent> pair in graphs)
+            {
+                return pair.Value;
+            }
+
+            return null;
+        }
+    }
+
 
     private Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
 
@@ -76,22 +92,32 @@ public class SimulationUnity : MonoBehaviour
     private void BuildGridMatrices()
     {
         matricesByType.Clear();
+
         matricesByType[NodeType.Plain] = new List<Matrix4x4>();
         matricesByType[NodeType.Mountain] = new List<Matrix4x4>();
         matricesByType[NodeType.Sand] = new List<Matrix4x4>();
         matricesByType[NodeType.Lagoon] = new List<Matrix4x4>();
 
-        foreach (Node<CoordinateType> cell in Graph)
+        GridGraphComponent graph = Graph;
+
+        foreach (uint nodeEntity in graph.Nodes)
         {
-            NodeType type = cell.GetNodeType();
+            NodeCoordinateComponent<CoordinateType> coordinate =
+                simulation.Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+
+            NodeTypeComponent type =
+                simulation.Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
 
             Matrix4x4 matrix = Matrix4x4.TRS(
-                new Vector3(cell.GetCoordinate().X, 0f, cell.GetCoordinate().Y),
+                new Vector3(
+                    coordinate.Coordinate.X,
+                    0f,
+                    coordinate.Coordinate.Y),
                 Quaternion.identity,
                 Vector3.one * 0.10f
             );
 
-            matricesByType[type].Add(matrix);
+            matricesByType[type.NodeType].Add(matrix);
         }
     }
 
@@ -124,28 +150,34 @@ public class SimulationUnity : MonoBehaviour
 
     private void InitEntityRendering()
     {
-        foreach (EntityType type in Enum.GetValues(typeof(EntityType)))
-        {
-            entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
-        }
+        entityMatrices.Clear();
 
-        ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
-        ConcurrentDictionary<uint, EntityTypeComponent> types = simulation.Ecs.GetComponents<EntityTypeComponent>();
+        ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
+            simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+        ConcurrentDictionary<uint, EntityTypeComponent> types =
+            simulation.Ecs.GetComponents<EntityTypeComponent>();
 
         foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
         {
             uint id = kvp.Key;
 
-            EntityTypeComponent typeComponent;
-            if (!types.TryGetValue(id, out typeComponent))
+            if (!types.TryGetValue(id, out EntityTypeComponent typeComponent))
             {
                 continue;
             }
 
             EntityType type = typeComponent.EntityType;
+
+            if (!entityMatrices.ContainsKey(type))
+            {
+                entityMatrices.Add(type, new Dictionary<uint, Matrix4x4>());
+            }
+
             entityTypesCache[id] = type;
 
             Matrix4x4 matrix = BuildMatrix(kvp.Value.Position);
+
             entityMatrices[type][id] = matrix;
         }
     }
@@ -200,7 +232,15 @@ public class SimulationUnity : MonoBehaviour
 
     private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)
     {
-        Dictionary<uint, Matrix4x4> dict = entityMatrices[type];
+        if (!entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> dict))
+        {
+            return;
+        }
+
+        if (dict.Count == 0)
+        {
+            return;
+        }
 
         List<Matrix4x4> matrices = new List<Matrix4x4>(dict.Values);
 

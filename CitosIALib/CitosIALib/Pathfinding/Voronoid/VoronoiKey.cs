@@ -2,29 +2,41 @@ using System;
 
 namespace CitosIALib.Pathfinding
 {
+	[Serializable]
 	public struct VoronoiKey : IEquatable<VoronoiKey>
 	{
 		public TraversalType TraversalType;
+		public VoronoiMode Mode;
 
-		public EntityType EntityType;
-		public NodeType NodeType;
+		public EntityType TargetEntityType;
 
-		public bool SearchEntity;
+		public NodeType TargetNodeType;
 
 		public bool Equals(VoronoiKey other)
 		{
-			return TraversalType == other.TraversalType && EntityType == other.EntityType && NodeType == other.NodeType &&
-			       SearchEntity == other.SearchEntity;
+			return TraversalType == other.TraversalType &&
+			       Mode == other.Mode &&
+			       TargetEntityType == other.TargetEntityType &&
+			       TargetNodeType == other.TargetNodeType;
 		}
 
 		public override bool Equals(object obj)
 		{
-			return obj is VoronoiKey other && Equals(other);
+			if (!(obj is VoronoiKey))
+			{
+				return false;
+			}
+
+			return Equals((VoronoiKey)obj);
 		}
 
 		public override int GetHashCode()
 		{
-			return HashCode.Combine((int)TraversalType, (int)EntityType, (int)NodeType, SearchEntity);
+			return HashCode.Combine(
+				(int)TraversalType,
+				Mode,
+				(int)TargetEntityType,
+				(int)TargetNodeType);
 		}
 	}
 }

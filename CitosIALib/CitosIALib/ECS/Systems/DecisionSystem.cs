@@ -16,7 +16,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, HungerComponent> hungerComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
-		private ConcurrentDictionary<uint, VoronoiComponent> voronoiComponents;
+		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiComponents;
 
 		public override void Initialize()
 		{
@@ -30,7 +30,7 @@ namespace CitosIALib.ECS.Systems
 			hungerComponents = EcsManager.GetComponents<HungerComponent>();
 			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
-			voronoiComponents = EcsManager.GetComponents<VoronoiComponent>();
+			voronoiComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
 		}
 
 		public override void Execute(float deltaTime)
