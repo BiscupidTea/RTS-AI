@@ -102,9 +102,7 @@ namespace CitosIALib.ECS.Systems
 				map.Costs[i] = int.MaxValue;
 			}
 
-			PriorityQueue<VoronoiNode, int> open =
-				new PriorityQueue<VoronoiNode, int>();
-
+			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
 			if (map.Key.Mode == VoronoiMode.Entity)
 			{
 				AddEntitySeeds(map, open);
@@ -117,11 +115,7 @@ namespace CitosIALib.ECS.Systems
 			ExpandVoronoi(map, open);
 		}
 
-		private void AddEntitySeeds
-		(
-			VoronoiMapComponent map,
-			PriorityQueue<VoronoiNode, int> open
-		)
+		private void AddEntitySeeds(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
 		{
 			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in seeds)
 			{
@@ -147,42 +141,24 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity =
-					GraphUtility.SearchNearNode(
-						graph,
-						position.Position.X,
-						position.Position.Y);
+				uint nodeEntity = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
 
-				NodeIndexComponent nodeIndex =
-					EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
-
+				NodeIndexComponent nodeIndex = EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
 				int index = nodeIndex.Index;
 
 				map.Owners[index] = entity;
 				map.Costs[index] = 0;
 
-				open.Enqueue(
-					new VoronoiNode
-					{
-						Index = index,
-						Cost = 0
-					},
-					0);
+				open.Enqueue(new VoronoiNode { Index = index, Cost = 0 }, 0);
 			}
 		}
 
-		private void AddNodeSeeds
-		(
-			VoronoiMapComponent map,
-			PriorityQueue<VoronoiNode, int> open
-		)
+		private void AddNodeSeeds(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
 		{
 			for (int i = 0; i < graph.Nodes.Length; i++)
 			{
 				uint nodeEntity = graph.Nodes[i];
-
-				NodeTypeComponent type =
-					nodeTypes[nodeEntity];
+				NodeTypeComponent type = nodeTypes[nodeEntity];
 
 				if (type.NodeType != map.Key.TargetNodeType)
 				{
@@ -192,21 +168,11 @@ namespace CitosIALib.ECS.Systems
 				map.Owners[i] = nodeEntity;
 				map.Costs[i] = 0;
 
-				open.Enqueue(
-					new VoronoiNode
-					{
-						Index = i,
-						Cost = 0
-					},
-					0);
+				open.Enqueue(new VoronoiNode { Index = i, Cost = 0 }, 0);
 			}
 		}
 
-		private void ExpandVoronoi
-		(
-			VoronoiMapComponent map,
-			PriorityQueue<VoronoiNode, int> open
-		)
+		private void ExpandVoronoi(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
 		{
 			while (open.Count > 0)
 			{
@@ -218,54 +184,30 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				uint owner = map.Owners[current.Index];
+				uint currentNodeEntity = graph.Nodes[current.Index];
 
-				uint currentNodeEntity =
-					graph.Nodes[current.Index];
-
-				NodeTypeComponent currentType =
-					nodeTypes[currentNodeEntity];
-
-				NodeNeighboursComponent neighbours =
-					EcsManager.GetComponent<NodeNeighboursComponent>(
-						currentNodeEntity);
+				NodeTypeComponent currentType = nodeTypes[currentNodeEntity];
+				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(currentNodeEntity);
 
 				for (int i = 0; i < neighbours.Neighbours.Length; i++)
 				{
-					uint neighbourEntity =
-						neighbours.Neighbours[i];
+					uint neighbourEntity = neighbours.Neighbours[i];
 
-					NodeIndexComponent neighbourIndex =
-						EcsManager.GetComponent<NodeIndexComponent>(
-							neighbourEntity);
-
+					NodeIndexComponent neighbourIndex = EcsManager.GetComponent<NodeIndexComponent>(neighbourEntity);
 					int nextIndex = neighbourIndex.Index;
-
-					NodeTypeComponent nextType =
-						nodeTypes[neighbourEntity];
-
-					if (TraversalRulesUtility.IsBlocked(
-						    map.Key.TraversalType,
-						    nextType.NodeType))
+					NodeTypeComponent nextType = nodeTypes[neighbourEntity];
+					if (TraversalRulesUtility.IsBlocked(map.Key.TraversalType, nextType.NodeType))
 					{
 						continue;
 					}
 
-					NodeCostComponent nodeCost =
-						nodeCosts[neighbourEntity];
+					NodeCostComponent nodeCost = nodeCosts[neighbourEntity];
 
-					int traversalCost =
-						TraversalRulesUtility.GetAdditionalCost(
-							map.Key.TraversalType,
-							currentType.NodeType,
-							nextType.NodeType);
+					int traversalCost = TraversalRulesUtility.GetAdditionalCost(map.Key.TraversalType, currentType.NodeType, nextType.NodeType);
 
-					int terrainCost =
-						nodeCost.Cost;
+					int terrainCost = nodeCost.Cost;
 
-					int newCost =
-						current.Cost +
-						terrainCost +
-						traversalCost;
+					int newCost = current.Cost + terrainCost + traversalCost;
 
 					if (newCost >= map.Costs[nextIndex])
 					{
@@ -275,13 +217,7 @@ namespace CitosIALib.ECS.Systems
 					map.Costs[nextIndex] = newCost;
 					map.Owners[nextIndex] = owner;
 
-					open.Enqueue(
-						new VoronoiNode
-						{
-							Index = nextIndex,
-							Cost = newCost
-						},
-						newCost);
+					open.Enqueue(new VoronoiNode { Index = nextIndex, Cost = newCost }, newCost);
 				}
 			}
 		}

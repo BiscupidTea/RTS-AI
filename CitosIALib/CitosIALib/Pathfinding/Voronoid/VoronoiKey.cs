@@ -7,36 +7,25 @@ namespace CitosIALib.Pathfinding
 	{
 		public TraversalType TraversalType;
 		public VoronoiMode Mode;
-
 		public EntityType TargetEntityType;
-
 		public NodeType TargetNodeType;
 
 		public bool Equals(VoronoiKey other)
 		{
-			return TraversalType == other.TraversalType &&
-			       Mode == other.Mode &&
+			return Mode == other.Mode &&
+			       TraversalType == other.TraversalType &&
 			       TargetEntityType == other.TargetEntityType &&
 			       TargetNodeType == other.TargetNodeType;
 		}
 
-		public override bool Equals(object obj)
-		{
-			if (!(obj is VoronoiKey))
-			{
-				return false;
-			}
-
-			return Equals((VoronoiKey)obj);
-		}
-
 		public override int GetHashCode()
 		{
-			return HashCode.Combine(
-				(int)TraversalType,
-				Mode,
-				(int)TargetEntityType,
-				(int)TargetNodeType);
+			int hash = 17;
+			hash = hash * 31 + Mode.GetHashCode();
+			hash = hash * 31 + TraversalType.GetHashCode();
+			hash = hash * 31 + TargetEntityType.GetHashCode();
+			hash = hash * 31 + TargetNodeType.GetHashCode();
+			return hash;
 		}
 	}
 }

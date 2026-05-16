@@ -73,21 +73,23 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
-					uint startNode = GraphUtility.SearchNearNode(
-						graph,
-						position.Position.X,
-						position.Position.Y);
+					uint startNode = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
 
-					if (!positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
+					uint targetNode;
+
+					if (positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
 					{
-						Log.LogMessage("Target position not found");
+						targetNode = GraphUtility.SearchNearNode(graph, targetPosition.Position.X, targetPosition.Position.Y);
+					}
+					else if (nodeCoordinateComponents.TryGetValue(move.TargetId, out NodeCoordinateComponent<CoordType> nodeCoordinate))
+					{
+						targetNode = move.TargetId;
+					}
+					else
+					{
+						Log.LogMessage("Target not found: " + move.TargetId);
 						continue;
 					}
-
-					uint targetNode = GraphUtility.SearchNearNode(
-						graph,
-						targetPosition.Position.X,
-						targetPosition.Position.Y);
 
 					List<uint> nodePath = AStarUtility.FindPath(startNode, targetNode, graph, pathComp.TraversalType, nodeCoordinateComponents,
 						nodeTypeComponents, nodeCostComponents, nodeNeighboursComponents);

@@ -22,23 +22,18 @@ namespace CitosIALib
 		public Simulation(int seed)
 		{
 			Log.LogMessage("Start Services");
-
-			ServiceProvider.Instance.AddService<ECSManager>(
-				new ECSManager(4));
+			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 
 			Log.LogMessage("Create Graph");
-
 			graphEntity = CreateGraph(200, 200, 1f);
-
 			BuildNeighbours(graphEntity);
 
 			Log.LogMessage("Register ECS Systems");
-
-			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
-			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
+			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>());
+			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
 
 			Ecs.Init();
 		}
@@ -51,14 +46,14 @@ namespace CitosIALib
 		public void Init()
 		{
 			Log.LogMessage("Create Map");
-
 			CreateMap();
 
 			Log.LogMessage("Create Voronoid Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
-			
-			Log.LogMessage("Create Entities");
+			CreateVoronoiMap(TraversalType.Villager, NodeType.Lagoon);
+			CreateVoronoiMap(TraversalType.Villager, NodeType.Mountain);
 
+			Log.LogMessage("Create Entities");
 			int centerX = 100;
 			int centerY = 100;
 
@@ -109,7 +104,7 @@ namespace CitosIALib
 					NodeTypeComponent type = new NodeTypeComponent();
 					type.NodeType = NodeType.Plain;
 					Ecs.AddComponent(nodeEntity, type);
-					
+
 					NodeIndexComponent index = new NodeIndexComponent();
 					index.Index = y * width + x;
 					Ecs.AddComponent(nodeEntity, index);
@@ -180,13 +175,9 @@ namespace CitosIALib
 			foreach (uint nodeEntity in graph.Nodes)
 			{
 				NodeCoordinateComponent<CoordinateType> coordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-
 				NodeTypeComponent type = Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
-
 				NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
-
 				NodeCostComponent cost = Ecs.GetComponent<NodeCostComponent>(nodeEntity);
-
 				CoordinateType coord = coordinate.Coordinate;
 
 				float mountainDx = coord.X - mountainCenter.X;
@@ -273,9 +264,9 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, path);
 
 			VoronoiRequestComponent voronoiRequest = new VoronoiRequestComponent();
-			voronoiRequest.Mode = VoronoiMode.Entity;
-			voronoiRequest.TargetEntityType = EntityType.Tree;
-			//voronoiRequest.TargetNodeType = NodeType.Lagoon;
+			voronoiRequest.Mode = VoronoiMode.Node;
+			voronoiRequest.TargetEntityType = default;
+			voronoiRequest.TargetNodeType = NodeType.Mountain;
 			voronoiRequest.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, voronoiRequest);
 
@@ -296,7 +287,7 @@ namespace CitosIALib
 			{
 				return entity;
 			}
-			
+
 			VoronoiSeedComponent seed = new VoronoiSeedComponent();
 			seed.Enabled = true;
 			Ecs.AddComponent(entity, seed);
@@ -372,9 +363,10 @@ namespace CitosIALib
 			{
 				TraversalType = traversalType,
 				TargetEntityType = targetEntityType,
+				TargetNodeType = default,
 				Mode = VoronoiMode.Entity
 			};
-					
+
 			map.IsDirty = true;
 			map.Owners = null;
 
@@ -382,7 +374,7 @@ namespace CitosIALib
 
 			return entity;
 		}
-		
+
 		private uint CreateVoronoiMap(TraversalType traversalType, NodeType nodeType)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -392,10 +384,11 @@ namespace CitosIALib
 			map.Key = new VoronoiKey
 			{
 				TraversalType = traversalType,
+				TargetEntityType = default,
 				TargetNodeType = nodeType,
 				Mode = VoronoiMode.Node
 			};
-					
+
 			map.IsDirty = true;
 			map.Owners = null;
 

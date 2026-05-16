@@ -38,61 +38,61 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				// if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
-				// {
-				// 	continue;
-				// }
-				//
-				// if (!voronoiComponents.TryGetValue(entity, out VoronoiRequestComponent voronoi))
-				// {
-				// 	continue;
-				// }
-				//
-				// uint seedId = movement.TargetId;
-				//
-				// if (!resourceComponents.TryGetValue(seedId, out ResourceSourceComponent resourceSource))
-				// {
-				// 	continue;
-				// }
-				//
-				// if (!resourceSource.NorthSlotOccupied)
-				// {
-				// 	movement.TargetId = resourceSource.NorthSlotId;
-				// 	resourceSource.NorthSlotOccupied = true;
-				// }
-				// else if (!resourceSource.SouthSlotOccupied)
-				// {
-				// 	movement.TargetId = resourceSource.SouthSlotId;
-				// 	resourceSource.SouthSlotOccupied = true;
-				// }
-				// else if (!resourceSource.EastSlotOccupied)
-				// {
-				// 	movement.TargetId = resourceSource.EastSlotId;
-				// 	resourceSource.EastSlotOccupied = true;
-				// }
-				// else if (!resourceSource.WestSlotOccupied)
-				// {
-				// 	movement.TargetId = resourceSource.WestSlotId;
-				// 	resourceSource.WestSlotOccupied = true;
-				// }
-				//
-				// if (resourceSource.EastSlotOccupied && resourceSource.WestSlotOccupied && resourceSource.NorthSlotOccupied &&
-				//     resourceSource.SouthSlotOccupied)
-				// {
-				// 	VoronoiKey key = new VoronoiKey
-				// 	{
-				// 		TraversalType = movement.TraversalType,
-				// 		EntityType = voronoi.TargetEntityType,
-				// 		NodeType = voronoi.TargetNodeType,
-				// 		SearchEntity = voronoi.SearchEntity
-				// 	};
-				//
-				// 	if (voronoiRegistry.TryGetVoronoi(key, out Voronoi<NodeT, CoordType> currentVoronoi))
-				// 	{
-				// 		currentVoronoi.SetSeedEnabled(seedId, false);
-				// 	}
-				// }
-				
+				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
+				{
+					continue;
+				}
+
+				if (!voronoiComponents.TryGetValue(entity, out VoronoiRequestComponent voronoi))
+				{
+					continue;
+				}
+
+				uint seedId = movement.TargetId;
+
+				if (!resourceComponents.TryGetValue(seedId, out ResourceSourceComponent resourceSource))
+				{
+					continue;
+				}
+
+				if (!resourceSource.NorthSlotOccupied)
+				{
+					movement.TargetId = resourceSource.NorthSlotId;
+					resourceSource.NorthSlotOccupied = true;
+				}
+				else if (!resourceSource.SouthSlotOccupied)
+				{
+					movement.TargetId = resourceSource.SouthSlotId;
+					resourceSource.SouthSlotOccupied = true;
+				}
+				else if (!resourceSource.EastSlotOccupied)
+				{
+					movement.TargetId = resourceSource.EastSlotId;
+					resourceSource.EastSlotOccupied = true;
+				}
+				else if (!resourceSource.WestSlotOccupied)
+				{
+					movement.TargetId = resourceSource.WestSlotId;
+					resourceSource.WestSlotOccupied = true;
+				}
+
+				if (resourceSource.EastSlotOccupied && resourceSource.WestSlotOccupied && resourceSource.NorthSlotOccupied &&
+				    resourceSource.SouthSlotOccupied)
+				{
+					VoronoiKey key = new VoronoiKey
+					{
+						TraversalType = movement.TraversalType,
+						EntityType = voronoi.TargetEntityType,
+						NodeType = voronoi.TargetNodeType,
+						SearchEntity = voronoi.SearchEntity
+					};
+
+					if (voronoiRegistry.TryGetVoronoi(key, out Voronoi<NodeT, CoordType> currentVoronoi))
+					{
+						currentVoronoi.SetSeedEnabled(seedId, false);
+					}
+				}
+
 				pair.Value.transitionTransitionsFlag = TransitionsFlags.ToMove;
 			}
 		}

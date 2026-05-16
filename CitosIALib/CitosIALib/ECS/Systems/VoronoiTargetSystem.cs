@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
@@ -9,7 +10,7 @@ using CitosIALib.Tools;
 namespace CitosIALib.ECS.Systems
 {
 	public class VoronoiTargetSystem<CoordType> : ECSSystem
-		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
+		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
 		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphs;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
@@ -33,11 +34,20 @@ namespace CitosIALib.ECS.Systems
 			movements = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 
+			GridGraphComponent graphLocal = null;
+
 			foreach (KeyValuePair<uint, GridGraphComponent> pair in gridGraphs)
 			{
-				graph = pair.Value;
+				graphLocal = pair.Value;
 				break;
 			}
+
+			if (graphLocal == null)
+			{
+				return;
+			}
+
+			graph = graphLocal;
 		}
 
 		public override void Execute(float deltaTime)
@@ -45,7 +55,7 @@ namespace CitosIALib.ECS.Systems
 			foreach (KeyValuePair<uint, VoronoiRequestComponent> pair in requests)
 			{
 				uint entity = pair.Key;
-
+				
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					continue;
@@ -68,27 +78,55 @@ namespace CitosIALib.ECS.Systems
 
 				VoronoiRequestComponent request = pair.Value;
 
-				VoronoiKey key = new VoronoiKey();
+				if (request == null)
+				{
+					Log.LogMessage("Request is NULL for entity: " + entity);
+					continue;
+				}
 
-				key.Mode = request.Mode;
-				key.TraversalType = request.TraversalType;
-				key.TargetEntityType = request.TargetEntityType;
-				key.TargetNodeType = request.TargetNodeType;
+				VoronoiKey key = new VoronoiKey
+				{
+					Mode = request.Mode,
+					TraversalType = request.TraversalType,
+					TargetEntityType = request.TargetEntityType,
+					TargetNodeType = request.TargetNodeType
+				};
+
+				if (voronoiMaps == null)
+				{
+					Log.LogMessage("voronoiMaps dictionary is NULL");
+					continue;
+				}
 
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
-					string mapName = key.Mode == VoronoiMode.Entity ? key.TargetEntityType.ToString() : key.TargetNodeType.ToString();
+					string mapName = key.Mode == VoronoiMode.Entity
+						? key.TargetEntityType.ToString()
+						: key.TargetNodeType.ToString();
+
 					Log.LogMessage("Map not found: " + mapName);
 					continue;
 				}
 
 				uint nodeEntity = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
-				NodeIndexComponent nodeIndex = EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
+
+				if (nodeEntity == 0)
+				{
+					Log.LogMessage("SearchNearNode returned 0 for entity: " + entity);
+					continue;
+				}
+
+				if (!EcsManager.TryGetComponent(nodeEntity, out NodeIndexComponent nodeIndex))
+				{
+					Log.LogMessage("Missing NodeIndexComponent: " + nodeEntity);
+					continue;
+				}
 
 				int index = nodeIndex.Index;
 
 				if (index < 0 || index >= map.Owners.Length)
 				{
+					Log.LogMessage("Index out of bounds: " + index);
 					continue;
 				}
 
