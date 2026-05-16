@@ -60,7 +60,11 @@ namespace CitosIALib
 			CreateTownCenter(centerX, centerY);
 
 			CreateVillager(centerX + 1, centerY);
+			CreateVillager(centerX + 1, centerY - 1);
+			CreateVillager(centerX + 1, centerY + 1);
 			CreateVillager(centerX - 1, centerY);
+			CreateVillager(centerX - 1, centerY - 1);
+			CreateVillager(centerX - 1, centerY + 1);
 			CreateVillager(centerX, centerY + 1);
 			CreateVillager(centerX, centerY - 1);
 
@@ -264,9 +268,9 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, path);
 
 			VoronoiRequestComponent voronoiRequest = new VoronoiRequestComponent();
-			voronoiRequest.Mode = VoronoiMode.Node;
-			voronoiRequest.TargetEntityType = default;
-			voronoiRequest.TargetNodeType = NodeType.Mountain;
+			voronoiRequest.Mode = VoronoiMode.Entity;
+			voronoiRequest.TargetEntityType = EntityType.Tree;
+			voronoiRequest.TargetNodeType = default;
 			voronoiRequest.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, voronoiRequest);
 
@@ -297,36 +301,42 @@ namespace CitosIALib
 			position.Position = centerCoordinate.Coordinate;
 			Ecs.AddComponent(entity, position);
 
-			ResourceSourceComponent resourceSource = new ResourceSourceComponent();
-			SetResourceSlot(spawnPositionX, spawnPositionY + 1, ref resourceSource.NorthSlotOccupied, ref resourceSource.NorthSlotId);
-			SetResourceSlot(spawnPositionX, spawnPositionY - 1, ref resourceSource.SouthSlotOccupied, ref resourceSource.SouthSlotId);
-			SetResourceSlot(spawnPositionX + 1, spawnPositionY, ref resourceSource.EastSlotOccupied, ref resourceSource.EastSlotId);
-			SetResourceSlot(spawnPositionX - 1, spawnPositionY, ref resourceSource.WestSlotOccupied, ref resourceSource.WestSlotId);
-			Ecs.AddComponent(entity, resourceSource);
+			ResourceSourceComponent resource = new ResourceSourceComponent();
+			List<ResourceSlot> slots = new List<ResourceSlot>(4);
+			TryAddSlot(spawnPositionX, spawnPositionY + 1);
+			TryAddSlot(spawnPositionX, spawnPositionY - 1);
+			TryAddSlot(spawnPositionX + 1, spawnPositionY);
+			TryAddSlot(spawnPositionX - 1, spawnPositionY);
+			resource.Slots = slots.ToArray();
+			Ecs.AddComponent(entity, resource);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
-
 			typeComponent.EntityType = EntityType.Tree;
 			Ecs.AddComponent(entity, typeComponent);
 			return entity;
 
-			void SetResourceSlot(int x, int y, ref bool occupied, ref uint slotId)
+			void TryAddSlot(int x, int y)
 			{
 				if (!GraphUtility.TryGetNode(graph, x, y, out uint slotNodeEntity))
 				{
-					occupied = true;
 					return;
 				}
 
-				NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(slotNodeEntity);
-				if (blocked.IsBlocked)
+				NodeTypeComponent nodeType =
+					Ecs.GetComponent<NodeTypeComponent>(slotNodeEntity);
+
+				if (TraversalRulesUtility.IsBlocked(
+					    TraversalType.Villager,
+					    nodeType.NodeType))
 				{
-					occupied = true;
 					return;
 				}
 
-				occupied = false;
-				slotId = slotNodeEntity;
+				ResourceSlot slot = new ResourceSlot();
+				slot.NodeId = slotNodeEntity;
+				slot.WorkerId = 0;
+
+				slots.Add(slot);
 			}
 		}
 

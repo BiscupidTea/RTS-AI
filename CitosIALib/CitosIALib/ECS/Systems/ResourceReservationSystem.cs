@@ -1,19 +1,22 @@
-using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
 	public class ResourceReservationSystem<CoordType> : ECSSystem
-		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
+		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceComponents;
-		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
-		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiComponents;
+		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movements;
+
+		private ConcurrentDictionary<uint, ResourceSourceComponent> resources;
+		private ConcurrentDictionary<uint, ResourceReservationComponent> reservations;
+
+		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
+		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypes;
 
 		public override void Initialize()
 		{
@@ -22,87 +25,143 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
-			resourceComponents = EcsManager.GetComponents<ResourceSourceComponent>();
-			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
-			voronoiComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
+
+			movements = EcsManager.GetComponents<MovementComponent<CoordType>>();
+
+			resources = EcsManager.GetComponents<ResourceSourceComponent>();
+			reservations = EcsManager.GetComponents<ResourceReservationComponent>();
+
+			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
+			voronoiMaps = EcsManager.GetComponents<VoronoiMapComponent>();
+			entityTypes = EcsManager.GetComponents<EntityTypeComponent>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, FSMComponent> pair in fsmComponents)
+			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movements)
 			{
 				uint entity = pair.Key;
 
-				if (pair.Value.currentBehaviour != Behaviours.Reserving)
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					continue;
 				}
 
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
+				if (fsm.currentBehaviour != Behaviours.Reserving)
 				{
 					continue;
 				}
 
-				if (!voronoiComponents.TryGetValue(entity, out VoronoiRequestComponent voronoi))
+				MovementComponent<CoordType> movement = pair.Value;
+
+				uint resourceEntity = movement.TargetId;
+
+				if (!resources.TryGetValue(resourceEntity, out ResourceSourceComponent resource))
 				{
+					fsm.currentBehaviour = Behaviours.Search;
 					continue;
 				}
 
-				uint seedId = movement.TargetId;
+				bool reserved = false;
 
-				if (!resourceComponents.TryGetValue(seedId, out ResourceSourceComponent resourceSource))
+				for (int i = 0; i < resource.Slots.Length; i++)
 				{
-					continue;
-				}
+					ResourceSlot slot = resource.Slots[i];
 
-				if (!resourceSource.NorthSlotOccupied)
-				{
-					movement.TargetId = resourceSource.NorthSlotId;
-					resourceSource.NorthSlotOccupied = true;
-				}
-				else if (!resourceSource.SouthSlotOccupied)
-				{
-					movement.TargetId = resourceSource.SouthSlotId;
-					resourceSource.SouthSlotOccupied = true;
-				}
-				else if (!resourceSource.EastSlotOccupied)
-				{
-					movement.TargetId = resourceSource.EastSlotId;
-					resourceSource.EastSlotOccupied = true;
-				}
-				else if (!resourceSource.WestSlotOccupied)
-				{
-					movement.TargetId = resourceSource.WestSlotId;
-					resourceSource.WestSlotOccupied = true;
-				}
-
-				if (resourceSource.EastSlotOccupied && resourceSource.WestSlotOccupied && resourceSource.NorthSlotOccupied &&
-				    resourceSource.SouthSlotOccupied)
-				{
-					VoronoiKey key = new VoronoiKey
+					if (slot.WorkerId != 0)
 					{
-						TraversalType = movement.TraversalType,
-						EntityType = voronoi.TargetEntityType,
-						NodeType = voronoi.TargetNodeType,
-						SearchEntity = voronoi.SearchEntity
-					};
+						continue;
+					}
 
-					if (voronoiRegistry.TryGetVoronoi(key, out Voronoi<NodeT, CoordType> currentVoronoi))
+					slot.WorkerId = entity;
+
+					resource.Slots[i] = slot;
+
+					ResourceReservationComponent reservation;
+
+					if (!reservations.TryGetValue(entity, out reservation))
 					{
-						currentVoronoi.SetSeedEnabled(seedId, false);
+						reservation = new ResourceReservationComponent();
+						EcsManager.AddComponent(entity, reservation);
+					}
+
+					reservation.ResourceId = resourceEntity;
+					reservation.SlotNodeId = slot.NodeId;
+
+					movement.TargetId = slot.NodeId;
+
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
+
+					reserved = true;
+
+					break;
+				}
+
+				if (!reserved)
+				{
+					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
+					{
+						if (seed.Enabled)
+						{
+							seed.Enabled = false;
+
+							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
+							{
+								VoronoiUtility.MarkDirtyByEntityType(
+									voronoiMaps,
+									type.EntityType);
+							}
+						}
+					}
+
+					fsm.currentBehaviour = Behaviours.Search;
+
+					continue;
+				}
+
+				bool hasFreeSlot = false;
+
+				for (int i = 0; i < resource.Slots.Length; i++)
+				{
+					if (resource.Slots[i].WorkerId == 0)
+					{
+						hasFreeSlot = true;
+						break;
 					}
 				}
 
-				pair.Value.transitionTransitionsFlag = TransitionsFlags.ToMove;
+				if (!hasFreeSlot)
+				{
+					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
+					{
+						if (seed.Enabled)
+						{
+							seed.Enabled = false;
+
+							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
+							{
+								VoronoiUtility.MarkDirtyByEntityType(
+									voronoiMaps,
+									type.EntityType);
+							}
+						}
+					}
+				}
 			}
 		}
 
 		public override void PostExecute(float deltaTime)
 		{
-			resourceComponents = null;
 			fsmComponents = null;
-			movementComponents = null;
-			voronoiComponents = null;
+
+			movements = null;
+
+			resources = null;
+			reservations = null;
+
+			seeds = null;
+			voronoiMaps = null;
+			entityTypes = null;
 		}
 	}
 }

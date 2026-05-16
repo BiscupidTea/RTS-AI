@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
@@ -55,7 +54,7 @@ namespace CitosIALib.ECS.Systems
 			foreach (KeyValuePair<uint, VoronoiRequestComponent> pair in requests)
 			{
 				uint entity = pair.Key;
-				
+
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					continue;

@@ -1,4 +1,6 @@
-namespace CitosIALib.Pathfinding
+using CitosIALib.Pathfinding;
+
+namespace CitosIALib.Tools
 {
 	public class TraversalRulesUtility
 	{

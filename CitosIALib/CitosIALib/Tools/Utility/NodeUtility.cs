@@ -1,6 +1,6 @@
 using CitosIALib.ECS.Components;
 
-namespace CitosIALib.Map
+namespace CitosIALib.Tools
 {
 	public class NodeUtility
 	{

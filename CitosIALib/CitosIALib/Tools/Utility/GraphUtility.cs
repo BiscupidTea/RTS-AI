@@ -1,7 +1,7 @@
 using System;
 using CitosIALib.ECS.Components;
 
-namespace CitosIALib.Map
+namespace CitosIALib.Tools
 {
 	public static class GraphUtility
 	{

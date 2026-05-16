@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
@@ -63,6 +62,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				Log.LogMessage("Rebuilding voronoi: " + map.Key.TargetEntityType);
 				BuildMap(map);
 
 				map.IsDirty = false;

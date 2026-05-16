@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
+using CitosIALib.Tools;
 
 namespace CitosIALib.Pathfinding
 {

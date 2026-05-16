@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
@@ -97,7 +96,7 @@ namespace CitosIALib.ECS.Systems
 					if (nodePath == null || nodePath.Count == 0)
 					{
 						Log.LogMessage("path not finded");
-						
+
 						fsm.currentBehaviour = Behaviours.Idle;
 						fsm.transitionTransitionsFlag = TransitionsFlags.None;
 
