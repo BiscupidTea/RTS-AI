@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
@@ -7,12 +8,13 @@ using CitosIALib.Tools;
 namespace CitosIALib.ECS.Systems
 {
 	public class ResourceReservationSystem<CoordType> : ECSSystem
-		where CoordType : System.IEquatable<CoordType>, ICoordType<float, CoordType>, new()
+		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movements;
 
 		private ConcurrentDictionary<uint, ResourceSourceComponent> resources;
 		private ConcurrentDictionary<uint, ResourceReservationComponent> reservations;
+		private ConcurrentDictionary<uint, NodeBlockedComponent> blockedNodes;
 
 		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
@@ -30,6 +32,7 @@ namespace CitosIALib.ECS.Systems
 
 			resources = EcsManager.GetComponents<ResourceSourceComponent>();
 			reservations = EcsManager.GetComponents<ResourceReservationComponent>();
+			blockedNodes = EcsManager.GetComponents<NodeBlockedComponent>();
 
 			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
 			voronoiMaps = EcsManager.GetComponents<VoronoiMapComponent>();
@@ -73,6 +76,14 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
+					if (blockedNodes.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+					{
+						if (blocked.IsBlocked)
+						{
+							continue;
+						}
+					}
+
 					slot.WorkerId = entity;
 
 					resource.Slots[i] = slot;
@@ -99,21 +110,6 @@ namespace CitosIALib.ECS.Systems
 
 				if (!reserved)
 				{
-					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
-					{
-						if (seed.Enabled)
-						{
-							seed.Enabled = false;
-
-							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
-							{
-								VoronoiUtility.MarkDirtyByEntityType(
-									voronoiMaps,
-									type.EntityType);
-							}
-						}
-					}
-
 					fsm.currentBehaviour = Behaviours.Search;
 
 					continue;
@@ -158,6 +154,7 @@ namespace CitosIALib.ECS.Systems
 
 			resources = null;
 			reservations = null;
+			blockedNodes = null;
 
 			seeds = null;
 			voronoiMaps = null;

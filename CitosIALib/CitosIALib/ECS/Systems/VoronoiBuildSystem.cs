@@ -62,7 +62,8 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				Log.LogMessage("Rebuilding voronoi: " + map.Key.TargetEntityType);
+				string mapRebuilding = map.Key.Mode == VoronoiMode.Entity ? map.Key.TargetEntityType.ToString() : map.Key.TargetNodeType.ToString();
+				Log.LogMessage($"Rebuilding voronoi: {mapRebuilding} , TraversalType: {map.Key.TraversalType}");
 				BuildMap(map);
 
 				map.IsDirty = false;

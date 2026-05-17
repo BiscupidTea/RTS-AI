@@ -51,7 +51,6 @@ namespace CitosIALib
 			Log.LogMessage("Create Voronoid Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
 			CreateVoronoiMap(TraversalType.Villager, NodeType.Lagoon);
-			CreateVoronoiMap(TraversalType.Villager, NodeType.Mountain);
 
 			Log.LogMessage("Create Entities");
 			int centerX = 100;
