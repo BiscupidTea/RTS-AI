@@ -27,23 +27,23 @@ namespace CitosIALib.Tools
 			}
 		}
 
-		public static void MarkDirtyByNodeType(ConcurrentDictionary<uint, VoronoiMapComponent> maps, NodeType nodeType)
+		public static void MarkSeedDirty(ConcurrentDictionary<uint, VoronoiMapComponent> maps, EntityType entityType, uint seedEntity)
 		{
 			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
 			{
 				VoronoiMapComponent map = pair.Value;
 
-				if (map.Key.Mode != VoronoiMode.Node)
+				if (map.Key.Mode != VoronoiMode.Entity)
 				{
 					continue;
 				}
 
-				if (map.Key.TargetNodeType != nodeType)
+				if (map.Key.TargetEntityType != entityType)
 				{
 					continue;
 				}
 
-				map.IsDirty = true;
+				map.DirtySeeds.Add(seedEntity);
 			}
 		}
 	}

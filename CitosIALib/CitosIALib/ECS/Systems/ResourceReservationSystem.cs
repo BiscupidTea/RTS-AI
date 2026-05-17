@@ -119,8 +119,18 @@ namespace CitosIALib.ECS.Systems
 
 				for (int i = 0; i < resource.Slots.Length; i++)
 				{
-					if (resource.Slots[i].WorkerId == 0)
+					ResourceSlot slot = resource.Slots[i];
+
+					if (slot.WorkerId == 0)
 					{
+						if (blockedNodes.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+						{
+							if (blocked.IsBlocked)
+							{
+								continue;
+							}
+						}
+
 						hasFreeSlot = true;
 						break;
 					}
@@ -136,9 +146,25 @@ namespace CitosIALib.ECS.Systems
 
 							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
 							{
-								VoronoiUtility.MarkDirtyByEntityType(
+								VoronoiUtility.MarkSeedDirty(voronoiMaps, type.EntityType, resourceEntity);
+							}
+						}
+					}
+				}
+				else
+				{
+					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
+					{
+						if (!seed.Enabled)
+						{
+							seed.Enabled = true;
+
+							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
+							{
+								VoronoiUtility.MarkSeedDirty(
 									voronoiMaps,
-									type.EntityType);
+									type.EntityType,
+									resourceEntity);
 							}
 						}
 					}

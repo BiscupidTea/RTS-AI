@@ -57,16 +57,30 @@ namespace CitosIALib.ECS.Systems
 			{
 				VoronoiMapComponent map = pair.Value;
 
-				if (!map.IsDirty)
+				if (map.IsDirty)
 				{
+					string mapRebuilding = map.Key.Mode == VoronoiMode.Entity
+						? map.Key.TargetEntityType.ToString()
+						: map.Key.TargetNodeType.ToString();
+
+					Log.LogMessage($"Full rebuild voronoi: {mapRebuilding}");
+
+					BuildMap(map);
+
+					map.IsDirty = false;
+					map.DirtySeeds.Clear();
+
 					continue;
 				}
 
-				string mapRebuilding = map.Key.Mode == VoronoiMode.Entity ? map.Key.TargetEntityType.ToString() : map.Key.TargetNodeType.ToString();
-				Log.LogMessage($"Rebuilding voronoi: {mapRebuilding} , TraversalType: {map.Key.TraversalType}");
-				BuildMap(map);
+				if (map.DirtySeeds.Count > 0)
+				{
+					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
 
-				map.IsDirty = false;
+					PartialRebuild(map);
+
+					map.DirtySeeds.Clear();
+				}
 			}
 		}
 
@@ -170,6 +184,73 @@ namespace CitosIALib.ECS.Systems
 				map.Costs[i] = 0;
 
 				open.Enqueue(new VoronoiNode { Index = i, Cost = 0 }, 0);
+			}
+		}
+
+		private void PartialRebuild(VoronoiMapComponent map)
+		{
+			Queue<int> invalidatedNodes = new Queue<int>();
+
+			foreach (uint seedEntity in map.DirtySeeds)
+			{
+				InvalidateSeedRegion(map, seedEntity, invalidatedNodes);
+			}
+
+			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
+
+			CollectBorderNodes(map, invalidatedNodes, open);
+			ExpandVoronoi(map, open);
+		}
+
+		private void InvalidateSeedRegion(VoronoiMapComponent map, uint seedEntity, Queue<int> invalidatedNodes)
+		{
+			for (int i = 0; i < map.Owners.Length; i++)
+			{
+				if (map.Owners[i] != seedEntity)
+				{
+					continue;
+				}
+
+				map.Owners[i] = uint.MaxValue;
+				map.Costs[i] = int.MaxValue;
+
+				invalidatedNodes.Enqueue(i);
+			}
+		}
+
+		private void CollectBorderNodes(VoronoiMapComponent map, Queue<int> invalidatedNodes, PriorityQueue<VoronoiNode, int> open)
+		{
+			HashSet<int> visited = new HashSet<int>();
+
+			while (invalidatedNodes.Count > 0)
+			{
+				int index = invalidatedNodes.Dequeue();
+
+				if (!visited.Add(index))
+				{
+					continue;
+				}
+
+				uint nodeEntity = graph.Nodes[index];
+
+				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(nodeEntity);
+
+				for (int i = 0; i < neighbours.Neighbours.Length; i++)
+				{
+					uint neighbourEntity = neighbours.Neighbours[i];
+
+					NodeIndexComponent neighbourIndex = EcsManager.GetComponent<NodeIndexComponent>(neighbourEntity);
+
+					int nextIndex = neighbourIndex.Index;
+					uint owner = map.Owners[nextIndex];
+
+					if (owner == uint.MaxValue)
+					{
+						continue;
+					}
+
+					open.Enqueue(new VoronoiNode { Index = nextIndex, Cost = map.Costs[nextIndex] }, map.Costs[nextIndex]);
+				}
 			}
 		}
 

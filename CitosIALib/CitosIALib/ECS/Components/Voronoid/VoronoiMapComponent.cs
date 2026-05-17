@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CitosIALib.Pathfinding;
 
 namespace CitosIALib.ECS.Components
@@ -6,7 +7,10 @@ namespace CitosIALib.ECS.Components
 	{
 		public VoronoiKey Key;
 		public uint[] Owners;
+		
 		public int[] Costs;
 		public bool IsDirty;
+		
+		public HashSet<uint> DirtySeeds = new HashSet<uint>();
 	}
 }
