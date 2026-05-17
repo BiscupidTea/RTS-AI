@@ -110,6 +110,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (!reserved)
 				{
+					Log.LogMessage($"Entity {entity} reserve fail");
 					fsm.currentBehaviour = Behaviours.Search;
 
 					continue;

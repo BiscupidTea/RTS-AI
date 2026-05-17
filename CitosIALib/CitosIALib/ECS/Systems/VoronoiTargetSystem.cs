@@ -13,6 +13,7 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphs;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
+		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
 
 		private ConcurrentDictionary<uint, VoronoiRequestComponent> requests;
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positions;
@@ -32,6 +33,7 @@ namespace CitosIALib.ECS.Systems
 			positions = EcsManager.GetComponents<PositionComponent<CoordType>>();
 			movements = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
 
 			GridGraphComponent graphLocal = null;
 
@@ -136,6 +138,15 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				if (seeds.TryGetValue(owner, out VoronoiSeedComponent seed))
+				{
+					if (!seed.Enabled)
+					{
+						continue;
+					}
+				}
+
+
 				movement.TargetId = owner;
 				fsm.currentBehaviour = Behaviours.Reserving;
 			}
@@ -149,6 +160,7 @@ namespace CitosIALib.ECS.Systems
 			positions = null;
 			movements = null;
 			fsmComponents = null;
+			seeds = null;
 		}
 
 		private bool TryGetMap(VoronoiKey key, out VoronoiMapComponent result)

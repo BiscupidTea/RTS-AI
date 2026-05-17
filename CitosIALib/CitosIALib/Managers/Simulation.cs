@@ -66,11 +66,8 @@ namespace CitosIALib
 			CreateVillager(centerX - 1, centerY + 1);
 			CreateVillager(centerX, centerY + 1);
 			CreateVillager(centerX, centerY - 1);
-
-			CreateTree(30, 100);
-			CreateTree(170, 100);
-			CreateTree(100, 30);
-			CreateTree(100, 170);
+			
+			CreateForest();
 		}
 
 		private uint CreateGraph(int width, int height, float nodeGap)
@@ -360,6 +357,73 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, typeComponent);
 
 			return entity;
+		}
+		
+		private void CreateForest()
+		{
+			// West forest
+			CreateTree(22, 92);
+			CreateTree(24, 96);
+			CreateTree(26, 101);
+			CreateTree(28, 105);
+			CreateTree(31, 109);
+			CreateTree(34, 104);
+			CreateTree(36, 99);
+			CreateTree(33, 94);
+			CreateTree(29, 90);
+			CreateTree(25, 88);
+			CreateTree(38, 108);
+			CreateTree(40, 103);
+			CreateTree(42, 97);
+			CreateTree(39, 92);
+
+// East forest
+			CreateTree(160, 90);
+			CreateTree(163, 94);
+			CreateTree(166, 99);
+			CreateTree(169, 103);
+			CreateTree(172, 107);
+			CreateTree(176, 104);
+			CreateTree(178, 99);
+			CreateTree(174, 94);
+			CreateTree(170, 89);
+			CreateTree(165, 87);
+			CreateTree(181, 108);
+			CreateTree(184, 103);
+			CreateTree(186, 97);
+			CreateTree(182, 92);
+
+// North forest
+			CreateTree(92, 22);
+			CreateTree(96, 24);
+			CreateTree(101, 26);
+			CreateTree(105, 29);
+			CreateTree(109, 32);
+			CreateTree(104, 35);
+			CreateTree(99, 37);
+			CreateTree(94, 34);
+			CreateTree(89, 30);
+			CreateTree(87, 25);
+			CreateTree(108, 39);
+			CreateTree(103, 42);
+			CreateTree(97, 44);
+			CreateTree(92, 40);
+
+// South forest
+			CreateTree(90, 160);
+			CreateTree(94, 163);
+			CreateTree(99, 166);
+			CreateTree(103, 169);
+			CreateTree(107, 172);
+			CreateTree(104, 176);
+			CreateTree(99, 179);
+			CreateTree(94, 175);
+			CreateTree(89, 171);
+			CreateTree(87, 166);
+			CreateTree(108, 181);
+			CreateTree(103, 184);
+			CreateTree(97, 186);
+			CreateTree(92, 182);
 		}
 
 		private uint CreateVoronoiMap(TraversalType traversalType, EntityType targetEntityType)
