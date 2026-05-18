@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -17,6 +18,8 @@ namespace CitosIALib.ECS
 		private readonly ConcurrentDictionary<Type, object> components;
 		private readonly List<ECSSystem> systems;
 
+		private readonly ConcurrentQueue<uint> pendingDestroy;
+
 		public ECSManager(int maxThreads)
 		{
 			parallelOptions = new ParallelOptions()
@@ -27,6 +30,8 @@ namespace CitosIALib.ECS
 			entities = new ConcurrentDictionary<uint, ECSEntity>();
 			components = new ConcurrentDictionary<Type, object>();
 			systems = new List<ECSSystem>();
+
+			pendingDestroy = new ConcurrentQueue<uint>();
 		}
 
 		public void Init()
@@ -44,18 +49,61 @@ namespace CitosIALib.ECS
 
 		public void Tick(float deltaTime)
 		{
-			Parallel.ForEach(systems, parallelOptions, system => { system.PreExecute(deltaTime); });
+			Parallel.ForEach(systems, parallelOptions, system =>
+			{
+				system.PreExecute(deltaTime);
+			});
 
-			Parallel.ForEach(systems, parallelOptions, system => { system.Execute(deltaTime); });
+			Parallel.ForEach(systems, parallelOptions, system =>
+			{
+				system.Execute(deltaTime);
+			});
 
-			Parallel.ForEach(systems, parallelOptions, system => { system.PostExecute(deltaTime); });
+			Parallel.ForEach(systems, parallelOptions, system =>
+			{
+				system.PostExecute(deltaTime);
+			});
+
+			ProcessPendingDestroy();
 		}
 
 		public uint CreateEntity()
 		{
 			ECSEntity entity = new ECSEntity();
+
 			entities.TryAdd(entity.GetID(), entity);
+
 			return entity.GetID();
+		}
+
+		public bool EntityExists(uint entityId)
+		{
+			return entities.ContainsKey(entityId);
+		}
+
+		public void DestroyEntity(uint entityId)
+		{
+			pendingDestroy.Enqueue(entityId);
+		}
+
+		private void ProcessPendingDestroy()
+		{
+			while (pendingDestroy.TryDequeue(out uint entityId))
+			{
+				if (!entities.TryRemove(entityId, out _))
+				{
+					continue;
+				}
+
+				foreach (KeyValuePair<Type, object> pair in components)
+				{
+					IDictionary dictionary = (IDictionary)pair.Value;
+
+					dictionary.Remove(entityId);
+				}
+
+				Log.LogMessage($"Entity destroyed: {entityId}");
+			}
 		}
 
 		public void AddComponent<ComponentType>(uint entityID, ComponentType component)
@@ -63,12 +111,15 @@ namespace CitosIALib.ECS
 		{
 			Type type = typeof(ComponentType);
 
-			object dictObj = components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
+			object dictObj = components.GetOrAdd(
+				type,
+				t => new ConcurrentDictionary<uint, ComponentType>());
 
 			ConcurrentDictionary<uint, ComponentType> dict =
 				(ConcurrentDictionary<uint, ComponentType>)dictObj;
 
 			component.EntityOwnerID = entityID;
+
 			dict[entityID] = component;
 		}
 
@@ -106,8 +157,10 @@ namespace CitosIALib.ECS
 
 			return (ConcurrentDictionary<uint, ComponentType>)componentDict;
 		}
-		
-		public bool TryGetComponent<ComponentType>(uint entityID, out ComponentType component)
+
+		public bool TryGetComponent<ComponentType>(
+			uint entityID,
+			out ComponentType component)
 			where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);
@@ -133,12 +186,15 @@ namespace CitosIALib.ECS
 		{
 			List<uint> entitiesFound = new List<uint>();
 
-			if (!components.TryGetValue(typeof(EntityTypeComponent), out object dictObj))
+			if (!components.TryGetValue(
+				typeof(EntityTypeComponent),
+				out object dictObj))
 			{
 				return entitiesFound;
 			}
 
-			ConcurrentDictionary<uint, EntityTypeComponent> dict = (ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
+			ConcurrentDictionary<uint, EntityTypeComponent> dict =
+				(ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
 
 			foreach (KeyValuePair<uint, EntityTypeComponent> pair in dict)
 			{
@@ -150,6 +206,5 @@ namespace CitosIALib.ECS
 
 			return entitiesFound;
 		}
-
 	}
 }

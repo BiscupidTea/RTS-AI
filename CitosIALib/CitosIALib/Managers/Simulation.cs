@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Numerics;
 using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
@@ -29,6 +28,7 @@ namespace CitosIALib
 			BuildNeighbours(graphEntity);
 
 			Log.LogMessage("Register ECS Systems");
+			Ecs.RegisterSystem(new DependencySystem());
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
@@ -48,11 +48,12 @@ namespace CitosIALib
 			Log.LogMessage("Create Map");
 			CreateMap();
 
-			Log.LogMessage("Create Voronoid Maps");
+			Log.LogMessage("Create Voronoi Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
 			CreateVoronoiMap(TraversalType.Villager, NodeType.Lagoon);
 
 			Log.LogMessage("Create Entities");
+
 			int centerX = 100;
 			int centerY = 100;
 
@@ -66,7 +67,7 @@ namespace CitosIALib
 			CreateVillager(centerX - 1, centerY + 1);
 			CreateVillager(centerX, centerY + 1);
 			CreateVillager(centerX, centerY - 1);
-			
+
 			CreateForest();
 		}
 
@@ -117,9 +118,9 @@ namespace CitosIALib
 			return graph;
 		}
 
-		private void BuildNeighbours(uint graphEntity)
+		private void BuildNeighbours(uint graphEntityComp)
 		{
-			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntityComp);
 
 			for (int y = 0; y < graph.Height; y++)
 			{
@@ -163,81 +164,44 @@ namespace CitosIALib
 				NodeUtility.SetNodeType(type, blocked, cost, NodeType.Plain);
 			}
 
-			Vector2 mountainCenter = new Vector2(40, 100);
-			float mountainRadius = 30f;
-
-			Vector2 lakeCenter = new Vector2(100, 40);
-			float lakeRadius = 20f;
-
-			Vector2 desertCenter = new Vector2(100, 160);
-			float desertRadius = 30f;
-
-			foreach (uint nodeEntity in graph.Nodes)
-			{
-				NodeCoordinateComponent<CoordinateType> coordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-				NodeTypeComponent type = Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
-				NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
-				NodeCostComponent cost = Ecs.GetComponent<NodeCostComponent>(nodeEntity);
-				CoordinateType coord = coordinate.Coordinate;
-
-				float mountainDx = coord.X - mountainCenter.X;
-				float mountainDy = coord.Y - mountainCenter.Y;
-				float mountainDist = (float)Math.Sqrt(mountainDx * mountainDx + mountainDy * mountainDy);
-
-				if (mountainDist < mountainRadius)
-				{
-					NodeUtility.SetNodeType(type, blocked, cost, NodeType.Mountain);
-				}
-
-				float lakeDx = coord.X - lakeCenter.X;
-				float lakeDy = coord.Y - lakeCenter.Y;
-				float lakeDist = (float)Math.Sqrt(lakeDx * lakeDx + lakeDy * lakeDy);
-
-				if (lakeDist < lakeRadius)
-				{
-					NodeUtility.SetNodeType(type, blocked, cost, NodeType.Lagoon);
-				}
-
-				float desertDx = coord.X - desertCenter.X;
-				float desertDy = coord.Y - desertCenter.Y;
-				float desertDist = (float)Math.Sqrt(desertDx * desertDx + desertDy * desertDy);
-
-				if (desertDist < desertRadius)
-				{
-					NodeUtility.SetNodeType(type, blocked, cost, NodeType.Sand);
-				}
-			}
-
-			ClearArea(30, 100, 3, NodeType.Mountain);
-			ClearArea(170, 100, 3, NodeType.Plain);
-			ClearArea(100, 30, 3, NodeType.Plain);
-			ClearArea(100, 170, 3, NodeType.Sand);
+			ApplyRadialTerrain(40, 100, 30f, NodeType.Mountain);
+			ApplyRadialTerrain(100, 40, 20f, NodeType.Lagoon);
+			ApplyRadialTerrain(100, 160, 30f, NodeType.Sand);
 		}
 
-		private void ClearArea(int centerX, int centerY, int radius, NodeType nodeType)
+		private void ApplyRadialTerrain(int centerX, int centerY, float radius, NodeType type)
 		{
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			for (int x = centerX - radius; x <= centerX + radius; x++)
+			foreach (uint nodeEntity in graph.Nodes)
 			{
-				for (int y = centerY - radius; y <= centerY + radius; y++)
-				{
-					if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
-					{
-						continue;
-					}
+				NodeCoordinateComponent<CoordinateType> coordinate =
+					Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
 
-					NodeTypeComponent type = Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
-					NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
-					NodeCostComponent cost = Ecs.GetComponent<NodeCostComponent>(nodeEntity);
-					NodeUtility.SetNodeType(type, blocked, cost, nodeType);
+				CoordinateType coord = coordinate.Coordinate;
+
+				float dx = coord.X - centerX;
+				float dy = coord.Y - centerY;
+
+				float dist = (float)Math.Sqrt(dx * dx + dy * dy);
+
+				if (dist > radius)
+				{
+					continue;
 				}
+
+				NodeTypeComponent nodeType = Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
+				NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
+				NodeCostComponent cost = Ecs.GetComponent<NodeCostComponent>(nodeEntity);
+
+				NodeUtility.SetNodeType(nodeType, blocked, cost, type);
 			}
 		}
 
 		private uint CreateVillager(int spawnPositionX, int spawnPositionY)
 		{
 			uint entity = Ecs.CreateEntity();
+
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
 			if (!GraphUtility.TryGetNode(graph, spawnPositionX, spawnPositionY, out uint nodeEntity))
@@ -245,7 +209,9 @@ namespace CitosIALib
 				return entity;
 			}
 
-			NodeCoordinateComponent<CoordinateType> nodeCoordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+			NodeCoordinateComponent<CoordinateType> nodeCoordinate =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
 			position.Position = nodeCoordinate.Coordinate;
 			Ecs.AddComponent(entity, position);
@@ -263,12 +229,12 @@ namespace CitosIALib
 			path.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, path);
 
-			VoronoiRequestComponent voronoiRequest = new VoronoiRequestComponent();
-			voronoiRequest.Mode = VoronoiMode.Entity;
-			voronoiRequest.TargetEntityType = EntityType.Tree;
-			voronoiRequest.TargetNodeType = default;
-			voronoiRequest.TraversalType = TraversalType.Villager;
-			Ecs.AddComponent(entity, voronoiRequest);
+			VoronoiRequestComponent request = new VoronoiRequestComponent();
+			request.Mode = VoronoiMode.Entity;
+			request.TargetEntityType = EntityType.Tree;
+			request.TargetNodeType = default;
+			request.TraversalType = TraversalType.Villager;
+			Ecs.AddComponent(entity, request);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Villager;
@@ -277,13 +243,13 @@ namespace CitosIALib
 			return entity;
 		}
 
-		private uint CreateTree(int spawnPositionX, int spawnPositionY)
+		private uint CreateTree(int x, int y)
 		{
 			uint entity = Ecs.CreateEntity();
 
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			if (!GraphUtility.TryGetNode(graph, spawnPositionX, spawnPositionY, out uint centerNodeEntity))
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
 			{
 				return entity;
 			}
@@ -292,76 +258,82 @@ namespace CitosIALib
 			seed.Enabled = true;
 			Ecs.AddComponent(entity, seed);
 
-			NodeCoordinateComponent<CoordinateType> centerCoordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNodeEntity);
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
+
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = centerCoordinate.Coordinate;
+			position.Position = coord.Coordinate;
 			Ecs.AddComponent(entity, position);
 
 			ResourceSourceComponent resource = new ResourceSourceComponent();
 			List<ResourceSlot> slots = new List<ResourceSlot>(4);
-			TryAddSlot(spawnPositionX, spawnPositionY + 1);
-			TryAddSlot(spawnPositionX, spawnPositionY - 1);
-			TryAddSlot(spawnPositionX + 1, spawnPositionY);
-			TryAddSlot(spawnPositionX - 1, spawnPositionY);
+			TryAddSlotResources(x, y, graph, slots);
 			resource.Slots = slots.ToArray();
 			Ecs.AddComponent(entity, resource);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Tree;
 			Ecs.AddComponent(entity, typeComponent);
-			return entity;
 
-			void TryAddSlot(int x, int y)
+			return entity;
+		}
+
+		private void TryAddSlotResources(int x, int y, GridGraphComponent graph, List<ResourceSlot> slots)
+		{
+			TrySlot(x + 1, y);
+			TrySlot(x - 1, y);
+			TrySlot(x, y + 1);
+			TrySlot(x, y - 1);
+
+			void TrySlot(int sx, int sy)
 			{
-				if (!GraphUtility.TryGetNode(graph, x, y, out uint slotNodeEntity))
+				if (!GraphUtility.TryGetNode(graph, sx, sy, out uint node))
 				{
 					return;
 				}
 
-				NodeTypeComponent nodeType =
-					Ecs.GetComponent<NodeTypeComponent>(slotNodeEntity);
+				NodeTypeComponent nodeType = Ecs.GetComponent<NodeTypeComponent>(node);
 
-				if (TraversalRulesUtility.IsBlocked(
-					    TraversalType.Villager,
-					    nodeType.NodeType))
+				if (TraversalRulesUtility.IsBlocked(TraversalType.Villager, nodeType.NodeType))
 				{
 					return;
 				}
 
 				ResourceSlot slot = new ResourceSlot();
-				slot.NodeId = slotNodeEntity;
+				slot.NodeId = node;
 				slot.WorkerId = 0;
 
 				slots.Add(slot);
 			}
 		}
 
-		private uint CreateTownCenter(int spawnPositionX, int spawnPositionY)
+		private uint CreateTownCenter(int x, int y)
 		{
 			uint entity = Ecs.CreateEntity();
 
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			if (!GraphUtility.TryGetNode(graph, spawnPositionX, spawnPositionY, out uint nodeEntity))
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
 			{
 				return entity;
 			}
 
-			NodeCoordinateComponent<CoordinateType> nodeCoordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = nodeCoordinate.Coordinate;
-			Ecs.AddComponent(entity, position);
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 
-			EntityTypeComponent typeComponent = new EntityTypeComponent();
-			typeComponent.EntityType = EntityType.TownCenter;
-			Ecs.AddComponent(entity, typeComponent);
+			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
+			pos.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, pos);
+
+			EntityTypeComponent type = new EntityTypeComponent();
+			type.EntityType = EntityType.TownCenter;
+			Ecs.AddComponent(entity, type);
 
 			return entity;
 		}
-		
+
 		private void CreateForest()
 		{
-			// West forest
 			CreateTree(22, 92);
 			CreateTree(24, 96);
 			CreateTree(26, 101);
@@ -377,7 +349,6 @@ namespace CitosIALib
 			CreateTree(42, 97);
 			CreateTree(39, 92);
 
-// East forest
 			CreateTree(160, 90);
 			CreateTree(163, 94);
 			CreateTree(166, 99);
@@ -393,23 +364,6 @@ namespace CitosIALib
 			CreateTree(186, 97);
 			CreateTree(182, 92);
 
-// North forest
-			CreateTree(92, 22);
-			CreateTree(96, 24);
-			CreateTree(101, 26);
-			CreateTree(105, 29);
-			CreateTree(109, 32);
-			CreateTree(104, 35);
-			CreateTree(99, 37);
-			CreateTree(94, 34);
-			CreateTree(89, 30);
-			CreateTree(87, 25);
-			CreateTree(108, 39);
-			CreateTree(103, 42);
-			CreateTree(97, 44);
-			CreateTree(92, 40);
-
-// South forest
 			CreateTree(90, 160);
 			CreateTree(94, 163);
 			CreateTree(99, 166);
@@ -441,7 +395,6 @@ namespace CitosIALib
 			};
 
 			map.IsDirty = true;
-			map.Owners = null;
 
 			Ecs.AddComponent(entity, map);
 
@@ -463,7 +416,6 @@ namespace CitosIALib
 			};
 
 			map.IsDirty = true;
-			map.Owners = null;
 
 			Ecs.AddComponent(entity, map);
 
@@ -479,8 +431,11 @@ namespace CitosIALib
 		{
 			result.Clear();
 
-			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
-			ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
+			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
+				Ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+			ConcurrentDictionary<uint, EntityTypeComponent> types =
+				Ecs.GetComponents<EntityTypeComponent>();
 
 			foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
 			{
