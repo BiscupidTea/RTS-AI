@@ -50,7 +50,7 @@ namespace CitosIALib
 
 			Log.LogMessage("Create Voronoi Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
-			CreateVoronoiMap(TraversalType.Villager, NodeType.Lagoon);
+			//CreateVoronoiMap(TraversalType.Villager, EntityType.Fish);
 
 			Log.LogMessage("Create Entities");
 
@@ -230,9 +230,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, path);
 
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
-			request.Mode = VoronoiMode.Entity;
 			request.TargetEntityType = EntityType.Tree;
-			request.TargetNodeType = default;
 			request.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, request);
 
@@ -390,29 +388,6 @@ namespace CitosIALib
 			{
 				TraversalType = traversalType,
 				TargetEntityType = targetEntityType,
-				TargetNodeType = default,
-				Mode = VoronoiMode.Entity
-			};
-
-			map.IsDirty = true;
-
-			Ecs.AddComponent(entity, map);
-
-			return entity;
-		}
-
-		private uint CreateVoronoiMap(TraversalType traversalType, NodeType nodeType)
-		{
-			uint entity = Ecs.CreateEntity();
-
-			VoronoiMapComponent map = new VoronoiMapComponent();
-
-			map.Key = new VoronoiKey
-			{
-				TraversalType = traversalType,
-				TargetEntityType = default,
-				TargetNodeType = nodeType,
-				Mode = VoronoiMode.Node
 			};
 
 			map.IsDirty = true;

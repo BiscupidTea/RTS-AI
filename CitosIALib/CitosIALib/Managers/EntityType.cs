@@ -12,6 +12,7 @@ namespace CitosIALib
 		Tree,
 		DeadTree,
 		GoldMine,
+		Fish,
 		
 		Tower,
 		TownCenter,

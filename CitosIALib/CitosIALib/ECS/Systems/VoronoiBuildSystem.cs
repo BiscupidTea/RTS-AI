@@ -59,11 +59,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.IsDirty)
 				{
-					string mapRebuilding = map.Key.Mode == VoronoiMode.Entity
-						? map.Key.TargetEntityType.ToString()
-						: map.Key.TargetNodeType.ToString();
-
-					Log.LogMessage($"Full rebuild voronoi: {mapRebuilding}");
+					Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType.ToString()}");
 
 					BuildMap(map);
 
@@ -118,15 +114,8 @@ namespace CitosIALib.ECS.Systems
 			}
 
 			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
-			if (map.Key.Mode == VoronoiMode.Entity)
-			{
-				AddEntitySeeds(map, open);
-			}
-			else
-			{
-				AddNodeSeeds(map, open);
-			}
 
+			AddEntitySeeds(map, open);
 			ExpandVoronoi(map, open);
 		}
 
@@ -156,34 +145,26 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
+				uint nodeEntity = GraphUtility.SearchNearNode(
+					graph,
+					position.Position.X,
+					position.Position.Y);
 
-				NodeIndexComponent nodeIndex = EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
+				NodeIndexComponent nodeIndex =
+					EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
+
 				int index = nodeIndex.Index;
 
 				map.Owners[index] = entity;
 				map.Costs[index] = 0;
 
-				open.Enqueue(new VoronoiNode { Index = index, Cost = 0 }, 0);
-			}
-		}
-
-		private void AddNodeSeeds(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
-		{
-			for (int i = 0; i < graph.Nodes.Length; i++)
-			{
-				uint nodeEntity = graph.Nodes[i];
-				NodeTypeComponent type = nodeTypes[nodeEntity];
-
-				if (type.NodeType != map.Key.TargetNodeType)
-				{
-					continue;
-				}
-
-				map.Owners[i] = nodeEntity;
-				map.Costs[i] = 0;
-
-				open.Enqueue(new VoronoiNode { Index = i, Cost = 0 }, 0);
+				open.Enqueue(
+					new VoronoiNode
+					{
+						Index = index,
+						Cost = 0
+					},
+					0);
 			}
 		}
 

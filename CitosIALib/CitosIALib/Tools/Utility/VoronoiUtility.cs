@@ -13,11 +13,6 @@ namespace CitosIALib.Tools
 			{
 				VoronoiMapComponent map = pair.Value;
 
-				if (map.Key.Mode != VoronoiMode.Entity)
-				{
-					continue;
-				}
-
 				if (map.Key.TargetEntityType != entityType)
 				{
 					continue;
@@ -32,11 +27,6 @@ namespace CitosIALib.Tools
 			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
 			{
 				VoronoiMapComponent map = pair.Value;
-
-				if (map.Key.Mode != VoronoiMode.Entity)
-				{
-					continue;
-				}
 
 				if (map.Key.TargetEntityType != entityType)
 				{

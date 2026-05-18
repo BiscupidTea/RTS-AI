@@ -87,10 +87,8 @@ namespace CitosIALib.ECS.Systems
 
 				VoronoiKey key = new VoronoiKey
 				{
-					Mode = request.Mode,
 					TraversalType = request.TraversalType,
 					TargetEntityType = request.TargetEntityType,
-					TargetNodeType = request.TargetNodeType
 				};
 
 				if (voronoiMaps == null)
@@ -101,11 +99,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
-					string mapName = key.Mode == VoronoiMode.Entity
-						? key.TargetEntityType.ToString()
-						: key.TargetNodeType.ToString();
-
-					Log.LogMessage("Map not found: " + mapName);
+					Log.LogMessage("Map not found: " + key.TargetEntityType.ToString());
 					continue;
 				}
 

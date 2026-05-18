@@ -6,7 +6,5 @@ namespace CitosIALib.ECS.Components
 	{
 		public TraversalType TraversalType;
 		public EntityType TargetEntityType;
-		public NodeType TargetNodeType;
-		public VoronoiMode Mode;
 	}
 }
