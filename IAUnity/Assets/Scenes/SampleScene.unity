@@ -522,6 +522,8 @@ MonoBehaviour:
   DeadTreeMaterial: {fileID: 2100000, guid: f929359b468f22c44b3108aa268098c1, type: 2}
   MineMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   MineMaterial: {fileID: 2100000, guid: cbefa7f6ffb9ed747b84382caccbace5, type: 2}
+  FishMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  FishMaterial: {fileID: 2100000, guid: d4f7056d3b9e0b24db92adb005b355bd, type: 2}
   TownCenterMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
   TownCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
   TowerMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}

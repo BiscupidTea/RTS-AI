@@ -50,7 +50,7 @@ namespace CitosIALib
 
 			Log.LogMessage("Create Voronoi Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
-			//CreateVoronoiMap(TraversalType.Villager, EntityType.Fish);
+			CreateVoronoiMap(TraversalType.Villager, EntityType.Fish);
 
 			Log.LogMessage("Create Entities");
 
@@ -69,6 +69,7 @@ namespace CitosIALib
 			CreateVillager(centerX, centerY - 1);
 
 			CreateForest();
+			CreateFishInLagoonBorders();
 		}
 
 		private uint CreateGraph(int width, int height, float nodeGap)
@@ -395,6 +396,157 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, map);
 
 			return entity;
+		}
+		
+		private void CreateFishInLagoonBorders()
+		{
+			GridGraphComponent graph =
+				Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+			for (int y = 0; y < graph.Height; y++)
+			{
+				for (int x = 0; x < graph.Width; x++)
+				{
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
+					{
+						continue;
+					}
+
+					NodeTypeComponent nodeType =
+						Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
+
+					if (nodeType.NodeType != NodeType.Lagoon)
+					{
+						continue;
+					}
+
+					if (!IsLagoonBorder(graph, x, y))
+					{
+						continue;
+					}
+
+					CreateFish(nodeEntity);
+				}
+			}
+		}
+		
+		private bool IsLagoonBorder(GridGraphComponent graph, int x, int y)
+		{
+			return IsGround(x + 1, y) ||
+			       IsGround(x - 1, y) ||
+			       IsGround(x, y + 1) ||
+			       IsGround(x, y - 1);
+
+			bool IsGround(int nx, int ny)
+			{
+				if (!GraphUtility.TryGetNode(graph, nx, ny, out uint neighbour))
+				{
+					return false;
+				}
+
+				NodeTypeComponent neighbourType =
+					Ecs.GetComponent<NodeTypeComponent>(neighbour);
+
+				return neighbourType.NodeType != NodeType.Lagoon;
+			}
+		}
+		
+		private uint CreateFish(uint lagoonNode)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
+
+			PositionComponent<CoordinateType> position =
+				new PositionComponent<CoordinateType>();
+
+			position.Position = coord.Coordinate;
+
+			Ecs.AddComponent(entity, position);
+
+			EntityTypeComponent type =
+				new EntityTypeComponent();
+
+			type.EntityType = EntityType.Fish;
+
+			Ecs.AddComponent(entity, type);
+
+			VoronoiSeedComponent seed =
+				new VoronoiSeedComponent();
+
+			seed.Enabled = true;
+
+			Ecs.AddComponent(entity, seed);
+
+			EntityDependencyComponent dependency =
+				new EntityDependencyComponent();
+
+			dependency.ParentEntityId = lagoonNode;
+			dependency.DestroyWithParent = true;
+
+			Ecs.AddComponent(entity, dependency);
+
+			ResourceSourceComponent resource =
+				new ResourceSourceComponent();
+
+			List<ResourceSlot> slots =
+				new List<ResourceSlot>(4);
+
+			TryAddFishSlots(lagoonNode, slots);
+
+			resource.Slots = slots.ToArray();
+
+			Ecs.AddComponent(entity, resource);
+
+			return entity;
+		}
+		
+		private void TryAddFishSlots(uint lagoonNode, List<ResourceSlot> slots)
+		{
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
+
+			GridGraphComponent graph =
+				Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+			int x = (int)coord.Coordinate.X;
+			int y = (int)coord.Coordinate.Y;
+
+			TrySlot(x + 1, y);
+			TrySlot(x - 1, y);
+			TrySlot(x, y + 1);
+			TrySlot(x, y - 1);
+
+			void TrySlot(int sx, int sy)
+			{
+				if (!GraphUtility.TryGetNode(graph, sx, sy, out uint node))
+				{
+					return;
+				}
+
+				NodeTypeComponent nodeType =
+					Ecs.GetComponent<NodeTypeComponent>(node);
+
+				if (nodeType.NodeType == NodeType.Lagoon)
+				{
+					return;
+				}
+
+				if (TraversalRulesUtility.IsBlocked(
+					    TraversalType.Villager,
+					    nodeType.NodeType))
+				{
+					return;
+				}
+
+				ResourceSlot slot = new ResourceSlot();
+
+				slot.NodeId = node;
+				slot.WorkerId = 0;
+
+				slots.Add(slot);
+			}
 		}
 
 		public void Update(float deltaTime)

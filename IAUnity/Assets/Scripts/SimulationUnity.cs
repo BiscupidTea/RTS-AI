@@ -53,6 +53,8 @@ public class SimulationUnity : MonoBehaviour
     public Material DeadTreeMaterial;
     public Mesh MineMesh;
     public Material MineMaterial;
+    public Mesh FishMesh;
+    public Material FishMaterial;
 
     [Header("Buildings")] public Mesh TownCenterMesh;
     public Material TownCenterMaterial;
@@ -225,6 +227,7 @@ public class SimulationUnity : MonoBehaviour
         DrawEntityBatch(EntityType.Tree, TreeMesh, TreeMaterial, batchSize);
         DrawEntityBatch(EntityType.DeadTree, DeadTreeMesh, DeadTreeMaterial, batchSize);
         DrawEntityBatch(EntityType.GoldMine, MineMesh, MineMaterial, batchSize);
+        DrawEntityBatch(EntityType.Fish, FishMesh, FishMaterial, batchSize);
 
         DrawEntityBatch(EntityType.TownCenter, TownCenterMesh, TownCenterMaterial, batchSize);
         DrawEntityBatch(EntityType.Tower, TowerMesh, TowerMaterial, batchSize);
