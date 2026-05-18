@@ -2,7 +2,7 @@ using CitosIALib.ECS.Components;
 
 namespace CitosIALib.Tools
 {
-	public class NodeUtility
+	public static class NodeUtility
 	{
 		public static void SetNodeType(NodeTypeComponent nodeTypeComponent, NodeBlockedComponent blockedComponent, NodeCostComponent costComponent,
 			NodeType nodeType)

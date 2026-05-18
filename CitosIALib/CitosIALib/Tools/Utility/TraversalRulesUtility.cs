@@ -2,7 +2,7 @@ using CitosIALib.Pathfinding;
 
 namespace CitosIALib.Tools
 {
-	public class TraversalRulesUtility
+	public static class TraversalRulesUtility
 	{
 		public static bool IsBlocked
 		(
