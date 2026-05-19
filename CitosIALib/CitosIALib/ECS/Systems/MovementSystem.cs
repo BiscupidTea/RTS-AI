@@ -32,17 +32,23 @@ namespace CitosIALib.ECS.Systems
 				MovementComponent<CoordType> move = pair.Value;
 
 				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
+				{
 					continue;
+				}
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				{
 					continue;
+				}
 
-				if (fsm.currentBehaviour != Behaviours.Move)
+				if (fsm.currentBehaviour != Behaviours.Move || fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
 					continue;
+				}
 
 				if (move.Path == null || move.Path.Count == 0 || move.CurrentPathIndex >= move.Path.Count)
 				{
-					fsm.currentBehaviour = Behaviours.Idle;
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 					continue;
 				}
 

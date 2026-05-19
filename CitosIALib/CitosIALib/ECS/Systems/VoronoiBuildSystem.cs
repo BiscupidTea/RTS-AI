@@ -16,17 +16,17 @@ namespace CitosIALib.ECS.Systems
 			public int Cost;
 		}
 
-		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphs;
-		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
+		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphComponents;
+		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
 
-		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
-		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positions;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypes;
+		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
+		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 
-		private ConcurrentDictionary<uint, NodeTypeComponent> nodeTypes;
-		private ConcurrentDictionary<uint, NodeCostComponent> nodeCosts;
+		private ConcurrentDictionary<uint, NodeTypeComponent> nodeTypeComponents;
+		private ConcurrentDictionary<uint, NodeCostComponent> nodeCostComponents;
 
-		private GridGraphComponent graph;
+		private GridGraphComponent gridGraphComponent;
 
 		public override void Initialize()
 		{
@@ -34,26 +34,26 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
-			gridGraphs = EcsManager.GetComponents<GridGraphComponent>();
-			voronoiMaps = EcsManager.GetComponents<VoronoiMapComponent>();
+			gridGraphComponents = EcsManager.GetComponents<GridGraphComponent>();
+			voronoiMapComponents = EcsManager.GetComponents<VoronoiMapComponent>();
 
-			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
-			positions = EcsManager.GetComponents<PositionComponent<CoordType>>();
-			entityTypes = EcsManager.GetComponents<EntityTypeComponent>();
+			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
+			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
+			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 
-			nodeTypes = EcsManager.GetComponents<NodeTypeComponent>();
-			nodeCosts = EcsManager.GetComponents<NodeCostComponent>();
+			nodeTypeComponents = EcsManager.GetComponents<NodeTypeComponent>();
+			nodeCostComponents = EcsManager.GetComponents<NodeCostComponent>();
 
-			foreach (KeyValuePair<uint, GridGraphComponent> pair in gridGraphs)
+			foreach (KeyValuePair<uint, GridGraphComponent> pair in gridGraphComponents)
 			{
-				graph = pair.Value;
+				gridGraphComponent = pair.Value;
 				break;
 			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMaps)
+			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMapComponents)
 			{
 				VoronoiMapComponent map = pair.Value;
 
@@ -82,20 +82,20 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
-			gridGraphs = null;
-			voronoiMaps = null;
+			gridGraphComponents = null;
+			voronoiMapComponents = null;
 
-			seeds = null;
-			positions = null;
-			entityTypes = null;
+			voronoiSeedComponents = null;
+			positionComponents = null;
+			entityTypeComponents = null;
 
-			nodeTypes = null;
-			nodeCosts = null;
+			nodeTypeComponents = null;
+			nodeCostComponents = null;
 		}
 
 		private void BuildMap(VoronoiMapComponent map)
 		{
-			int nodeCount = graph.Nodes.Length;
+			int nodeCount = gridGraphComponent.Nodes.Length;
 
 			if (map.Owners == null || map.Owners.Length != nodeCount)
 			{
@@ -121,7 +121,7 @@ namespace CitosIALib.ECS.Systems
 
 		private void AddEntitySeeds(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
 		{
-			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in seeds)
+			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in voronoiSeedComponents)
 			{
 				uint entity = pair.Key;
 
@@ -130,7 +130,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!entityTypes.TryGetValue(entity, out EntityTypeComponent type))
+				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
 				{
 					continue;
 				}
@@ -140,13 +140,13 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!positions.TryGetValue(entity, out PositionComponent<CoordType> position))
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 				{
 					continue;
 				}
 
 				uint nodeEntity = GraphUtility.SearchNearNode(
-					graph,
+					gridGraphComponent,
 					position.Position.X,
 					position.Position.Y);
 
@@ -212,7 +212,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = graph.Nodes[index];
+				uint nodeEntity = gridGraphComponent.Nodes[index];
 
 				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(nodeEntity);
 
@@ -247,9 +247,9 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				uint owner = map.Owners[current.Index];
-				uint currentNodeEntity = graph.Nodes[current.Index];
+				uint currentNodeEntity = gridGraphComponent.Nodes[current.Index];
 
-				NodeTypeComponent currentType = nodeTypes[currentNodeEntity];
+				NodeTypeComponent currentType = nodeTypeComponents[currentNodeEntity];
 				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(currentNodeEntity);
 
 				for (int i = 0; i < neighbours.Neighbours.Length; i++)
@@ -258,13 +258,13 @@ namespace CitosIALib.ECS.Systems
 
 					NodeIndexComponent neighbourIndex = EcsManager.GetComponent<NodeIndexComponent>(neighbourEntity);
 					int nextIndex = neighbourIndex.Index;
-					NodeTypeComponent nextType = nodeTypes[neighbourEntity];
+					NodeTypeComponent nextType = nodeTypeComponents[neighbourEntity];
 					if (TraversalRulesUtility.IsBlocked(map.Key.TraversalType, nextType.NodeType))
 					{
 						continue;
 					}
 
-					NodeCostComponent nodeCost = nodeCosts[neighbourEntity];
+					NodeCostComponent nodeCost = nodeCostComponents[neighbourEntity];
 
 					int traversalCost = TraversalRulesUtility.GetAdditionalCost(map.Key.TraversalType, currentType.NodeType, nextType.NodeType);
 

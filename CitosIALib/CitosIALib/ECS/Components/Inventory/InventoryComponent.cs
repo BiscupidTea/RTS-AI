@@ -5,5 +5,9 @@ namespace CitosIALib.ECS.Components
 		public int Wood;
 		public int Gold;
 		public int Food;
+		
+		public int MaxWood;
+		public int MaxGold;
+		public int MaxFood;
 	}
 }

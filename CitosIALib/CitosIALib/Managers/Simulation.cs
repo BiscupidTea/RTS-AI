@@ -29,6 +29,8 @@ namespace CitosIALib
 
 			Log.LogMessage("Register ECS Systems");
 			Ecs.RegisterSystem(new DependencySystem());
+			Ecs.RegisterSystem(new FSMSystem());
+			Ecs.RegisterSystem(new VillagerDecisionSystem());
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
@@ -50,6 +52,7 @@ namespace CitosIALib
 
 			Log.LogMessage("Create Voronoi Maps");
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
+			CreateVoronoiMap(TraversalType.Villager, EntityType.GoldMine);
 			CreateVoronoiMap(TraversalType.Villager, EntityType.Fish);
 
 			Log.LogMessage("Create Entities");
@@ -57,18 +60,19 @@ namespace CitosIALib
 			int centerX = 100;
 			int centerY = 100;
 
-			CreateTownCenter(centerX, centerY);
+			uint townCenterId = CreateTownCenter(centerX, centerY);
 
-			CreateVillager(centerX + 1, centerY);
-			CreateVillager(centerX + 1, centerY - 1);
-			CreateVillager(centerX + 1, centerY + 1);
-			CreateVillager(centerX - 1, centerY);
-			CreateVillager(centerX - 1, centerY - 1);
-			CreateVillager(centerX - 1, centerY + 1);
-			CreateVillager(centerX, centerY + 1);
-			CreateVillager(centerX, centerY - 1);
+			CreateVillager(centerX + 1, centerY, townCenterId);
+			CreateVillager(centerX + 1, centerY - 1, townCenterId);
+			CreateVillager(centerX + 1, centerY + 1, townCenterId);
+			CreateVillager(centerX - 1, centerY, townCenterId);
+			CreateVillager(centerX - 1, centerY - 1, townCenterId);
+			CreateVillager(centerX - 1, centerY + 1, townCenterId);
+			CreateVillager(centerX, centerY + 1, townCenterId);
+			CreateVillager(centerX, centerY - 1, townCenterId);
 
 			CreateForest();
+			CreateGoldMines();
 			CreateFishInLagoonBorders();
 		}
 
@@ -199,7 +203,7 @@ namespace CitosIALib
 			}
 		}
 
-		private uint CreateVillager(int spawnPositionX, int spawnPositionY)
+		private uint CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
 		{
 			uint entity = Ecs.CreateEntity();
 
@@ -222,8 +226,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, movement);
 
 			FSMComponent fsm = new FSMComponent();
-			fsm.currentBehaviour = Behaviours.Search;
-			fsm.transitionTransitionsFlag = TransitionsFlags.None;
+			fsm.currentBehaviour = Behaviours.Idle;
 			Ecs.AddComponent(entity, fsm);
 
 			PathfindingComponent path = new PathfindingComponent();
@@ -231,9 +234,20 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, path);
 
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
-			request.TargetEntityType = EntityType.Tree;
+			request.TargetEntityType = EntityType.None;
 			request.TraversalType = TraversalType.Villager;
 			Ecs.AddComponent(entity, request);
+
+			JobComponent job = new JobComponent();
+			job.JobType = JobType.None;
+			job.TownCenter = townCenter;
+			Ecs.AddComponent(entity, job);
+
+			HungerComponent hunger = new HungerComponent();
+			Ecs.AddComponent(entity, hunger);
+
+			InventoryComponent inventory = new InventoryComponent();
+			Ecs.AddComponent(entity, inventory);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Villager;
@@ -311,15 +325,12 @@ namespace CitosIALib
 			uint entity = Ecs.CreateEntity();
 
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
-
 			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
 			{
 				return entity;
 			}
 
-			NodeCoordinateComponent<CoordinateType> coord =
-				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
-
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
 			pos.Position = coord.Coordinate;
 			Ecs.AddComponent(entity, pos);
@@ -397,7 +408,7 @@ namespace CitosIALib
 
 			return entity;
 		}
-		
+
 		private void CreateFishInLagoonBorders()
 		{
 			GridGraphComponent graph =
@@ -429,7 +440,7 @@ namespace CitosIALib
 				}
 			}
 		}
-		
+
 		private bool IsLagoonBorder(GridGraphComponent graph, int x, int y)
 		{
 			return IsGround(x + 1, y) ||
@@ -450,7 +461,7 @@ namespace CitosIALib
 				return neighbourType.NodeType != NodeType.Lagoon;
 			}
 		}
-		
+
 		private uint CreateFish(uint lagoonNode)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -501,7 +512,7 @@ namespace CitosIALib
 
 			return entity;
 		}
-		
+
 		private void TryAddFishSlots(uint lagoonNode, List<ResourceSlot> slots)
 		{
 			NodeCoordinateComponent<CoordinateType> coord =
@@ -547,6 +558,85 @@ namespace CitosIALib
 
 				slots.Add(slot);
 			}
+		}
+
+		private void CreateGoldMines()
+		{
+			CreateGoldMine(70, 70);
+			CreateGoldMine(74, 73);
+			CreateGoldMine(78, 76);
+
+			CreateGoldMine(140, 120);
+			CreateGoldMine(144, 124);
+			CreateGoldMine(148, 127);
+
+			CreateGoldMine(120, 170);
+			CreateGoldMine(124, 173);
+			CreateGoldMine(128, 176);
+		}
+
+		private uint CreateGoldMine(int x, int y)
+		{
+			uint entity = Ecs.CreateEntity();
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
+			{
+				return entity;
+			}
+
+			VoronoiSeedComponent seed = new VoronoiSeedComponent();
+			seed.Enabled = true;
+			Ecs.AddComponent(entity, seed);
+
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
+			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
+			position.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, position);
+
+			ResourceSourceComponent resource = new ResourceSourceComponent();
+			List<ResourceSlot> slots = new List<ResourceSlot>(4);
+			TryAddSlotResources(x, y, graph, slots);
+			resource.Slots = slots.ToArray();
+			Ecs.AddComponent(entity, resource);
+
+			EntityTypeComponent typeComponent = new EntityTypeComponent();
+			typeComponent.EntityType = EntityType.GoldMine;
+			Ecs.AddComponent(entity, typeComponent);
+
+			return entity;
+		}
+
+		public void AssignJob(uint entity, JobType jobType)
+		{
+			if (!Ecs.TryGetComponent(entity, out JobComponent job))
+			{
+				return;
+			}
+
+			if (!Ecs.TryGetComponent(entity, out VoronoiRequestComponent request))
+			{
+				return;
+			}
+
+			job.JobType = jobType;
+
+			switch (jobType)
+			{
+				case JobType.ChopWood:
+					request.TargetEntityType = EntityType.Tree;
+					break;
+				case JobType.MineGold:
+					request.TargetEntityType = EntityType.GoldMine;
+					break;
+				case JobType.Fish:
+					request.TargetEntityType = EntityType.Fish;
+					break;
+				case JobType.Flee:
+					break;
+			}
+
+			Ecs.GetComponent<FSMComponent>(entity).transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
 		public void Update(float deltaTime)

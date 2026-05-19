@@ -6,7 +6,7 @@ namespace CitosIALib.ECS.Systems
 {
 	public class DependencySystem : ECSSystem
 	{
-		private ConcurrentDictionary<uint, EntityDependencyComponent> dependencies;
+		private ConcurrentDictionary<uint, EntityDependencyComponent> entityDependencyComponents;
 
 		public override void Initialize()
 		{
@@ -14,15 +14,14 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
-			dependencies =
-				EcsManager.GetComponents<EntityDependencyComponent>();
+			entityDependencyComponents = EcsManager.GetComponents<EntityDependencyComponent>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
 			List<uint> destroyList = new List<uint>();
 
-			foreach (KeyValuePair<uint, EntityDependencyComponent> pair in dependencies)
+			foreach (KeyValuePair<uint, EntityDependencyComponent> pair in entityDependencyComponents)
 			{
 				uint entity = pair.Key;
 
@@ -49,7 +48,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
-			dependencies = null;
+			entityDependencyComponents = null;
 		}
 	}
 }

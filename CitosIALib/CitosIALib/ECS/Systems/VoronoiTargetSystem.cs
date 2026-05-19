@@ -11,15 +11,16 @@ namespace CitosIALib.ECS.Systems
 	public class VoronoiTargetSystem<CoordType> : ECSSystem
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphs;
-		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
-		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
+		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphComponents;
+		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
+		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
+		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceSourceComponents;
 
-		private ConcurrentDictionary<uint, VoronoiRequestComponent> requests;
-		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positions;
-		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movements;
+		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
+		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
+		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
 
-		private GridGraphComponent graph;
+		private GridGraphComponent gridGraphComponent;
 
 		public override void Initialize()
 		{
@@ -27,17 +28,18 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
-			gridGraphs = EcsManager.GetComponents<GridGraphComponent>();
-			voronoiMaps = EcsManager.GetComponents<VoronoiMapComponent>();
-			requests = EcsManager.GetComponents<VoronoiRequestComponent>();
-			positions = EcsManager.GetComponents<PositionComponent<CoordType>>();
-			movements = EcsManager.GetComponents<MovementComponent<CoordType>>();
+			gridGraphComponents = EcsManager.GetComponents<GridGraphComponent>();
+			voronoiMapComponents = EcsManager.GetComponents<VoronoiMapComponent>();
+			voronoiRequestComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
+			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
+			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
-			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
+			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
+			resourceSourceComponents = EcsManager.GetComponents<ResourceSourceComponent>();
 
 			GridGraphComponent graphLocal = null;
 
-			foreach (KeyValuePair<uint, GridGraphComponent> pair in gridGraphs)
+			foreach (KeyValuePair<uint, GridGraphComponent> pair in gridGraphComponents)
 			{
 				graphLocal = pair.Value;
 				break;
@@ -48,12 +50,12 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
-			graph = graphLocal;
+			gridGraphComponent = graphLocal;
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, VoronoiRequestComponent> pair in requests)
+			foreach (KeyValuePair<uint, VoronoiRequestComponent> pair in voronoiRequestComponents)
 			{
 				uint entity = pair.Key;
 
@@ -62,19 +64,25 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Search)
+				if (fsm.currentBehaviour != Behaviours.Search || fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}
 
-				if (!positions.TryGetValue(entity, out PositionComponent<CoordType> position))
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 				{
 					continue;
 				}
 
-				if (!movements.TryGetValue(entity, out MovementComponent<CoordType> movement))
+				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
 				{
 					continue;
+				}
+
+				if (gridGraphComponent == null)
+				{
+					Log.LogMessage("Graph is NULL");
+					return;
 				}
 
 				VoronoiRequestComponent request = pair.Value;
@@ -91,7 +99,7 @@ namespace CitosIALib.ECS.Systems
 					TargetEntityType = request.TargetEntityType,
 				};
 
-				if (voronoiMaps == null)
+				if (voronoiMapComponents == null)
 				{
 					Log.LogMessage("voronoiMaps dictionary is NULL");
 					continue;
@@ -103,7 +111,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
+				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
 
 				if (nodeEntity == 0)
 				{
@@ -132,7 +140,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (seeds.TryGetValue(owner, out VoronoiSeedComponent seed))
+				if (voronoiSeedComponents.TryGetValue(owner, out VoronoiSeedComponent seed))
 				{
 					if (!seed.Enabled)
 					{
@@ -140,26 +148,34 @@ namespace CitosIALib.ECS.Systems
 					}
 				}
 
+				if (resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource))
+				{
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToReserve;
+				}
+				else
+				{
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				}
 
 				movement.TargetId = owner;
-				fsm.currentBehaviour = Behaviours.Reserving;
 			}
 		}
 
 		public override void PostExecute(float deltaTime)
 		{
-			gridGraphs = null;
-			voronoiMaps = null;
-			requests = null;
-			positions = null;
-			movements = null;
+			gridGraphComponents = null;
+			voronoiMapComponents = null;
+			voronoiRequestComponents = null;
+			positionComponents = null;
+			movementComponents = null;
 			fsmComponents = null;
-			seeds = null;
+			voronoiSeedComponents = null;
+			resourceSourceComponents = null;
 		}
 
 		private bool TryGetMap(VoronoiKey key, out VoronoiMapComponent result)
 		{
-			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMaps)
+			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMapComponents)
 			{
 				if (!pair.Value.Key.Equals(key))
 				{

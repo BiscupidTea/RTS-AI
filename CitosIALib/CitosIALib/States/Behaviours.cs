@@ -3,9 +3,12 @@ namespace CitosIALib.Agents
 	public enum Behaviours
 	{
 		Idle,
+		
 		Search,
-		Reserving,
+		Reserve,
+		Pathing,
 		Move,
+		
 		CollectResources,
 		DepositResources,
 		Build,

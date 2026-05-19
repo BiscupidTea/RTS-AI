@@ -57,7 +57,7 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
-					if (fsm.transitionTransitionsFlag != TransitionsFlags.ToMove)
+					if (fsm.currentBehaviour != Behaviours.Pathing || fsm.transitionTransitionsFlag != TransitionsFlags.None)
 					{
 						continue;
 					}
@@ -96,9 +96,7 @@ namespace CitosIALib.ECS.Systems
 					if (nodePath == null || nodePath.Count == 0)
 					{
 						Log.LogMessage("path not finded");
-
-						fsm.currentBehaviour = Behaviours.Idle;
-						fsm.transitionTransitionsFlag = TransitionsFlags.None;
+						fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 
 						continue;
 					}
@@ -113,9 +111,8 @@ namespace CitosIALib.ECS.Systems
 
 					move.Path = path;
 					move.CurrentPathIndex = 0;
-
-					fsm.currentBehaviour = Behaviours.Move;
-					fsm.transitionTransitionsFlag = TransitionsFlags.None;
+					
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
 				}
 			}
 		}

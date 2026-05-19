@@ -2,6 +2,8 @@ namespace CitosIALib
 {
 	public enum EntityType : sbyte
 	{
+		None = 0,
+		
 		Villager,
 		Builder,
 		Caravan,

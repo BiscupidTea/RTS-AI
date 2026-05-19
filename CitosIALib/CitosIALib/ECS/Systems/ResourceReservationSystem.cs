@@ -50,7 +50,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Reserving)
+				if (fsm.currentBehaviour != Behaviours.Reserve || fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}
@@ -61,7 +61,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (!resources.TryGetValue(resourceEntity, out ResourceSourceComponent resource))
 				{
-					fsm.currentBehaviour = Behaviours.Search;
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 					continue;
 				}
 
@@ -101,7 +101,7 @@ namespace CitosIALib.ECS.Systems
 
 					movement.TargetId = slot.NodeId;
 
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
 
 					reserved = true;
 
@@ -110,8 +110,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (!reserved)
 				{
-					fsm.currentBehaviour = Behaviours.Search;
-
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 					continue;
 				}
 
@@ -161,10 +160,7 @@ namespace CitosIALib.ECS.Systems
 
 							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
 							{
-								VoronoiUtility.MarkSeedDirty(
-									voronoiMaps,
-									type.EntityType,
-									resourceEntity);
+								VoronoiUtility.MarkSeedDirty(voronoiMaps, type.EntityType, resourceEntity);
 							}
 						}
 					}

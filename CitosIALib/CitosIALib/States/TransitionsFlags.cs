@@ -3,9 +3,14 @@ namespace CitosIALib.Agents
 	public enum TransitionsFlags
 	{
 		None,
-		ToSearch,
+		
 		ToIdle,
+		
+		ToSearch,
+		ToReserve,
+		ToPathing,
 		ToMove,
+		
 		ToCollectResources,
 		ToDepositResources,
 		ToBuild,
