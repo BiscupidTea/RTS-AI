@@ -3,16 +3,15 @@ using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
+using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
 	public class VillagerDecisionSystem : ECSSystem
 	{
-		private ConcurrentDictionary<uint, FSMComponent> fsms;
-		private ConcurrentDictionary<uint, JobComponent> jobs;
-		private ConcurrentDictionary<uint, InventoryComponent> inventories;
-		private ConcurrentDictionary<uint, HungerComponent> hungers;
-		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movements;
+		private ConcurrentDictionary<uint, JobComponent> jobComponents;
+		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
+		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
 
 		public override void Initialize()
 		{
@@ -20,80 +19,75 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
-			fsms = EcsManager.GetComponents<FSMComponent>();
-			jobs = EcsManager.GetComponents<JobComponent>();
-			inventories = EcsManager.GetComponents<InventoryComponent>();
-			hungers = EcsManager.GetComponents<HungerComponent>();
-			movements = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
+			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+			jobComponents = EcsManager.GetComponents<JobComponent>();
+			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
+			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, JobComponent> pair in jobs)
+			foreach (KeyValuePair<uint, JobComponent> pair in jobComponents)
 			{
 				uint entity = pair.Key;
 
-				if (!fsms.TryGetValue(entity, out FSMComponent fsm))
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					continue;
 				}
 
-				if (!inventories.TryGetValue(entity, out InventoryComponent inventory))
+				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
 				{
 					continue;
 				}
 
-				if (!hungers.TryGetValue(entity, out HungerComponent hunger))
+				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
 				{
 					continue;
 				}
 
-				if (!movements.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}
 
-				// JobComponent job = pair.Value;
-				//
-				// if (job.JobType == JobType.None)
-				// {
-				// 	fsm.currentBehaviour = Behaviours.Idle;
-				// 	fsm.transitionTransitionsFlag = TransitionsFlags.None;
-				// 	continue;
-				// }
-				//
-				// if (NeedFood(hunger, inventory))
-				// {
-				// 	fsm.currentBehaviour = Behaviours.Eat;
-				// 	fsm.transitionTransitionsFlag = TransitionsFlags.None;
-				// 	continue;
-				// }
-				//
-				// if (IsInventoryFull(job, inventory))
-				// {
-				// 	fsm.currentBehaviour = Behaviours.Idle;
-				// 	job.JobType = JobType.DepositResources;
-				// 	continue;
-				// }
+				JobComponent job = pair.Value;
+
+				if (IsInventoryFull(job, inventory) && fsm.currentBehaviour == Behaviours.CollectResources)
+				{
+					Log.LogMessage("InventoryFull: " + entity + " | " + job.JobType);
+					job.currentJobType = JobType.DepositResources;
+					movement.TargetId = job.TownCenter;
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+					continue;
+				}
+
+				if (IsInventoryFull(job, inventory) && fsm.currentBehaviour == Behaviours.Idle)
+				{
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToDepositResources;
+					continue;
+				}
+
+				if (fsm.currentBehaviour == Behaviours.Idle && fsm.transitionTransitionsFlag == TransitionsFlags.None &&
+				    IsGatherJob(job.JobType) && IsGatherJob(job.currentJobType))
+				{
+					Log.LogMessage("GoGather: " + entity + " | " + job.JobType);
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToCollectResources;
+					continue;
+				}
 			}
 		}
 
-		private void HandleIdle(FSMComponent fsm, JobComponent jobComponent, MovementComponent<CoordinateType> movement)
+		private bool IsGatherJob(JobType jobType)
 		{
-			if (jobComponent.currentJobType == JobType.DepositResources)
+			switch (jobType)
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
-				movement.TargetId = jobComponent.TownCenter;
+				case JobType.ChopWood:
+				case JobType.MineGold:
+				case JobType.Fish:
+					return true;
 			}
-			else
-			{
-				fsm.currentBehaviour = Behaviours.Search;
-				jobComponent.currentJobType = jobComponent.JobType;
-			}
-		}
-		
-		private bool NeedFood(HungerComponent hunger, InventoryComponent inventory)
-		{
+
 			return false;
 		}
 
@@ -116,11 +110,10 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
-			fsms = null;
-			jobs = null;
-			inventories = null;
-			hungers = null;
-			movements = null;
+			fsmComponents = null;
+			jobComponents = null;
+			inventoryComponents = null;
+			movementComponents = null;
 		}
 	}
 }

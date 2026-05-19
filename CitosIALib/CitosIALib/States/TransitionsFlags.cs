@@ -14,7 +14,7 @@ namespace CitosIALib.Agents
 		ToCollectResources,
 		ToDepositResources,
 		ToBuild,
-		ToEat,
+		ToStrike,
 		ToDeath,
 		ToCorpse,
 	}

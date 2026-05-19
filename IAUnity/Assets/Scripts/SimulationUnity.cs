@@ -130,28 +130,24 @@ public class SimulationUnity : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
             simulation.AssignJob(villager, JobType.ChopWood);
-
             Log.LogMessage("Villager assigned to chop wood");
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha2))
         {
             simulation.AssignJob(villager, JobType.Fish);
-
             Log.LogMessage("Villager assigned to fish");
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha3))
         {
             simulation.AssignJob(villager, JobType.MineGold);
-
             Log.LogMessage("Villager assigned to mine gold");
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha0))
         {
             simulation.AssignJob(villager, JobType.None);
-
             Log.LogMessage("Villager set to idle");
         }
     }

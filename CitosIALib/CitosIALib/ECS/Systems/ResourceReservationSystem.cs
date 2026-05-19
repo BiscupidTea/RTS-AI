@@ -10,15 +10,16 @@ namespace CitosIALib.ECS.Systems
 	public class ResourceReservationSystem<CoordType> : ECSSystem
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
-		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movements;
+		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
+		private ConcurrentDictionary<uint, GatherComponent> gatherComponents;
 
-		private ConcurrentDictionary<uint, ResourceSourceComponent> resources;
-		private ConcurrentDictionary<uint, ResourceReservationComponent> reservations;
-		private ConcurrentDictionary<uint, NodeBlockedComponent> blockedNodes;
+		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceSourceComponents;
+		private ConcurrentDictionary<uint, ResourceReservationComponent> resourceReservationComponents;
+		private ConcurrentDictionary<uint, NodeBlockedComponent> nodeBlockedComponents;
 
-		private ConcurrentDictionary<uint, VoronoiSeedComponent> seeds;
-		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMaps;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypes;
+		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
+		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 
 		public override void Initialize()
 		{
@@ -28,20 +29,21 @@ namespace CitosIALib.ECS.Systems
 		{
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 
-			movements = EcsManager.GetComponents<MovementComponent<CoordType>>();
+			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
+			gatherComponents = EcsManager.GetComponents<GatherComponent>();
 
-			resources = EcsManager.GetComponents<ResourceSourceComponent>();
-			reservations = EcsManager.GetComponents<ResourceReservationComponent>();
-			blockedNodes = EcsManager.GetComponents<NodeBlockedComponent>();
+			resourceSourceComponents = EcsManager.GetComponents<ResourceSourceComponent>();
+			resourceReservationComponents = EcsManager.GetComponents<ResourceReservationComponent>();
+			nodeBlockedComponents = EcsManager.GetComponents<NodeBlockedComponent>();
 
-			seeds = EcsManager.GetComponents<VoronoiSeedComponent>();
-			voronoiMaps = EcsManager.GetComponents<VoronoiMapComponent>();
-			entityTypes = EcsManager.GetComponents<EntityTypeComponent>();
+			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
+			voronoiMapComponents = EcsManager.GetComponents<VoronoiMapComponent>();
+			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movements)
+			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movementComponents)
 			{
 				uint entity = pair.Key;
 
@@ -55,11 +57,16 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				if (!gatherComponents.TryGetValue(entity, out GatherComponent gather))
+				{
+					continue;
+				}
+				
 				MovementComponent<CoordType> movement = pair.Value;
 
 				uint resourceEntity = movement.TargetId;
 
-				if (!resources.TryGetValue(resourceEntity, out ResourceSourceComponent resource))
+				if (!resourceSourceComponents.TryGetValue(resourceEntity, out ResourceSourceComponent resource))
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 					continue;
@@ -76,7 +83,7 @@ namespace CitosIALib.ECS.Systems
 						continue;
 					}
 
-					if (blockedNodes.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+					if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
 					{
 						if (blocked.IsBlocked)
 						{
@@ -90,7 +97,7 @@ namespace CitosIALib.ECS.Systems
 
 					ResourceReservationComponent reservation;
 
-					if (!reservations.TryGetValue(entity, out reservation))
+					if (!resourceReservationComponents.TryGetValue(entity, out reservation))
 					{
 						reservation = new ResourceReservationComponent();
 						EcsManager.AddComponent(entity, reservation);
@@ -100,6 +107,7 @@ namespace CitosIALib.ECS.Systems
 					reservation.SlotNodeId = slot.NodeId;
 
 					movement.TargetId = slot.NodeId;
+					gather.TargetResourceEntity = resourceEntity;
 
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
 
@@ -122,7 +130,7 @@ namespace CitosIALib.ECS.Systems
 
 					if (slot.WorkerId == 0)
 					{
-						if (blockedNodes.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+						if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
 						{
 							if (blocked.IsBlocked)
 							{
@@ -137,30 +145,30 @@ namespace CitosIALib.ECS.Systems
 
 				if (!hasFreeSlot)
 				{
-					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
+					if (voronoiSeedComponents.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
 					{
 						if (seed.Enabled)
 						{
 							seed.Enabled = false;
 
-							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
+							if (entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
 							{
-								VoronoiUtility.MarkSeedDirty(voronoiMaps, type.EntityType, resourceEntity);
+								VoronoiUtility.MarkSeedDirty(voronoiMapComponents, type.EntityType, resourceEntity);
 							}
 						}
 					}
 				}
 				else
 				{
-					if (seeds.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
+					if (voronoiSeedComponents.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
 					{
 						if (!seed.Enabled)
 						{
 							seed.Enabled = true;
 
-							if (entityTypes.TryGetValue(resourceEntity, out EntityTypeComponent type))
+							if (entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
 							{
-								VoronoiUtility.MarkSeedDirty(voronoiMaps, type.EntityType, resourceEntity);
+								VoronoiUtility.MarkSeedDirty(voronoiMapComponents, type.EntityType, resourceEntity);
 							}
 						}
 					}
@@ -172,15 +180,16 @@ namespace CitosIALib.ECS.Systems
 		{
 			fsmComponents = null;
 
-			movements = null;
+			movementComponents = null;
+			gatherComponents =  null;
 
-			resources = null;
-			reservations = null;
-			blockedNodes = null;
+			resourceSourceComponents = null;
+			resourceReservationComponents = null;
+			nodeBlockedComponents = null;
 
-			seeds = null;
-			voronoiMaps = null;
-			entityTypes = null;
+			voronoiSeedComponents = null;
+			voronoiMapComponents = null;
+			entityTypeComponents = null;
 		}
 	}
 }

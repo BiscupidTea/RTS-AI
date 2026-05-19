@@ -61,8 +61,8 @@ namespace CitosIALib.ECS.Systems
 						fsm.currentBehaviour = Behaviours.Build;
 						Log.LogMessage("Transition to Build");
 						break;
-					case TransitionsFlags.ToEat:
-						fsm.currentBehaviour = Behaviours.Eat;
+					case TransitionsFlags.ToStrike:
+						fsm.currentBehaviour = Behaviours.Strike;
 						Log.LogMessage("Transition to Eat");
 						break;
 					case TransitionsFlags.ToDeath:

@@ -11,8 +11,9 @@ namespace CitosIALib.Agents
 		
 		CollectResources,
 		DepositResources,
+		
 		Build,
-		Eat,
+		Strike,
 		Death,
 		Corpse,
 	}

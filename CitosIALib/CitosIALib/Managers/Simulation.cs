@@ -31,6 +31,8 @@ namespace CitosIALib
 			Ecs.RegisterSystem(new DependencySystem());
 			Ecs.RegisterSystem(new FSMSystem());
 			Ecs.RegisterSystem(new VillagerDecisionSystem());
+			Ecs.RegisterSystem(new ResourceGatherSystem());
+			Ecs.RegisterSystem(new DepositResourcesSystem());
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
@@ -75,6 +77,9 @@ namespace CitosIALib
 			CreateGoldMines();
 			CreateFishInLagoonBorders();
 		}
+
+
+		#region Map
 
 		private uint CreateGraph(int width, int height, float nodeGap)
 		{
@@ -203,6 +208,30 @@ namespace CitosIALib
 			}
 		}
 
+		private uint CreateVoronoiMap(TraversalType traversalType, EntityType targetEntityType)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			VoronoiMapComponent map = new VoronoiMapComponent();
+
+			map.Key = new VoronoiKey
+			{
+				TraversalType = traversalType,
+				TargetEntityType = targetEntityType,
+			};
+
+			map.IsDirty = true;
+
+			Ecs.AddComponent(entity, map);
+
+			return entity;
+		}
+
+		#endregion
+
+		#region Entities
+
+		//Entities
 		private uint CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -243,11 +272,21 @@ namespace CitosIALib
 			job.TownCenter = townCenter;
 			Ecs.AddComponent(entity, job);
 
-			HungerComponent hunger = new HungerComponent();
-			Ecs.AddComponent(entity, hunger);
-
 			InventoryComponent inventory = new InventoryComponent();
+			inventory.Wood = 0;
+			inventory.Gold = 0;
+			inventory.Food = 10;
+			inventory.MaxWood = 15;
+			inventory.MaxGold = 15;
+			inventory.MaxFood = 15;
 			Ecs.AddComponent(entity, inventory);
+			
+			GatherComponent gather = new GatherComponent();
+			gather.TargetResourceEntity = 0;
+			gather.ReservedSlotNode = 0;
+			gather.GatherTimer = 0f;
+			gather.GatheredSinceLastMeal = 0;
+			Ecs.AddComponent(entity, gather);
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Villager;
@@ -256,6 +295,39 @@ namespace CitosIALib
 			return entity;
 		}
 
+		//Buildings
+		private uint CreateTownCenter(int x, int y)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+			{
+				return entity;
+			}
+
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
+			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
+			pos.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, pos);
+			
+			InventoryComponent inventory = new InventoryComponent();
+			inventory.Wood = 0;
+			inventory.Gold = 0;
+			inventory.Food = 100;
+			inventory.MaxWood = int.MaxValue;
+			inventory.MaxGold = int.MaxValue;
+			inventory.MaxFood = int.MaxValue;
+			Ecs.AddComponent(entity, inventory);
+
+			EntityTypeComponent type = new EntityTypeComponent();
+			type.EntityType = EntityType.TownCenter;
+			Ecs.AddComponent(entity, type);
+
+			return entity;
+		}
+
+		//Resources
 		private uint CreateTree(int x, int y)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -271,9 +343,7 @@ namespace CitosIALib
 			seed.Enabled = true;
 			Ecs.AddComponent(entity, seed);
 
-			NodeCoordinateComponent<CoordinateType> coord =
-				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
-
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
 			position.Position = coord.Coordinate;
 			Ecs.AddComponent(entity, position);
@@ -284,6 +354,11 @@ namespace CitosIALib
 			resource.Slots = slots.ToArray();
 			Ecs.AddComponent(entity, resource);
 
+			ResourceAmountComponent amount = new ResourceAmountComponent();
+			amount.Infinite = false;
+			amount.CurrentAmount = 30;
+			Ecs.AddComponent(entity, amount);
+
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Tree;
 			Ecs.AddComponent(entity, typeComponent);
@@ -291,53 +366,119 @@ namespace CitosIALib
 			return entity;
 		}
 
-		private void TryAddSlotResources(int x, int y, GridGraphComponent graph, List<ResourceSlot> slots)
-		{
-			TrySlot(x + 1, y);
-			TrySlot(x - 1, y);
-			TrySlot(x, y + 1);
-			TrySlot(x, y - 1);
-
-			void TrySlot(int sx, int sy)
-			{
-				if (!GraphUtility.TryGetNode(graph, sx, sy, out uint node))
-				{
-					return;
-				}
-
-				NodeTypeComponent nodeType = Ecs.GetComponent<NodeTypeComponent>(node);
-
-				if (TraversalRulesUtility.IsBlocked(TraversalType.Villager, nodeType.NodeType))
-				{
-					return;
-				}
-
-				ResourceSlot slot = new ResourceSlot();
-				slot.NodeId = node;
-				slot.WorkerId = 0;
-
-				slots.Add(slot);
-			}
-		}
-
-		private uint CreateTownCenter(int x, int y)
+		private uint CreateFish(uint lagoonNode)
 		{
 			uint entity = Ecs.CreateEntity();
 
-			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
-			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
+
+			PositionComponent<CoordinateType> position =
+				new PositionComponent<CoordinateType>();
+
+			position.Position = coord.Coordinate;
+
+			Ecs.AddComponent(entity, position);
+
+			EntityTypeComponent type =
+				new EntityTypeComponent();
+
+			type.EntityType = EntityType.Fish;
+
+			Ecs.AddComponent(entity, type);
+
+			VoronoiSeedComponent seed =
+				new VoronoiSeedComponent();
+
+			seed.Enabled = true;
+
+			Ecs.AddComponent(entity, seed);
+
+			EntityDependencyComponent dependency =
+				new EntityDependencyComponent();
+
+			dependency.ParentEntityId = lagoonNode;
+			dependency.DestroyWithParent = true;
+
+			Ecs.AddComponent(entity, dependency);
+
+			ResourceSourceComponent resource =
+				new ResourceSourceComponent();
+
+			List<ResourceSlot> slots =
+				new List<ResourceSlot>(4);
+
+			TryAddFishSlots(lagoonNode, slots);
+
+			resource.Slots = slots.ToArray();
+
+			Ecs.AddComponent(entity, resource);
+
+			ResourceAmountComponent amount =
+				new ResourceAmountComponent();
+
+			amount.Infinite = true;
+
+			Ecs.AddComponent(entity, amount);
+
+			return entity;
+		}
+
+		private uint CreateGoldMine(int x, int y)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			GridGraphComponent graph =
+				Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
 			{
 				return entity;
 			}
 
-			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
-			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
-			pos.Position = coord.Coordinate;
-			Ecs.AddComponent(entity, pos);
+			VoronoiSeedComponent seed =
+				new VoronoiSeedComponent();
 
-			EntityTypeComponent type = new EntityTypeComponent();
-			type.EntityType = EntityType.TownCenter;
-			Ecs.AddComponent(entity, type);
+			seed.Enabled = true;
+
+			Ecs.AddComponent(entity, seed);
+
+			NodeCoordinateComponent<CoordinateType> coord =
+				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
+
+			PositionComponent<CoordinateType> position =
+				new PositionComponent<CoordinateType>();
+
+			position.Position = coord.Coordinate;
+
+			Ecs.AddComponent(entity, position);
+
+			ResourceSourceComponent resource =
+				new ResourceSourceComponent();
+
+			List<ResourceSlot> slots =
+				new List<ResourceSlot>(4);
+
+			TryAddSlotResources(x, y, graph, slots);
+
+			resource.Slots = slots.ToArray();
+
+			Ecs.AddComponent(entity, resource);
+
+			ResourceAmountComponent amount =
+				new ResourceAmountComponent();
+
+			amount.Infinite = false;
+			amount.CurrentAmount = 30;
+
+			Ecs.AddComponent(entity, amount);
+
+			EntityTypeComponent typeComponent =
+				new EntityTypeComponent();
+
+			typeComponent.EntityType = EntityType.GoldMine;
+
+			Ecs.AddComponent(entity, typeComponent);
 
 			return entity;
 		}
@@ -390,23 +531,19 @@ namespace CitosIALib
 			CreateTree(92, 182);
 		}
 
-		private uint CreateVoronoiMap(TraversalType traversalType, EntityType targetEntityType)
+		private void CreateGoldMines()
 		{
-			uint entity = Ecs.CreateEntity();
+			CreateGoldMine(70, 70);
+			CreateGoldMine(74, 73);
+			CreateGoldMine(78, 76);
 
-			VoronoiMapComponent map = new VoronoiMapComponent();
+			CreateGoldMine(140, 120);
+			CreateGoldMine(144, 124);
+			CreateGoldMine(148, 127);
 
-			map.Key = new VoronoiKey
-			{
-				TraversalType = traversalType,
-				TargetEntityType = targetEntityType,
-			};
-
-			map.IsDirty = true;
-
-			Ecs.AddComponent(entity, map);
-
-			return entity;
+			CreateGoldMine(120, 170);
+			CreateGoldMine(124, 173);
+			CreateGoldMine(128, 176);
 		}
 
 		private void CreateFishInLagoonBorders()
@@ -441,6 +578,35 @@ namespace CitosIALib
 			}
 		}
 
+		private void TryAddSlotResources(int x, int y, GridGraphComponent graph, List<ResourceSlot> slots)
+		{
+			TrySlot(x + 1, y);
+			TrySlot(x - 1, y);
+			TrySlot(x, y + 1);
+			TrySlot(x, y - 1);
+
+			void TrySlot(int sx, int sy)
+			{
+				if (!GraphUtility.TryGetNode(graph, sx, sy, out uint node))
+				{
+					return;
+				}
+
+				NodeTypeComponent nodeType = Ecs.GetComponent<NodeTypeComponent>(node);
+
+				if (TraversalRulesUtility.IsBlocked(TraversalType.Villager, nodeType.NodeType))
+				{
+					return;
+				}
+
+				ResourceSlot slot = new ResourceSlot();
+				slot.NodeId = node;
+				slot.WorkerId = 0;
+
+				slots.Add(slot);
+			}
+		}
+
 		private bool IsLagoonBorder(GridGraphComponent graph, int x, int y)
 		{
 			return IsGround(x + 1, y) ||
@@ -460,57 +626,6 @@ namespace CitosIALib
 
 				return neighbourType.NodeType != NodeType.Lagoon;
 			}
-		}
-
-		private uint CreateFish(uint lagoonNode)
-		{
-			uint entity = Ecs.CreateEntity();
-
-			NodeCoordinateComponent<CoordinateType> coord =
-				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
-
-			PositionComponent<CoordinateType> position =
-				new PositionComponent<CoordinateType>();
-
-			position.Position = coord.Coordinate;
-
-			Ecs.AddComponent(entity, position);
-
-			EntityTypeComponent type =
-				new EntityTypeComponent();
-
-			type.EntityType = EntityType.Fish;
-
-			Ecs.AddComponent(entity, type);
-
-			VoronoiSeedComponent seed =
-				new VoronoiSeedComponent();
-
-			seed.Enabled = true;
-
-			Ecs.AddComponent(entity, seed);
-
-			EntityDependencyComponent dependency =
-				new EntityDependencyComponent();
-
-			dependency.ParentEntityId = lagoonNode;
-			dependency.DestroyWithParent = true;
-
-			Ecs.AddComponent(entity, dependency);
-
-			ResourceSourceComponent resource =
-				new ResourceSourceComponent();
-
-			List<ResourceSlot> slots =
-				new List<ResourceSlot>(4);
-
-			TryAddFishSlots(lagoonNode, slots);
-
-			resource.Slots = slots.ToArray();
-
-			Ecs.AddComponent(entity, resource);
-
-			return entity;
 		}
 
 		private void TryAddFishSlots(uint lagoonNode, List<ResourceSlot> slots)
@@ -560,52 +675,8 @@ namespace CitosIALib
 			}
 		}
 
-		private void CreateGoldMines()
-		{
-			CreateGoldMine(70, 70);
-			CreateGoldMine(74, 73);
-			CreateGoldMine(78, 76);
+		#endregion
 
-			CreateGoldMine(140, 120);
-			CreateGoldMine(144, 124);
-			CreateGoldMine(148, 127);
-
-			CreateGoldMine(120, 170);
-			CreateGoldMine(124, 173);
-			CreateGoldMine(128, 176);
-		}
-
-		private uint CreateGoldMine(int x, int y)
-		{
-			uint entity = Ecs.CreateEntity();
-			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
-
-			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
-			{
-				return entity;
-			}
-
-			VoronoiSeedComponent seed = new VoronoiSeedComponent();
-			seed.Enabled = true;
-			Ecs.AddComponent(entity, seed);
-
-			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
-			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = coord.Coordinate;
-			Ecs.AddComponent(entity, position);
-
-			ResourceSourceComponent resource = new ResourceSourceComponent();
-			List<ResourceSlot> slots = new List<ResourceSlot>(4);
-			TryAddSlotResources(x, y, graph, slots);
-			resource.Slots = slots.ToArray();
-			Ecs.AddComponent(entity, resource);
-
-			EntityTypeComponent typeComponent = new EntityTypeComponent();
-			typeComponent.EntityType = EntityType.GoldMine;
-			Ecs.AddComponent(entity, typeComponent);
-
-			return entity;
-		}
 
 		public void AssignJob(uint entity, JobType jobType)
 		{
@@ -620,6 +691,7 @@ namespace CitosIALib
 			}
 
 			job.JobType = jobType;
+			job.currentJobType = jobType;
 
 			switch (jobType)
 			{
@@ -635,7 +707,8 @@ namespace CitosIALib
 				case JobType.Flee:
 					break;
 			}
-
+			
+			
 			Ecs.GetComponent<FSMComponent>(entity).transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
