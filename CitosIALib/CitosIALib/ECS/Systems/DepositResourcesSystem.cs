@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Map;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -51,13 +50,21 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				townInventory.Wood += inventory.Wood;
-				townInventory.Gold += inventory.Gold;
-				townInventory.Food += inventory.Food;
-
-				inventory.Wood = 0;
-				inventory.Gold = 0;
-				inventory.Food = 0;
+				switch (job.JobType)
+				{
+					case JobType.ChopWood:
+						townInventory.Wood += inventory.Wood;
+						inventory.Wood = 0;
+						break;
+					case JobType.MineGold:
+						townInventory.Gold += inventory.Gold;
+						inventory.Gold = 0;
+						break;
+					case JobType.Fish:
+						townInventory.Food += inventory.Food;
+						inventory.Food = 0;
+						break;
+				}
 
 				job.currentJobType = job.JobType;
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;

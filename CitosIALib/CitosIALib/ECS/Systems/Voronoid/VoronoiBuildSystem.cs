@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.ECS.Components;
-using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
@@ -59,7 +58,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.IsDirty)
 				{
-					Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType.ToString()}");
+					//Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType.ToString()}");
 
 					BuildMap(map);
 
@@ -71,11 +70,13 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.DirtySeeds.Count > 0)
 				{
-					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
+					//Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
 
 					PartialRebuild(map);
 
 					map.DirtySeeds.Clear();
+					
+					MarkDisabledSeedsAsDestroyable(map);
 				}
 			}
 		}
@@ -91,6 +92,53 @@ namespace CitosIALib.ECS.Systems
 
 			nodeTypeComponents = null;
 			nodeCostComponents = null;
+		}
+		
+		private void MarkDisabledSeedsAsDestroyable(VoronoiMapComponent map)
+		{
+			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in voronoiSeedComponents)
+			{
+				uint entity = pair.Key;
+				VoronoiSeedComponent seed = pair.Value;
+
+				if (seed.Enabled)
+				{
+					continue;
+				}
+
+				if (seed.CanBeDestroyed)
+				{
+					continue;
+				}
+
+				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
+				{
+					continue;
+				}
+
+				if (type.EntityType != map.Key.TargetEntityType)
+				{
+					continue;
+				}
+
+				bool stillReferenced = false;
+
+				foreach (uint t in map.Owners)
+				{
+					if (t == entity)
+					{
+						stillReferenced = true;
+						break;
+					}
+				}
+
+				if (stillReferenced)
+				{
+					continue;
+				}
+
+				seed.CanBeDestroyed = true;
+			}
 		}
 
 		private void BuildMap(VoronoiMapComponent map)
@@ -145,13 +193,8 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(
-					gridGraphComponent,
-					position.Position.X,
-					position.Position.Y);
-
-				NodeIndexComponent nodeIndex =
-					EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
+				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
+				NodeIndexComponent nodeIndex = EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
 
 				int index = nodeIndex.Index;
 

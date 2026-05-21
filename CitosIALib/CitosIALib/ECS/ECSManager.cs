@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
+using CitosIALib.Events;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS
@@ -17,7 +18,9 @@ namespace CitosIALib.ECS
 		private readonly ConcurrentDictionary<uint, ECSEntity> entities;
 		private readonly ConcurrentDictionary<Type, object> components;
 		private readonly List<ECSSystem> systems;
-
+		
+		private readonly EventBus eventBus;
+		
 		private readonly ConcurrentQueue<uint> pendingDestroy;
 
 		public ECSManager(int maxThreads)
@@ -30,8 +33,9 @@ namespace CitosIALib.ECS
 			entities = new ConcurrentDictionary<uint, ECSEntity>();
 			components = new ConcurrentDictionary<Type, object>();
 			systems = new List<ECSSystem>();
-
+			
 			pendingDestroy = new ConcurrentQueue<uint>();
+			eventBus = ServiceProvider.Instance.GetService<EventBus>();
 		}
 
 		public void Init()
@@ -72,7 +76,9 @@ namespace CitosIALib.ECS
 			ECSEntity entity = new ECSEntity();
 
 			entities.TryAdd(entity.GetID(), entity);
-
+			
+			eventBus.Raise<EntityCreatedEvent>(entity.GetID());
+			
 			return entity.GetID();
 		}
 
@@ -90,6 +96,8 @@ namespace CitosIALib.ECS
 		{
 			while (pendingDestroy.TryDequeue(out uint entityId))
 			{
+				Log.LogMessage($"Entity destroyed: {entityId} = {GetComponent<EntityTypeComponent>(entityId).EntityType}");
+
 				if (!entities.TryRemove(entityId, out _))
 				{
 					continue;
@@ -102,7 +110,7 @@ namespace CitosIALib.ECS
 					dictionary.Remove(entityId);
 				}
 
-				Log.LogMessage($"Entity destroyed: {entityId}");
+				eventBus.Raise<EntityDestroyedEvent>(entityId);
 			}
 		}
 
@@ -121,6 +129,8 @@ namespace CitosIALib.ECS
 			component.EntityOwnerID = entityID;
 
 			dict[entityID] = component;
+			
+			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
 		}
 
 		public bool HasComponent<ComponentType>(uint entityID)
@@ -158,9 +168,7 @@ namespace CitosIALib.ECS
 			return (ConcurrentDictionary<uint, ComponentType>)componentDict;
 		}
 
-		public bool TryGetComponent<ComponentType>(
-			uint entityID,
-			out ComponentType component)
+		public bool TryGetComponent<ComponentType>(uint entityID, out ComponentType component) 
 			where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);

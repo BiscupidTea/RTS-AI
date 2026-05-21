@@ -21,6 +21,7 @@ namespace CitosIALib
 		public Simulation(int seed)
 		{
 			Log.LogMessage("Start Services");
+			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 
 			Log.LogMessage("Create Graph");
@@ -29,10 +30,12 @@ namespace CitosIALib
 
 			Log.LogMessage("Register ECS Systems");
 			Ecs.RegisterSystem(new DependencySystem());
+			Ecs.RegisterSystem(new DestroySystem());
 			Ecs.RegisterSystem(new FSMSystem());
 			Ecs.RegisterSystem(new VillagerDecisionSystem());
 			Ecs.RegisterSystem(new ResourceGatherSystem());
 			Ecs.RegisterSystem(new DepositResourcesSystem());
+			Ecs.RegisterSystem(new ResourceSystem());
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
@@ -45,6 +48,7 @@ namespace CitosIALib
 		public void Dispose()
 		{
 			ServiceProvider.Instance.RemoveService<ECSManager>();
+			ServiceProvider.Instance.RemoveService<EventBus>();
 		}
 
 		public void Init()
@@ -314,7 +318,7 @@ namespace CitosIALib
 			InventoryComponent inventory = new InventoryComponent();
 			inventory.Wood = 0;
 			inventory.Gold = 0;
-			inventory.Food = 100;
+			inventory.Food = 0;
 			inventory.MaxWood = int.MaxValue;
 			inventory.MaxGold = int.MaxValue;
 			inventory.MaxFood = int.MaxValue;
@@ -428,56 +432,36 @@ namespace CitosIALib
 		{
 			uint entity = Ecs.CreateEntity();
 
-			GridGraphComponent graph =
-				Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
 			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
 			{
 				return entity;
 			}
 
-			VoronoiSeedComponent seed =
-				new VoronoiSeedComponent();
-
+			VoronoiSeedComponent seed = new VoronoiSeedComponent();
 			seed.Enabled = true;
-
 			Ecs.AddComponent(entity, seed);
 
-			NodeCoordinateComponent<CoordinateType> coord =
-				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
-
-			PositionComponent<CoordinateType> position =
-				new PositionComponent<CoordinateType>();
-
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
+			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
 			position.Position = coord.Coordinate;
-
 			Ecs.AddComponent(entity, position);
 
-			ResourceSourceComponent resource =
-				new ResourceSourceComponent();
-
-			List<ResourceSlot> slots =
-				new List<ResourceSlot>(4);
+			ResourceSourceComponent resource = new ResourceSourceComponent();
+			List<ResourceSlot> slots = new List<ResourceSlot>(4);
 
 			TryAddSlotResources(x, y, graph, slots);
-
 			resource.Slots = slots.ToArray();
-
 			Ecs.AddComponent(entity, resource);
 
-			ResourceAmountComponent amount =
-				new ResourceAmountComponent();
-
+			ResourceAmountComponent amount = new ResourceAmountComponent();
 			amount.Infinite = false;
 			amount.CurrentAmount = 30;
-
 			Ecs.AddComponent(entity, amount);
 
-			EntityTypeComponent typeComponent =
-				new EntityTypeComponent();
-
+			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.GoldMine;
-
 			Ecs.AddComponent(entity, typeComponent);
 
 			return entity;

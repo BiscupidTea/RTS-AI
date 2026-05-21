@@ -148,14 +148,9 @@ namespace CitosIALib.ECS.Systems
 					}
 				}
 
-				if (resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource))
-				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToReserve;
-				}
-				else
-				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-				}
+				fsm.transitionTransitionsFlag = resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource)
+					? TransitionsFlags.ToReserve
+					: TransitionsFlags.ToPathing;
 
 				movement.TargetId = owner;
 			}

@@ -12,6 +12,8 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
+		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
+		private ConcurrentDictionary<uint, GatherComponent> gatherComponents;
 
 		public override void Initialize()
 		{
@@ -23,6 +25,8 @@ namespace CitosIALib.ECS.Systems
 			jobComponents = EcsManager.GetComponents<JobComponent>();
 			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
+			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
+			gatherComponents = EcsManager.GetComponents<GatherComponent>();
 		}
 
 		public override void Execute(float deltaTime)
@@ -46,34 +50,44 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				if (!gatherComponents.TryGetValue(entity, out GatherComponent gather))
+				{
+					continue;
+				}
+
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}
 
 				JobComponent job = pair.Value;
-
-				if (IsInventoryFull(job, inventory) && fsm.currentBehaviour == Behaviours.CollectResources)
+				
+				if (fsm.currentBehaviour == Behaviours.Idle && (job.currentJobType == JobType.DepositResources || IsGatherJob(job.currentJobType)))
 				{
-					Log.LogMessage("InventoryFull: " + entity + " | " + job.JobType);
-					job.currentJobType = JobType.DepositResources;
-					movement.TargetId = job.TownCenter;
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-					continue;
-				}
+					uint targetId = job.currentJobType == JobType.DepositResources
+						? job.TownCenter
+						: gather.TargetResourceEntity;
 
-				if (IsInventoryFull(job, inventory) && fsm.currentBehaviour == Behaviours.Idle)
-				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToDepositResources;
-					continue;
-				}
+					if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
+					{
+						Log.LogMessage("Not find position for target");
+						continue;
+					}
 
-				if (fsm.currentBehaviour == Behaviours.Idle && fsm.transitionTransitionsFlag == TransitionsFlags.None &&
-				    IsGatherJob(job.JobType) && IsGatherJob(job.currentJobType))
-				{
-					Log.LogMessage("GoGather: " + entity + " | " + job.JobType);
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToCollectResources;
-					continue;
+					if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
+					{
+						Log.LogMessage("Not find position for Entity");
+						continue;
+					}
+
+					float distance = entityPosition.Position.DistanceTo(objectivePosition.Position);
+
+					if (distance <= 1f)
+					{
+						fsm.transitionTransitionsFlag = job.currentJobType == JobType.DepositResources
+							? TransitionsFlags.ToDepositResources
+							: TransitionsFlags.ToCollectResources;
+					}
 				}
 			}
 		}
@@ -91,29 +105,14 @@ namespace CitosIALib.ECS.Systems
 			return false;
 		}
 
-		private bool IsInventoryFull(JobComponent job, InventoryComponent inventory)
-		{
-			switch (job.JobType)
-			{
-				case JobType.ChopWood:
-					return inventory.Wood >= inventory.MaxWood;
-
-				case JobType.MineGold:
-					return inventory.Gold >= inventory.MaxGold;
-
-				case JobType.Fish:
-					return inventory.Food >= inventory.MaxFood;
-			}
-
-			return false;
-		}
-
 		public override void PostExecute(float deltaTime)
 		{
 			fsmComponents = null;
 			jobComponents = null;
 			inventoryComponents = null;
 			movementComponents = null;
+			positionComponents = null;
+			gatherComponents = null;
 		}
 	}
 }

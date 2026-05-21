@@ -75,7 +75,7 @@ namespace CitosIALib.ECS.Systems
 					uint startNode = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
 
 					uint targetNode;
-
+					
 					if (positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
 					{
 						targetNode = GraphUtility.SearchNearNode(graph, targetPosition.Position.X, targetPosition.Position.Y);
@@ -87,6 +87,7 @@ namespace CitosIALib.ECS.Systems
 					else
 					{
 						Log.LogMessage("Target not found: " + move.TargetId);
+						fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 						continue;
 					}
 
