@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
@@ -31,33 +31,33 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, JobComponent> pair in jobComponents)
+			Parallel.ForEach(jobComponents, pair =>
 			{
 				uint entity = pair.Key;
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
 				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
 				{
-					continue;
+					return;
 				}
 
 				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
 				{
-					continue;
+					return;
 				}
 
 				if (!gatherComponents.TryGetValue(entity, out GatherComponent gather))
 				{
-					continue;
+					return;
 				}
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					continue;
+					return;
 				}
 
 				JobComponent job = pair.Value;
@@ -67,7 +67,8 @@ namespace CitosIALib.ECS.Systems
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 				}
 
-				if (fsm.currentBehaviour == Behaviours.Idle && (job.currentJobType == JobType.DepositResources || IsGatherJob(job.currentJobType)))
+				if (fsm.currentBehaviour == Behaviours.Idle &&
+				    (job.currentJobType == JobType.DepositResources || IsGatherJob(job.currentJobType)))
 				{
 					uint targetId = job.currentJobType == JobType.DepositResources
 						? job.TownCenter
@@ -76,13 +77,13 @@ namespace CitosIALib.ECS.Systems
 					if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
 					{
 						Log.LogMessage("Not find position for target");
-						continue;
+						return;
 					}
 
 					if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
 					{
 						Log.LogMessage("Not find position for Entity");
-						continue;
+						return;
 					}
 
 					float distance = entityPosition.Position.DistanceTo(objectivePosition.Position);
@@ -94,7 +95,7 @@ namespace CitosIALib.ECS.Systems
 							: TransitionsFlags.ToCollectResources;
 					}
 				}
-			}
+			});
 		}
 
 		private bool IsGatherJob(JobType jobType)

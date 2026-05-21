@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -11,7 +9,6 @@ namespace CitosIALib.ECS.Systems
 	{
 		public override void Initialize()
 		{
-		
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -21,7 +18,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, FSMComponent> pair in fsmComponents)
+			Parallel.ForEach(fsmComponents, pair =>
 			{
 				FSMComponent fsm = pair.Value;
 
@@ -65,9 +62,9 @@ namespace CitosIALib.ECS.Systems
 					default:
 						throw new ArgumentOutOfRangeException();
 				}
-				
+
 				fsm.transitionTransitionsFlag = TransitionsFlags.None;
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

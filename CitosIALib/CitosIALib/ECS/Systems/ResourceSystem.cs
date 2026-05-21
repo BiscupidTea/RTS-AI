@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 using CitosIALib.Tools;
 
@@ -36,24 +36,27 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, ResourceAmountComponent> pair in resourceAmountComponents)
+			Parallel.ForEach(resourceAmountComponents, pair =>
 			{
 				uint resourceEntity = pair.Key;
+
 				ResourceAmountComponent resourceAmount = pair.Value;
 
 				RefreshResourceAvailability(resourceEntity);
 
 				if (!resourceAmount.Infinite)
 				{
-					if (resourceAmount.CurrentAmount <= 0 && !resourceAmount.CleanUp)
+					if (resourceAmount.CurrentAmount <= 0 &&
+					    !resourceAmount.CleanUp)
 					{
 						resourceAmount.CleanUp = true;
+
 						DisableSeed(resourceEntity);
 					}
 				}
 
 				TryDestroyResource(resourceEntity, resourceAmount);
-			}
+			});
 		}
 
 		private void TryDestroyResource(uint resourceEntity, ResourceAmountComponent resourceAmount)
@@ -62,7 +65,7 @@ namespace CitosIALib.ECS.Systems
 			{
 				return;
 			}
-			
+
 			if (!voronoiSeedComponents.TryGetValue(resourceEntity, out VoronoiSeedComponent seed))
 			{
 				return;

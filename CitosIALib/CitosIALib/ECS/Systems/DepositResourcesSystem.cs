@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 
@@ -24,51 +25,57 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, JobComponent> pair in jobComponents)
+			Parallel.ForEach(jobComponents, pair =>
 			{
 				uint entity = pair.Key;
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
 				if (fsm.currentBehaviour != Behaviours.DepositResources)
 				{
-					continue;
+					return;
 				}
 
 				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
 				{
-					continue;
+					return;
 				}
 
 				JobComponent job = pair.Value;
 
 				if (!inventoryComponents.TryGetValue(job.TownCenter, out InventoryComponent townInventory))
 				{
-					continue;
+					return;
 				}
 
-				switch (job.JobType)
+				lock (townInventory)
 				{
-					case JobType.ChopWood:
-						townInventory.Wood += inventory.Wood;
-						inventory.Wood = 0;
-						break;
-					case JobType.MineGold:
-						townInventory.Gold += inventory.Gold;
-						inventory.Gold = 0;
-						break;
-					case JobType.Fish:
-						townInventory.Food += inventory.Food;
-						inventory.Food = 0;
-						break;
+					switch (job.JobType)
+					{
+						case JobType.ChopWood:
+							townInventory.Wood += inventory.Wood;
+							inventory.Wood = 0;
+							break;
+
+						case JobType.MineGold:
+							townInventory.Gold += inventory.Gold;
+							inventory.Gold = 0;
+							break;
+
+						case JobType.Fish:
+							townInventory.Food += inventory.Food;
+							inventory.Food = 0;
+							break;
+					}
 				}
 
 				job.currentJobType = job.JobType;
+
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

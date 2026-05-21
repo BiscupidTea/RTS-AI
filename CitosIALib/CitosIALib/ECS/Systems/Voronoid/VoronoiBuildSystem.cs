@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 using CitosIALib.Tools;
 
@@ -52,7 +53,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMapComponents)
+			Parallel.ForEach(voronoiMapComponents, pair =>
 			{
 				VoronoiMapComponent map = pair.Value;
 
@@ -65,7 +66,7 @@ namespace CitosIALib.ECS.Systems
 					map.IsDirty = false;
 					map.DirtySeeds.Clear();
 
-					continue;
+					return;
 				}
 
 				if (map.DirtySeeds.Count > 0)
@@ -75,10 +76,10 @@ namespace CitosIALib.ECS.Systems
 					PartialRebuild(map);
 
 					map.DirtySeeds.Clear();
-					
+
 					MarkDisabledSeedsAsDestroyable(map);
 				}
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

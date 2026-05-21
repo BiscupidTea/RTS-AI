@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 
@@ -26,49 +27,55 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movementComponents)
+			Parallel.ForEach(movementComponents, pair =>
 			{
 				uint entity = pair.Key;
 				MovementComponent<CoordType> move = pair.Value;
 
 				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 				{
-					continue;
+					return;
 				}
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Move || fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				if (fsm.currentBehaviour != Behaviours.Move ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					continue;
+					return;
 				}
 
-				if (move.Path == null || move.Path.Count == 0 || move.CurrentPathIndex >= move.Path.Count)
+				if (move.Path == null ||
+				    move.Path.Count == 0 ||
+				    move.CurrentPathIndex >= move.Path.Count)
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-					continue;
+					return;
 				}
-
 
 				CoordType target = move.Path[move.CurrentPathIndex];
 
 				CoordType direction = target.Subtract(position.Position);
+
 				float distance = position.Position.DistanceTo(target);
 
 				if (distance <= OBJECTIVE_TOLERANCE)
 				{
 					position.Position = target;
+
 					move.CurrentPathIndex++;
-					continue;
+
+					return;
 				}
 
-				CoordType step = direction.Normalize().Multiply(move.Speed * deltaTime);
+				CoordType step =
+					direction.Normalize().Multiply(move.Speed * deltaTime);
 
 				position.Position = position.Position.Add(step);
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

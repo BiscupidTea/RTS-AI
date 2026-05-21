@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Pathfinding;
@@ -55,33 +56,34 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, VoronoiRequestComponent> pair in voronoiRequestComponents)
+			if (gridGraphComponent == null)
+			{
+				Log.LogMessage("Graph is NULL");
+				return;
+			}
+
+			Parallel.ForEach(voronoiRequestComponents, pair =>
 			{
 				uint entity = pair.Key;
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Search || fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				if (fsm.currentBehaviour != Behaviours.Search ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					continue;
+					return;
 				}
 
 				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
 				{
-					continue;
+					return;
 				}
 
 				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
 				{
-					continue;
-				}
-
-				if (gridGraphComponent == null)
-				{
-					Log.LogMessage("Graph is NULL");
 					return;
 				}
 
@@ -90,7 +92,7 @@ namespace CitosIALib.ECS.Systems
 				if (request == null)
 				{
 					Log.LogMessage("Request is NULL for entity: " + entity);
-					continue;
+					return;
 				}
 
 				VoronoiKey key = new VoronoiKey
@@ -99,30 +101,27 @@ namespace CitosIALib.ECS.Systems
 					TargetEntityType = request.TargetEntityType,
 				};
 
-				if (voronoiMapComponents == null)
-				{
-					Log.LogMessage("voronoiMaps dictionary is NULL");
-					continue;
-				}
-
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
 					Log.LogMessage("Map not found: " + key.TargetEntityType.ToString());
-					continue;
+					return;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
+				uint nodeEntity = GraphUtility.SearchNearNode(
+					gridGraphComponent,
+					position.Position.X,
+					position.Position.Y);
 
 				if (nodeEntity == 0)
 				{
 					Log.LogMessage("SearchNearNode returned 0 for entity: " + entity);
-					continue;
+					return;
 				}
 
 				if (!EcsManager.TryGetComponent(nodeEntity, out NodeIndexComponent nodeIndex))
 				{
 					Log.LogMessage("Missing NodeIndexComponent: " + nodeEntity);
-					continue;
+					return;
 				}
 
 				int index = nodeIndex.Index;
@@ -130,30 +129,31 @@ namespace CitosIALib.ECS.Systems
 				if (index < 0 || index >= map.Owners.Length)
 				{
 					Log.LogMessage("Index out of bounds: " + index);
-					continue;
+					return;
 				}
 
 				uint owner = map.Owners[index];
 
 				if (owner == uint.MaxValue)
 				{
-					continue;
+					return;
 				}
 
 				if (voronoiSeedComponents.TryGetValue(owner, out VoronoiSeedComponent seed))
 				{
 					if (!seed.Enabled)
 					{
-						continue;
+						return;
 					}
 				}
 
-				fsm.transitionTransitionsFlag = resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource)
-					? TransitionsFlags.ToReserve
-					: TransitionsFlags.ToPathing;
+				fsm.transitionTransitionsFlag =
+					resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource)
+						? TransitionsFlags.ToReserve
+						: TransitionsFlags.ToPathing;
 
 				movement.TargetId = owner;
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

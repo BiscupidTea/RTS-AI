@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 
@@ -34,28 +35,28 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movementComponents)
+			Parallel.ForEach(movementComponents, pair =>
 			{
 				uint entity = pair.Key;
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
 				if (fsm.currentBehaviour != Behaviours.Reserve)
 				{
-					continue;
+					return;
 				}
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					continue;
+					return;
 				}
 
 				if (!gatherComponents.TryGetValue(entity, out GatherComponent gather))
 				{
-					continue;
+					return;
 				}
 
 				MovementComponent<CoordType> movement = pair.Value;
@@ -65,60 +66,63 @@ namespace CitosIALib.ECS.Systems
 				if (!resourceSourceComponents.TryGetValue(resourceEntity, out ResourceSourceComponent resource))
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-					continue;
+					return;
 				}
 
 				bool reserved = false;
 
-				for (int i = 0; i < resource.Slots.Length; i++)
+				lock (resource)
 				{
-					ResourceSlot slot = resource.Slots[i];
-
-					if (slot.WorkerId != 0)
+					for (int i = 0; i < resource.Slots.Length; i++)
 					{
-						continue;
-					}
+						ResourceSlot slot = resource.Slots[i];
 
-					if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
-					{
-						if (blocked.IsBlocked)
+						if (slot.WorkerId != 0)
 						{
 							continue;
 						}
+
+						if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+						{
+							if (blocked.IsBlocked)
+							{
+								continue;
+							}
+						}
+
+						slot.WorkerId = entity;
+
+						resource.Slots[i] = slot;
+
+						ResourceReservationComponent reservation;
+
+						if (!resourceReservationComponents.TryGetValue(entity, out reservation))
+						{
+							reservation = new ResourceReservationComponent();
+
+							EcsManager.AddComponent(entity, reservation);
+						}
+
+						reservation.ResourceId = resourceEntity;
+						reservation.SlotNodeId = slot.NodeId;
+
+						gather.TargetResourceEntity = resourceEntity;
+
+						movement.TargetId = slot.NodeId;
+
+						fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+
+						reserved = true;
+
+						break;
 					}
-
-					slot.WorkerId = entity;
-
-					resource.Slots[i] = slot;
-
-					ResourceReservationComponent reservation;
-
-					if (!resourceReservationComponents.TryGetValue(entity, out reservation))
-					{
-						reservation = new ResourceReservationComponent();
-
-						EcsManager.AddComponent(entity, reservation);
-					}
-
-					reservation.ResourceId = resourceEntity;
-					reservation.SlotNodeId = slot.NodeId;
-
-					gather.TargetResourceEntity = resourceEntity;
-
-					movement.TargetId = slot.NodeId;
-					
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-
-					reserved = true;
-
-					break;
 				}
 
 				if (!reserved)
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 				}
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

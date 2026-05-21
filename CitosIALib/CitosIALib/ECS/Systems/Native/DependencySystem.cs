@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 
 namespace CitosIALib.ECS.Systems
@@ -19,9 +20,9 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			List<uint> destroyList = new List<uint>();
+			ConcurrentBag<uint> destroyList = new ConcurrentBag<uint>();
 
-			foreach (KeyValuePair<uint, EntityDependencyComponent> pair in entityDependencyComponents)
+			Parallel.ForEach(entityDependencyComponents, pair =>
 			{
 				uint entity = pair.Key;
 
@@ -29,20 +30,20 @@ namespace CitosIALib.ECS.Systems
 
 				if (!dependency.DestroyWithParent)
 				{
-					continue;
+					return;
 				}
 
 				if (EcsManager.EntityExists(dependency.ParentEntityId))
 				{
-					continue;
+					return;
 				}
 
 				destroyList.Add(entity);
-			}
+			});
 
-			for (int i = 0; i < destroyList.Count; i++)
+			foreach (uint entity in destroyList)
 			{
-				EcsManager.DestroyEntity(destroyList[i]);
+				EcsManager.DestroyEntity(entity);
 			}
 		}
 

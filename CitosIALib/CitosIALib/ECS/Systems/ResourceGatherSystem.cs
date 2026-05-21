@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
@@ -38,36 +38,39 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (KeyValuePair<uint, GatherComponent> pair in gatherComponents)
+			Parallel.ForEach(gatherComponents, pair =>
 			{
 				uint entity = pair.Key;
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
-					continue;
+					return;
 				}
 
 				if (!jobComponents.TryGetValue(entity, out JobComponent job))
 				{
-					continue;
+					return;
 				}
 
 				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
 				{
-					continue;
+					return;
 				}
 
 				if (fsm.currentBehaviour != Behaviours.CollectResources)
 				{
-					continue;
+					return;
 				}
 
 				GatherComponent gather = pair.Value;
 
-				if (!resourceAmountComponents.TryGetValue(gather.TargetResourceEntity, out ResourceAmountComponent resourceAmount))
+				if (!resourceAmountComponents.TryGetValue(
+					    gather.TargetResourceEntity,
+					    out ResourceAmountComponent resourceAmount))
 				{
 					HandleResourceDepleted(fsm, gather, job);
-					continue;
+
+					return;
 				}
 
 				float gatherTime = GetGatherTime(job.JobType);
@@ -76,15 +79,23 @@ namespace CitosIALib.ECS.Systems
 
 				if (gather.GatherTimer < gatherTime)
 				{
-					continue;
+					return;
 				}
 
 				gather.GatherTimer -= gatherTime;
 
-				if (!TryExtractResource(resourceAmount, 1))
+				bool extracted;
+
+				lock (resourceAmount)
+				{
+					extracted = TryExtractResource(resourceAmount, 1);
+				}
+
+				if (!extracted)
 				{
 					HandleResourceDepleted(fsm, gather, job);
-					continue;
+
+					return;
 				}
 
 				switch (job.JobType)
@@ -115,7 +126,7 @@ namespace CitosIALib.ECS.Systems
 
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
 				}
-			}
+			});
 		}
 
 		private void CleanupReservation(uint entity)

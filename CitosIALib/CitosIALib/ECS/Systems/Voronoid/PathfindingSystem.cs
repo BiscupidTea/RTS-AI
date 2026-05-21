@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Pathfinding;
@@ -43,79 +44,106 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
+			GridGraphComponent graph = null;
+
 			foreach (KeyValuePair<uint, GridGraphComponent> graphPair in graphComponents)
 			{
-				GridGraphComponent graph = graphPair.Value;
-
-				foreach (KeyValuePair<uint, PathfindingComponent> pathfindingPair in pathfindingComponents)
-				{
-					uint entity = pathfindingPair.Key;
-					PathfindingComponent pathComp = pathfindingPair.Value;
-
-					if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-					{
-						continue;
-					}
-
-					if (fsm.currentBehaviour != Behaviours.Pathing || fsm.transitionTransitionsFlag != TransitionsFlags.None)
-					{
-						continue;
-					}
-
-					if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
-					{
-						continue;
-					}
-
-					if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
-					{
-						continue;
-					}
-
-					uint startNode = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
-
-					uint targetNode;
-					
-					if (positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
-					{
-						targetNode = GraphUtility.SearchNearNode(graph, targetPosition.Position.X, targetPosition.Position.Y);
-					}
-					else if (nodeCoordinateComponents.TryGetValue(move.TargetId, out NodeCoordinateComponent<CoordType> nodeCoordinate))
-					{
-						targetNode = move.TargetId;
-					}
-					else
-					{
-						Log.LogMessage("Target not found: " + move.TargetId);
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-						continue;
-					}
-
-					List<uint> nodePath = AStarUtility.FindPath(startNode, targetNode, graph, pathComp.TraversalType, nodeCoordinateComponents,
-						nodeTypeComponents, nodeCostComponents, nodeNeighboursComponents);
-
-					if (nodePath == null || nodePath.Count == 0)
-					{
-						Log.LogMessage("path not finded");
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-
-						continue;
-					}
-
-					List<CoordType> path = new List<CoordType>(nodePath.Count);
-
-					foreach (uint nodeEntity in nodePath)
-					{
-						NodeCoordinateComponent<CoordType> coordinate = nodeCoordinateComponents[nodeEntity];
-						path.Add(coordinate.Coordinate);
-					}
-
-					move.Path = path;
-					move.CurrentPathIndex = 0;
-					
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
-				}
+				graph = graphPair.Value;
+				break;
 			}
+
+			if (graph == null)
+			{
+				return;
+			}
+
+			Parallel.ForEach(pathfindingComponents, pathfindingPair =>
+			{
+				uint entity = pathfindingPair.Key;
+				PathfindingComponent pathComp = pathfindingPair.Value;
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				{
+					return;
+				}
+
+				if (fsm.currentBehaviour != Behaviours.Pathing ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+
+				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
+				{
+					return;
+				}
+
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
+				{
+					return;
+				}
+
+				uint startNode = GraphUtility.SearchNearNode(
+					graph,
+					position.Position.X,
+					position.Position.Y);
+
+				uint targetNode;
+
+				if (positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
+				{
+					targetNode = GraphUtility.SearchNearNode(
+						graph,
+						targetPosition.Position.X,
+						targetPosition.Position.Y);
+				}
+				else if (nodeCoordinateComponents.TryGetValue(move.TargetId, out NodeCoordinateComponent<CoordType> nodeCoordinate))
+				{
+					targetNode = move.TargetId;
+				}
+				else
+				{
+					Log.LogMessage("Target not found: " + move.TargetId);
+
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+
+					return;
+				}
+
+				List<uint> nodePath = AStarUtility.FindPath(
+					startNode,
+					targetNode,
+					graph,
+					pathComp.TraversalType,
+					nodeCoordinateComponents,
+					nodeTypeComponents,
+					nodeCostComponents,
+					nodeNeighboursComponents);
+
+				if (nodePath == null || nodePath.Count == 0)
+				{
+					Log.LogMessage("path not finded");
+
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+
+					return;
+				}
+
+				List<CoordType> path = new List<CoordType>(nodePath.Count);
+
+				foreach (uint nodeEntity in nodePath)
+				{
+					NodeCoordinateComponent<CoordType> coordinate =
+						nodeCoordinateComponents[nodeEntity];
+
+					path.Add(coordinate.Coordinate);
+				}
+
+				move.Path = path;
+				move.CurrentPathIndex = 0;
+
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
+			});
 		}
 
 		public override void PostExecute(float deltaTime)
