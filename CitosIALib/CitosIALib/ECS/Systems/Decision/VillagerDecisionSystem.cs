@@ -61,7 +61,12 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				JobComponent job = pair.Value;
-				
+
+				if (fsm.currentBehaviour == Behaviours.Strike && inventory.Food > 0)
+				{
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+				}
+
 				if (fsm.currentBehaviour == Behaviours.Idle && (job.currentJobType == JobType.DepositResources || IsGatherJob(job.currentJobType)))
 				{
 					uint targetId = job.currentJobType == JobType.DepositResources
