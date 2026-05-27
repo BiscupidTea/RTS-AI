@@ -89,16 +89,10 @@ namespace CitosIALib.ECS.Systems
 						}
 
 						caravan.CurrentRequestEntity = requestEntity;
-
 						request.Reserved = true;
-
 						job.CurrentAction = JobType.PickUpResources;
-
 						fsm.currentBehaviour = Behaviours.Pathing;
-
 						movement.TargetId = job.TownCenter;
-
-						Log.LogMessage($"Delivery assigned. Request: {requestEntity} Caravan: {caravanEntity}");
 
 						break;
 					}
