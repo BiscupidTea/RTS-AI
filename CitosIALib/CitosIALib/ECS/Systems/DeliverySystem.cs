@@ -1,10 +1,8 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
-using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {

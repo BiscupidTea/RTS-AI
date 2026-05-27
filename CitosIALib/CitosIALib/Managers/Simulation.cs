@@ -353,6 +353,8 @@ namespace CitosIALib
 
 			CreatBaseTownCenterEntity(spawnPositionX, spawnPositionY, townCenter, entity, EntityType.Builder, TraversalType.Builder, 6f,
 				JobType.Build);
+			
+			
 		}
 
 		//Buildings
