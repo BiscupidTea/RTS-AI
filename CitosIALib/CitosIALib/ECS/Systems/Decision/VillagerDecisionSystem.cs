@@ -9,11 +9,12 @@ namespace CitosIALib.ECS.Systems
 {
 	public class VillagerDecisionSystem : ECSSystem
 	{
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
-		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
-		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
 		private ConcurrentDictionary<uint, GatherComponent> gatherComponents;
+		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
+		private ConcurrentDictionary<uint, TransferResourcesComponent> transferResourcesComponents;
 
 		public override void Initialize()
 		{
@@ -21,31 +22,32 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
-			jobComponents = EcsManager.GetComponents<JobComponent>();
-			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
-			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
+			jobComponents = EcsManager.GetComponents<JobComponent>();
 			gatherComponents = EcsManager.GetComponents<GatherComponent>();
+			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
+			transferResourcesComponents = EcsManager.GetComponents<TransferResourcesComponent>();
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(jobComponents, pair =>
+			Parallel.ForEach(entityTypeComponents, pair =>
 			{
 				uint entity = pair.Key;
+
+				if (pair.Value.EntityType != EntityType.Villager)
+				{
+					return;
+				}
 
 				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					return;
 				}
 
-				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
-				{
-					return;
-				}
-
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
+				if (!jobComponents.TryGetValue(entity, out JobComponent job))
 				{
 					return;
 				}
@@ -55,47 +57,95 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
+				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+				{
+					return;
+				}
+
+				if (!transferResourcesComponents.TryGetValue(entity, out TransferResourcesComponent transferResources))
+				{
+					return;
+				}
+
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				JobComponent job = pair.Value;
+				HandleStrike(fsm, inventory);
 
-				if (fsm.currentBehaviour == Behaviours.Strike && inventory.Food > 0)
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+					return;
 				}
 
-				if (fsm.currentBehaviour == Behaviours.Idle &&
-				    (job.currentJobType == JobType.DepositResources || IsGatherJob(job.currentJobType)))
+				HandleDepositCompleted(fsm, job, transferResources);
+
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					uint targetId = job.currentJobType == JobType.DepositResources
-						? job.TownCenter
-						: gather.TargetResourceEntity;
-
-					if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
-					{
-						Log.LogMessage("Not find position for target");
-						return;
-					}
-
-					if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
-					{
-						Log.LogMessage("Not find position for Entity");
-						return;
-					}
-
-					float distance = entityPosition.Position.DistanceTo(objectivePosition.Position);
-
-					if (distance <= 1f)
-					{
-						fsm.transitionTransitionsFlag = job.currentJobType == JobType.DepositResources
-							? TransitionsFlags.ToDepositResources
-							: TransitionsFlags.ToCollectResources;
-					}
+					return;
 				}
+
+				HandleMovementDecision(entity, fsm, job, gather);
 			});
+		}
+
+		private void HandleStrike(FSMComponent fsm, InventoryComponent inventory)
+		{
+			if (fsm.currentBehaviour != Behaviours.Strike || inventory.Food <= 0)
+			{
+				return;
+			}
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+		}
+
+		private void HandleDepositCompleted(FSMComponent fsm, JobComponent job, TransferResourcesComponent transferResources)
+		{
+			if (fsm.currentBehaviour != Behaviours.Idle || job.CurrentAction != JobType.DepositResources || !transferResources.Completed)
+			{
+				return;
+			}
+			
+			job.CurrentAction = job.Profession;
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+		}
+
+		private void HandleMovementDecision(uint entity, FSMComponent fsm, JobComponent job, GatherComponent gather)
+		{
+			if (fsm.currentBehaviour != Behaviours.Idle)
+			{
+				return;
+			}
+
+			if (job.CurrentAction != JobType.DepositResources && !IsGatherJob(job.CurrentAction))
+			{
+				return;
+			}
+
+			uint targetId = job.CurrentAction == JobType.DepositResources ? job.TownCenter : gather.TargetResourceEntity;
+
+			if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
+			{
+				Log.LogMessage("Not find position for target");
+				return;
+			}
+
+			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
+			{
+				Log.LogMessage("Not find position for entity");
+				return;
+			}
+
+			float distance = entityPosition.Position.DistanceTo(objectivePosition.Position);
+			if (distance > 1f)
+			{
+				return;
+			}
+
+			fsm.transitionTransitionsFlag = job.CurrentAction == JobType.DepositResources
+				? TransitionsFlags.ToTransferResources
+				: TransitionsFlags.ToCollectResources;
 		}
 
 		private bool IsGatherJob(JobType jobType)
@@ -113,12 +163,13 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityTypeComponents = null;
 			fsmComponents = null;
 			jobComponents = null;
-			inventoryComponents = null;
-			movementComponents = null;
 			positionComponents = null;
 			gatherComponents = null;
+			inventoryComponents = null;
+			transferResourcesComponents = null;
 		}
 	}
 }

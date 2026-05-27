@@ -44,8 +44,8 @@ namespace CitosIALib.ECS.Systems
 					case TransitionsFlags.ToCollectResources:
 						fsm.currentBehaviour = Behaviours.CollectResources;
 						break;
-					case TransitionsFlags.ToDepositResources:
-						fsm.currentBehaviour = Behaviours.DepositResources;
+					case TransitionsFlags.ToTransferResources:
+						fsm.currentBehaviour = Behaviours.TransferResources;
 						break;
 					case TransitionsFlags.ToBuild:
 						fsm.currentBehaviour = Behaviours.Build;

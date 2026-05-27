@@ -12,13 +12,19 @@ public class SimulationUnity : MonoBehaviour
 	private Simulation simulation;
 	private EventBus eventBus;
 
-	private readonly List<uint> villagerEntities = new List<uint>();
-	private int selectedVillagerIndex = -1;
+	private readonly List<uint> selectableEntities = new List<uint>();
+	private int selectedEntityIndex = -1;
+
 	private uint townCenterEntity;
 
-	private readonly Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
-	private readonly Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices = new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
-	private readonly Dictionary<uint, EntityType> entityTypesCache = new Dictionary<uint, EntityType>();
+	private readonly Dictionary<NodeType, List<Matrix4x4>> matricesByType =
+		new Dictionary<NodeType, List<Matrix4x4>>();
+
+	private readonly Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices =
+		new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
+
+	private readonly Dictionary<uint, EntityType> entityTypesCache =
+		new Dictionary<uint, EntityType>();
 
 	public int seed;
 
@@ -81,6 +87,7 @@ public class SimulationUnity : MonoBehaviour
 	private void Start()
 	{
 		simulation = new Simulation(seed);
+
 		simulation.Init();
 
 		eventBus =
@@ -94,7 +101,7 @@ public class SimulationUnity : MonoBehaviour
 		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(
 			OnEntityTypeAdded);
 
-		CacheVillagers();
+		CacheSelectableEntities();
 		CacheTownCenter();
 
 		BuildGridMatrices();
@@ -143,7 +150,7 @@ public class SimulationUnity : MonoBehaviour
 
 		entityTypesCache.Remove(evt.EntityId);
 
-		villagerEntities.Remove(evt.EntityId);
+		selectableEntities.Remove(evt.EntityId);
 
 		if (townCenterEntity == evt.EntityId)
 		{
@@ -154,7 +161,8 @@ public class SimulationUnity : MonoBehaviour
 	private void OnPositionAdded(
 		in ComponentAddedEvent<PositionComponent<CoordinateType>> evt)
 	{
-		uint entityId = evt.EntityId;
+		uint entityId =
+			evt.EntityId;
 
 		if (!simulation.Ecs.TryGetComponent(
 			    entityId,
@@ -178,20 +186,24 @@ public class SimulationUnity : MonoBehaviour
 			BuildMatrix(evt.Component.Position);
 	}
 
-	private void OnEntityTypeAdded(in ComponentAddedEvent<EntityTypeComponent> evt)
+	private void OnEntityTypeAdded(
+		in ComponentAddedEvent<EntityTypeComponent> evt)
 	{
-		uint entityId = evt.EntityId;
+		uint entityId =
+			evt.EntityId;
 
 		EntityType type =
 			evt.Component.EntityType;
 
-		if (type == EntityType.Villager)
+		if (type == EntityType.Villager ||
+		    type == EntityType.Builder ||
+		    type == EntityType.Caravan)
 		{
-			villagerEntities.Add(entityId);
+			selectableEntities.Add(entityId);
 
-			if (selectedVillagerIndex == -1)
+			if (selectedEntityIndex == -1)
 			{
-				selectedVillagerIndex = 0;
+				selectedEntityIndex = 0;
 			}
 		}
 
@@ -290,6 +302,7 @@ public class SimulationUnity : MonoBehaviour
 		DrawEntityBatch(EntityType.Villager, villagerMesh, villagerMaterial, batchSize);
 		DrawEntityBatch(EntityType.Builder, BuilderMesh, BuilderMaterial, batchSize);
 		DrawEntityBatch(EntityType.Caravan, CaravanMesh, CaravanMaterial, batchSize);
+
 		DrawEntityBatch(EntityType.Rabbit, BunnyMesh, BunnyMaterial, batchSize);
 		DrawEntityBatch(EntityType.Lion, LionMesh, LionMaterial, batchSize);
 
@@ -302,7 +315,11 @@ public class SimulationUnity : MonoBehaviour
 		DrawEntityBatch(EntityType.Tower, TowerMesh, TowerMaterial, batchSize);
 	}
 
-	private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)
+	private void DrawEntityBatch(
+		EntityType type,
+		Mesh mesh,
+		Material material,
+		int batchSize)
 	{
 		if (!entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> dict))
 		{
@@ -342,53 +359,69 @@ public class SimulationUnity : MonoBehaviour
 	{
 		if (Input.GetKeyDown(KeyCode.RightArrow))
 		{
-			SelectNextVillager();
+			SelectNextEntity();
 		}
 
 		if (Input.GetKeyDown(KeyCode.LeftArrow))
 		{
-			SelectPreviousVillager();
+			SelectPreviousEntity();
 		}
 
-		if (selectedVillagerIndex == -1)
+		if (selectedEntityIndex == -1)
 		{
 			return;
 		}
 
-		if (selectedVillagerIndex >= villagerEntities.Count)
+		if (selectedEntityIndex >= selectableEntities.Count)
 		{
-			selectedVillagerIndex = 0;
+			selectedEntityIndex = 0;
 		}
 
-		uint villager =
-			villagerEntities[selectedVillagerIndex];
+		uint selectedEntity =
+			selectableEntities[selectedEntityIndex];
 
-		if (!simulation.Ecs.EntityExists(villager))
+		if (!simulation.Ecs.EntityExists(selectedEntity))
+		{
+			return;
+		}
+
+		if (!simulation.Ecs.TryGetComponent(
+			    selectedEntity,
+			    out EntityTypeComponent entityType))
+		{
+			return;
+		}
+
+		if (entityType.EntityType != EntityType.Villager)
 		{
 			return;
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha1))
 		{
-			simulation.AssignJob(villager, JobType.ChopWood);
+			simulation.AssignJob(selectedEntity, JobType.ChopWood);
+
 			Log.LogMessage("Villager assigned to chop wood");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha2))
 		{
-			simulation.AssignJob(villager, JobType.Fish);
+			simulation.AssignJob(selectedEntity, JobType.Fish);
+
 			Log.LogMessage("Villager assigned to fish");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha3))
 		{
-			simulation.AssignJob(villager, JobType.MineGold);
+			simulation.AssignJob(selectedEntity, JobType.MineGold);
+
 			Log.LogMessage("Villager assigned to mine gold");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha0))
 		{
-			simulation.AssignJob(villager, JobType.None);
+			simulation.AssignJob(selectedEntity, JobType.None);
+
 			Log.LogMessage("Villager set to idle");
 		}
 	}
@@ -400,7 +433,8 @@ public class SimulationUnity : MonoBehaviour
 			GUI.skin.box);
 
 		GUILayout.Label("Controls");
-		GUILayout.Label("TAB = Next Villager");
+		GUILayout.Label("RIGHT = Next Entity");
+		GUILayout.Label("LEFT = Previous Entity");
 		GUILayout.Label("1 = Chop Wood");
 		GUILayout.Label("2 = Fish");
 		GUILayout.Label("3 = Mine Gold");
@@ -415,31 +449,40 @@ public class SimulationUnity : MonoBehaviour
 
 		GUILayout.EndArea();
 
-		DrawSelectedVillagerArrow();
-		DrawSelectedVillagerInfo();
+		DrawSelectedEntityArrow();
+		DrawSelectedEntityInfo();
 		DrawTownCenterInfo();
 	}
 
-	private void CacheVillagers()
+	private void CacheSelectableEntities()
 	{
-		villagerEntities.Clear();
+		selectableEntities.Clear();
 
 		ConcurrentDictionary<uint, EntityTypeComponent> entities =
 			simulation.Ecs.GetComponents<EntityTypeComponent>();
 
 		foreach (KeyValuePair<uint, EntityTypeComponent> pair in entities)
 		{
-			if (pair.Value.EntityType != EntityType.Villager)
+			EntityType type =
+				pair.Value.EntityType;
+
+			if (type != EntityType.Villager &&
+			    type != EntityType.Builder &&
+			    type != EntityType.Caravan)
 			{
 				continue;
 			}
 
-			villagerEntities.Add(pair.Key);
+			selectableEntities.Add(pair.Key);
 		}
 
-		if (villagerEntities.Count > 0)
+		if (selectableEntities.Count > 0)
 		{
-			selectedVillagerIndex = 0;
+			selectedEntityIndex = 0;
+		}
+		else
+		{
+			selectedEntityIndex = -1;
 		}
 	}
 
@@ -456,72 +499,65 @@ public class SimulationUnity : MonoBehaviour
 			}
 
 			townCenterEntity = pair.Key;
+
 			return;
 		}
 	}
 
-	private void SelectNextVillager()
+	private void SelectNextEntity()
 	{
-		if (villagerEntities.Count == 0)
+		if (selectableEntities.Count == 0)
 		{
-			selectedVillagerIndex = -1;
+			selectedEntityIndex = -1;
+
 			return;
 		}
 
-		selectedVillagerIndex++;
+		selectedEntityIndex++;
 
-		if (selectedVillagerIndex >= villagerEntities.Count)
+		if (selectedEntityIndex >= selectableEntities.Count)
 		{
-			selectedVillagerIndex = 0;
-		}
-	}
-	
-	private void SelectPreviousVillager()
-	{
-		if (villagerEntities.Count == 0)
-		{
-			selectedVillagerIndex = -1;
-			return;
-		}
-
-		selectedVillagerIndex--;
-
-		if (selectedVillagerIndex < 0)
-		{
-			selectedVillagerIndex = villagerEntities.Count - 1;
+			selectedEntityIndex = 0;
 		}
 	}
 
-	private void DrawSelectedVillagerArrow()
+	private void SelectPreviousEntity()
 	{
-		if (selectedVillagerIndex == -1)
+		if (selectableEntities.Count == 0)
+		{
+			selectedEntityIndex = -1;
+
+			return;
+		}
+
+		selectedEntityIndex--;
+
+		if (selectedEntityIndex < 0)
+		{
+			selectedEntityIndex = selectableEntities.Count - 1;
+		}
+	}
+
+	private void DrawSelectedEntityArrow()
+	{
+		if (selectedEntityIndex == -1)
 		{
 			return;
 		}
 
-		if (selectedVillagerIndex >= villagerEntities.Count)
+		if (selectedEntityIndex >= selectableEntities.Count)
 		{
 			return;
 		}
 
-		uint villager =
-			villagerEntities[selectedVillagerIndex];
-
-		if (!simulation.Ecs.TryGetComponent(
-			    villager,
-			    out PositionComponent<CoordinateType> position))
+		uint entity = selectableEntities[selectedEntityIndex];
+		if (!simulation.Ecs.TryGetComponent(entity, out PositionComponent<CoordinateType> position))
 		{
 			return;
 		}
 
-		Vector3 worldPosition =
-			new Vector3(
-				position.Position.X,
-				2.5f,
-				position.Position.Y);
-
-		Vector3 screenPosition =
-			Camera.main.WorldToScreenPoint(worldPosition);
+		Vector3 worldPosition = new Vector3(position.Position.X, 2.5f, position.Position.Y);
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(worldPosition);
 
 		if (screenPosition.z < 0f)
 		{
@@ -530,15 +566,9 @@ public class SimulationUnity : MonoBehaviour
 
 		float size = 40f;
 
-		Rect rect =
-			new Rect(
-				screenPosition.x - size * 0.5f,
-				Screen.height - screenPosition.y - size,
-				size,
-				size);
+		Rect rect = new Rect(screenPosition.x - size * 0.5f, Screen.height - screenPosition.y - size, size, size);
 
-		GUIStyle style =
-			new GUIStyle(GUI.skin.label);
+		GUIStyle style = new GUIStyle(GUI.skin.label);
 
 		style.fontSize = 32;
 		style.alignment = TextAnchor.MiddleCenter;
@@ -546,47 +576,50 @@ public class SimulationUnity : MonoBehaviour
 		GUI.Label(rect, "▼", style);
 	}
 
-	private void DrawSelectedVillagerInfo()
+	private void DrawSelectedEntityInfo()
 	{
-		if (selectedVillagerIndex == -1)
+		if (selectedEntityIndex == -1)
 		{
 			return;
 		}
 
-		if (selectedVillagerIndex >= villagerEntities.Count)
+		if (selectedEntityIndex >= selectableEntities.Count)
 		{
 			return;
 		}
 
-		uint villager = villagerEntities[selectedVillagerIndex];
+		uint entity =
+			selectableEntities[selectedEntityIndex];
 
-		if (!simulation.Ecs.TryGetComponent(villager, out InventoryComponent inventory))
-		{
-			return;
-		}
-		
-		if (!simulation.Ecs.TryGetComponent(villager, out JobComponent job))
-		{
-			return;
-		}
-
-		if (!simulation.Ecs.TryGetComponent(villager, out FSMComponent fsm))
+		if (!simulation.Ecs.TryGetComponent(
+			    entity,
+			    out EntityTypeComponent entityType))
 		{
 			return;
 		}
 
-		GUILayout.BeginArea(new Rect(Screen.width - 220, 10, 200, 180), GUI.skin.box);
+		GUILayout.BeginArea(new Rect(Screen.width - 220, 10, 220, 220), GUI.skin.box);
 
-		GUILayout.Label($"Villager: {villager}");
+		GUILayout.Label($"Entity: {entity}");
+		GUILayout.Label($"Type: {entityType.EntityType}");
 
-		GUILayout.Space(5);
+		if (simulation.Ecs.TryGetComponent(entity, out FSMComponent fsm))
+		{
+			GUILayout.Label($"State: {fsm.currentBehaviour}");
+		}
 
-		GUILayout.Label($"State: {fsm.currentBehaviour}");
-		GUILayout.Label($"job: {job.JobType}");
-		GUILayout.Label($"Current job: {job.currentJobType}");
-		GUILayout.Label($"Wood: {inventory.Wood}/{inventory.MaxWood}");
-		GUILayout.Label($"Gold: {inventory.Gold}/{inventory.MaxGold}");
-		GUILayout.Label($"Food: {inventory.Food}/{inventory.MaxFood}");
+		if (simulation.Ecs.TryGetComponent(entity, out JobComponent job))
+		{
+			GUILayout.Label($"Profession: {job.Profession}");
+			GUILayout.Label($"Current Action: {job.CurrentAction}");
+		}
+
+		if (simulation.Ecs.TryGetComponent(entity, out InventoryComponent inventory))
+		{
+			GUILayout.Label($"Wood: {inventory.Wood}/{inventory.MaxWood}");
+			GUILayout.Label($"Gold: {inventory.Gold}/{inventory.MaxGold}");
+			GUILayout.Label($"Food: {inventory.Food}/{inventory.MaxFood}");
+		}
 
 		GUILayout.EndArea();
 	}
@@ -598,16 +631,12 @@ public class SimulationUnity : MonoBehaviour
 			return;
 		}
 
-		if (!simulation.Ecs.TryGetComponent(
-			    townCenterEntity,
-			    out InventoryComponent inventory))
+		if (!simulation.Ecs.TryGetComponent(townCenterEntity, out InventoryComponent inventory))
 		{
 			return;
 		}
 
-		GUILayout.BeginArea(
-			new Rect(10, Screen.height - 120, 220, 100),
-			GUI.skin.box);
+		GUILayout.BeginArea(new Rect(10, Screen.height - 120, 220, 100), GUI.skin.box);
 
 		GUILayout.Label("Town Center");
 
@@ -622,29 +651,37 @@ public class SimulationUnity : MonoBehaviour
 
 	private void SplitVillagersJobs()
 	{
-		if (villagerEntities.Count == 0)
+		List<uint> villagers = new List<uint>();
+		foreach (uint entity in selectableEntities)
+		{
+			if (!simulation.Ecs.TryGetComponent(entity, out EntityTypeComponent type))
+			{
+				continue;
+			}
+
+			if (type.EntityType != EntityType.Villager)
+			{
+				continue;
+			}
+
+			villagers.Add(entity);
+		}
+
+		if (villagers.Count == 0)
 		{
 			return;
 		}
 
-		int totalVillagers =
-			villagerEntities.Count;
-
-		int woodCount =
-			totalVillagers / 3;
-
-		int fishCount =
-			totalVillagers / 3;
-
-		int goldCount =
-			totalVillagers - woodCount - fishCount;
-
+		int totalVillagers = villagers.Count;
+		int woodCount = totalVillagers / 3;
+		int fishCount = totalVillagers / 3;
+		int goldCount = totalVillagers - woodCount - fishCount;
 		int currentIndex = 0;
 
 		for (int i = 0; i < woodCount; i++)
 		{
 			uint villager =
-				villagerEntities[currentIndex];
+				villagers[currentIndex];
 
 			simulation.AssignJob(villager, JobType.ChopWood);
 
@@ -654,7 +691,7 @@ public class SimulationUnity : MonoBehaviour
 		for (int i = 0; i < fishCount; i++)
 		{
 			uint villager =
-				villagerEntities[currentIndex];
+				villagers[currentIndex];
 
 			simulation.AssignJob(villager, JobType.Fish);
 
@@ -664,7 +701,7 @@ public class SimulationUnity : MonoBehaviour
 		for (int i = 0; i < goldCount; i++)
 		{
 			uint villager =
-				villagerEntities[currentIndex];
+				villagers[currentIndex];
 
 			simulation.AssignJob(villager, JobType.MineGold);
 
@@ -675,29 +712,16 @@ public class SimulationUnity : MonoBehaviour
 	private void BuildGridMatrices()
 	{
 		matricesByType.Clear();
-
-		matricesByType[NodeType.Plain] =
-			new List<Matrix4x4>();
-
-		matricesByType[NodeType.Mountain] =
-			new List<Matrix4x4>();
-
-		matricesByType[NodeType.Sand] =
-			new List<Matrix4x4>();
-
-		matricesByType[NodeType.Lagoon] =
-			new List<Matrix4x4>();
-
-		GridGraphComponent graph =
-			Graph;
+		matricesByType[NodeType.Plain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Mountain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Sand] = new List<Matrix4x4>();
+		matricesByType[NodeType.Lagoon] = new List<Matrix4x4>();
+		GridGraphComponent graph = Graph;
 
 		foreach (uint nodeEntity in graph.Nodes)
 		{
-			NodeCoordinateComponent<CoordinateType> coordinate =
-				simulation.Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-
-			NodeTypeComponent type =
-				simulation.Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
+			NodeCoordinateComponent<CoordinateType> coordinate = simulation.Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+			NodeTypeComponent type = simulation.Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
 
 			Matrix4x4 matrix =
 				Matrix4x4.TRS(

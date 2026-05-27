@@ -12,7 +12,7 @@ namespace CitosIALib.Agents
 		ToMove,
 		
 		ToCollectResources,
-		ToDepositResources,
+		ToTransferResources,
 		ToBuild,
 		ToStrike,
 		ToDeath,

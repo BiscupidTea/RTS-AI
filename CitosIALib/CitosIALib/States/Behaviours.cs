@@ -10,7 +10,7 @@ namespace CitosIALib.Agents
 		Move,
 		
 		CollectResources,
-		DepositResources,
+		TransferResources,
 		
 		Build,
 		Strike,

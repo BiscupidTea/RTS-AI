@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
+using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -17,6 +18,7 @@ namespace CitosIALib.ECS.Systems
 
 		private ConcurrentDictionary<uint, ResourceReservationComponent> resourceReservationComponents;
 		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceSourceComponents;
+		private ConcurrentDictionary<uint, TransferResourcesComponent> transferResourcesComponents;
 
 		public override void Initialize()
 		{
@@ -34,6 +36,7 @@ namespace CitosIALib.ECS.Systems
 
 			resourceReservationComponents = EcsManager.GetComponents<ResourceReservationComponent>();
 			resourceSourceComponents = EcsManager.GetComponents<ResourceSourceComponent>();
+			transferResourcesComponents = EcsManager.GetComponents<TransferResourcesComponent>();
 		}
 
 		public override void Execute(float deltaTime)
@@ -62,18 +65,53 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				GatherComponent gather = pair.Value;
+				if (IsInventoryFull(job, inventory))
+				{
+					job.CurrentAction = JobType.DepositResources;
 
-				if (!resourceAmountComponents.TryGetValue(
-					    gather.TargetResourceEntity,
-					    out ResourceAmountComponent resourceAmount))
+					if (movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
+					{
+						movement.TargetId = job.TownCenter;
+					}
+
+					if (transferResourcesComponents.TryGetValue(entity, out TransferResourcesComponent transfer))
+					{
+						transfer.SourceInventoryEntity = entity;
+						transfer.TargetInventoryEntity = job.TownCenter;
+						transfer.Completed = false;
+						transfer.TransferAll = true;
+						transfer.Mode = ResourceTransferMode.Transfer;
+
+						switch (job.Profession)
+						{
+							case JobType.ChopWood:
+								transfer.ResourceType = ResourceType.Wood;
+								break;
+
+							case JobType.MineGold:
+								transfer.ResourceType = ResourceType.Gold;
+								break;
+
+							case JobType.Fish:
+								transfer.ResourceType = ResourceType.Food;
+								break;
+						}
+					}
+
+					CleanupReservation(entity);
+
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				}
+
+				GatherComponent gather = pair.Value;
+				if (!resourceAmountComponents.TryGetValue(gather.TargetResourceEntity, out ResourceAmountComponent resourceAmount))
 				{
 					HandleResourceDepleted(fsm, gather, job);
 
 					return;
 				}
 
-				float gatherTime = GetGatherTime(job.JobType);
+				float gatherTime = GetGatherTime(job.Profession);
 
 				gather.GatherTimer += deltaTime;
 
@@ -98,34 +136,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				switch (job.JobType)
-				{
-					case JobType.ChopWood:
-						HandleWood(inventory, gather, fsm);
-						break;
-
-					case JobType.MineGold:
-						HandleGold(inventory, gather, fsm);
-						break;
-
-					case JobType.Fish:
-						HandleFish(inventory, gather, fsm);
-						break;
-				}
-
-				if (IsInventoryFull(job, inventory))
-				{
-					job.currentJobType = JobType.DepositResources;
-
-					if (movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
-					{
-						movement.TargetId = job.TownCenter;
-					}
-
-					CleanupReservation(entity);
-
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-				}
+				HandleResource(job.Profession, inventory, gather, fsm, entity);
 			});
 		}
 
@@ -168,79 +179,84 @@ namespace CitosIALib.ECS.Systems
 
 		private bool IsInventoryFull(JobComponent job, InventoryComponent inventory)
 		{
-			switch (job.JobType)
+			ResourceType resourceType = ResourceType.Wood;
+
+			switch (job.Profession)
 			{
 				case JobType.ChopWood:
-					return inventory.Wood >= inventory.MaxWood;
+					resourceType = ResourceType.Wood;
+					break;
 
 				case JobType.MineGold:
-					return inventory.Gold >= inventory.MaxGold;
+					resourceType = ResourceType.Gold;
+					break;
 
 				case JobType.Fish:
-					return inventory.Food >= inventory.MaxFood;
+					resourceType = ResourceType.Food;
+					break;
 			}
 
-			return false;
+			int current = InventoryTransferUtility.GetCurrentAmount(inventory, resourceType);
+			int max = InventoryTransferUtility.GetMaxAmount(inventory, resourceType);
+			return current >= max;
 		}
 
-		private void HandleWood(InventoryComponent inventory, GatherComponent gather, FSMComponent fsm)
+		private void HandleResource(JobType jobType, InventoryComponent inventory, GatherComponent gather, FSMComponent fsm, uint entityId)
 		{
-			inventory.Wood += 1;
+			ResourceType resourceType = ResourceType.Wood;
+			int totalGatheredSinceLastMeal = 0;
+
+			switch (jobType)
+			{
+				case JobType.ChopWood:
+					resourceType = ResourceType.Wood;
+					totalGatheredSinceLastMeal = 5;
+					break;
+
+				case JobType.MineGold:
+					resourceType = ResourceType.Gold;
+					totalGatheredSinceLastMeal = 3;
+					break;
+
+				case JobType.Fish:
+					resourceType = ResourceType.Food;
+					totalGatheredSinceLastMeal = 3;
+					break;
+			}
+
+			InventoryTransferUtility.AddResource(inventory, resourceType, 1);
 			gather.GatheredSinceLastMeal += 1;
 
-			if (gather.GatheredSinceLastMeal < 5)
+			if (gather.GatheredSinceLastMeal < totalGatheredSinceLastMeal)
 			{
 				return;
 			}
 
 			if (inventory.Food <= 0)
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
+				StartStrike(fsm, entityId);
 				return;
 			}
 
 			inventory.Food -= 1;
+
 			gather.GatheredSinceLastMeal = 0;
 		}
 
-		private void HandleGold(InventoryComponent inventory, GatherComponent gather, FSMComponent fsm)
+		private void StartStrike(FSMComponent fsm, uint entity)
 		{
-			inventory.Gold += 1;
-			gather.GatheredSinceLastMeal += 1;
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
 
-			if (gather.GatheredSinceLastMeal < 3)
-			{
-				return;
-			}
+			uint requestEntity = EcsManager.CreateEntity();
+			DeliveryRequestComponent request = new DeliveryRequestComponent();
+			request.RequesterEntity = entity;
 
-			if (inventory.Food <= 0)
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
-				return;
-			}
-
-			inventory.Food -= 1;
-			gather.GatheredSinceLastMeal = 0;
-		}
-
-		private void HandleFish(InventoryComponent inventory, GatherComponent gather, FSMComponent fsm)
-		{
-			inventory.Food += 1;
-			gather.GatheredSinceLastMeal += 1;
-
-			if (gather.GatheredSinceLastMeal < 3)
-			{
-				return;
-			}
-
-			if (inventory.Food <= 0)
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
-				return;
-			}
-
-			inventory.Food -= 1;
-			gather.GatheredSinceLastMeal = 0;
+			request.ResourceType = ResourceType.Food;
+			request.Amount = 15;
+			
+			request.Reserved = false;
+			request.Completed = false;
+			EcsManager.AddComponent(requestEntity, request);
 		}
 
 		private bool TryExtractResource(ResourceAmountComponent resourceAmount, int amount)
@@ -266,7 +282,7 @@ namespace CitosIALib.ECS.Systems
 			gather.ReservedSlotNode = 0;
 			gather.GatherTimer = 0f;
 
-			job.currentJobType = job.JobType;
+			job.CurrentAction = job.Profession;
 
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
@@ -298,6 +314,7 @@ namespace CitosIALib.ECS.Systems
 			movementComponents = null;
 			resourceReservationComponents = null;
 			resourceSourceComponents = null;
+			transferResourcesComponents = null;
 		}
 	}
 }

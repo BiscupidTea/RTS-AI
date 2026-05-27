@@ -15,6 +15,8 @@ namespace CitosIALib.ECS.Components
 		
 		//Caravan
 		DeliverResources,
+		PickUpResources,
+		DropOffResources,
 
 		//All
 		Eat,

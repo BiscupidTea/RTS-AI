@@ -32,15 +32,22 @@ namespace CitosIALib
 			Ecs.RegisterSystem(new DependencySystem());
 			Ecs.RegisterSystem(new DestroySystem());
 			Ecs.RegisterSystem(new FSMSystem());
+
+			Ecs.RegisterSystem(new ResourceSystem());
+			Ecs.RegisterSystem(new TransferResourcesSystem());
+
 			Ecs.RegisterSystem(new VillagerDecisionSystem());
 			Ecs.RegisterSystem(new ResourceGatherSystem());
-			Ecs.RegisterSystem(new DepositResourcesSystem());
-			Ecs.RegisterSystem(new ResourceSystem());
+
+			Ecs.RegisterSystem(new CaravanDecisionSystem());
+			Ecs.RegisterSystem(new DeliverySystem());
+
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
-			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
+
 			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>());
 			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
+			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
 
 			Ecs.Init();
 		}
@@ -77,11 +84,12 @@ namespace CitosIALib
 			CreateVillager(centerX, centerY + 1, townCenterId);
 			CreateVillager(centerX, centerY - 1, townCenterId);
 
+			CreateCaravan(centerX, centerY - 2, townCenterId);
+
 			CreateForest();
 			CreateGoldMines();
 			CreateFishInLagoonBorders();
 		}
-
 
 		#region Map
 
@@ -236,26 +244,23 @@ namespace CitosIALib
 		#region Entities
 
 		//Entities
-		private uint CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
+		private void CreatBaseTownCenterEntity(int spawnPositionX, int spawnPositionY, uint townCenter, uint entity, EntityType entityType,
+			TraversalType traversalType, float movementSpeed, JobType profession)
 		{
-			uint entity = Ecs.CreateEntity();
-
 			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
 
 			if (!GraphUtility.TryGetNode(graph, spawnPositionX, spawnPositionY, out uint nodeEntity))
 			{
-				return entity;
+				return;
 			}
 
-			NodeCoordinateComponent<CoordinateType> nodeCoordinate =
-				Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-
+			NodeCoordinateComponent<CoordinateType> nodeCoordinate = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
 			position.Position = nodeCoordinate.Coordinate;
 			Ecs.AddComponent(entity, position);
 
 			MovementComponent<CoordinateType> movement = new MovementComponent<CoordinateType>();
-			movement.Speed = 8f;
+			movement.Speed = movementSpeed;
 			Ecs.AddComponent(entity, movement);
 
 			FSMComponent fsm = new FSMComponent();
@@ -263,40 +268,91 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, fsm);
 
 			PathfindingComponent path = new PathfindingComponent();
-			path.TraversalType = TraversalType.Villager;
+			path.TraversalType = traversalType;
 			Ecs.AddComponent(entity, path);
 
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
 			request.TargetEntityType = EntityType.None;
-			request.TraversalType = TraversalType.Villager;
+			request.TraversalType = traversalType;
 			Ecs.AddComponent(entity, request);
 
 			JobComponent job = new JobComponent();
-			job.JobType = JobType.None;
+			job.Profession = profession;
+			job.CurrentAction = profession;
 			job.TownCenter = townCenter;
 			Ecs.AddComponent(entity, job);
+			
+			TransferResourcesComponent transfer = new TransferResourcesComponent();
+			transfer.SourceInventoryEntity = entity;
+			transfer.TargetInventoryEntity = townCenter;
+			transfer.TransferAll = true;
+			transfer.ResourceType = ResourceType.None;
+			Ecs.AddComponent(entity, transfer);
+
+			EntityTypeComponent typeComponent = new EntityTypeComponent();
+			typeComponent.EntityType = entityType;
+			Ecs.AddComponent(entity, typeComponent);
+		}
+
+		private void CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			CreatBaseTownCenterEntity(spawnPositionX, spawnPositionY, townCenter, entity, EntityType.Villager, TraversalType.Villager, 8f,
+				JobType.None);
 
 			InventoryComponent inventory = new InventoryComponent();
 			inventory.Wood = 0;
 			inventory.Gold = 0;
-			inventory.Food = 10;
+			inventory.Food = 15;
 			inventory.MaxWood = 15;
 			inventory.MaxGold = 15;
 			inventory.MaxFood = 15;
 			Ecs.AddComponent(entity, inventory);
-			
+
 			GatherComponent gather = new GatherComponent();
 			gather.TargetResourceEntity = 0;
 			gather.ReservedSlotNode = 0;
 			gather.GatherTimer = 0f;
 			gather.GatheredSinceLastMeal = 0;
 			Ecs.AddComponent(entity, gather);
+		}
 
-			EntityTypeComponent typeComponent = new EntityTypeComponent();
-			typeComponent.EntityType = EntityType.Villager;
-			Ecs.AddComponent(entity, typeComponent);
+		private void CreateCaravan(int spawnPositionX, int spawnPositionY, uint townCenter)
+		{
+			uint entity = Ecs.CreateEntity();
 
-			return entity;
+			CreatBaseTownCenterEntity(spawnPositionX, spawnPositionY, townCenter, entity, EntityType.Caravan, TraversalType.Caravan, 10f,
+				JobType.DeliverResources);
+
+			InventoryComponent inventory = new InventoryComponent();
+			inventory.Wood = 0;
+			inventory.Gold = 0;
+			inventory.Food = 0;
+			inventory.MaxWood = 30;
+			inventory.MaxGold = 30;
+			inventory.MaxFood = 30;
+			Ecs.AddComponent(entity, inventory);
+
+			CaravanComponent caravan = new CaravanComponent();
+			caravan.CurrentRequestEntity = 0;
+			Ecs.AddComponent(entity, caravan);
+			
+			TransferResourcesComponent transfer = new TransferResourcesComponent();
+			transfer.SourceInventoryEntity = 0;
+			transfer.TargetInventoryEntity = 0;
+			transfer.TransferAll = false;
+			transfer.Amount = 0;
+			transfer.ResourceType = ResourceType.None;
+			Ecs.AddComponent(entity, transfer);
+		}
+
+		private void CreateBuilder(int spawnPositionX, int spawnPositionY, uint townCenter)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			CreatBaseTownCenterEntity(spawnPositionX, spawnPositionY, townCenter, entity, EntityType.Builder, TraversalType.Builder, 6f,
+				JobType.Build);
 		}
 
 		//Buildings
@@ -314,11 +370,11 @@ namespace CitosIALib
 			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
 			pos.Position = coord.Coordinate;
 			Ecs.AddComponent(entity, pos);
-			
+
 			InventoryComponent inventory = new InventoryComponent();
 			inventory.Wood = 0;
 			inventory.Gold = 0;
-			inventory.Food = 0;
+			inventory.Food = 200;
 			inventory.MaxWood = int.MaxValue;
 			inventory.MaxGold = int.MaxValue;
 			inventory.MaxFood = int.MaxValue;
@@ -674,8 +730,8 @@ namespace CitosIALib
 				return;
 			}
 
-			job.JobType = jobType;
-			job.currentJobType = jobType;
+			job.Profession = jobType;
+			job.CurrentAction = jobType;
 
 			switch (jobType)
 			{
@@ -691,8 +747,8 @@ namespace CitosIALib
 				case JobType.Flee:
 					break;
 			}
-			
-			
+
+
 			Ecs.GetComponent<FSMComponent>(entity).transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
