@@ -41,6 +41,9 @@ public class SimulationRenderer : MonoBehaviour
 
 	public Mesh towerMesh;
 	public Material towerMaterial;
+	
+	public Mesh constructionSiteMesh;
+	public Material constructionSiteMaterial;
 
 	[Header("Grid")] public Mesh gridMesh;
 
@@ -108,7 +111,7 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawControls()
 	{
-		GUILayout.BeginArea(new Rect(10, 10, 250, 320), GUI.skin.box);
+		GUILayout.BeginArea(new Rect(10, 10, 250, 260), GUI.skin.box);
 
 		GUILayout.Label("Controls");
 		GUILayout.Label("RIGHT = Next Entity");
@@ -238,6 +241,7 @@ public class SimulationRenderer : MonoBehaviour
 
 		DrawEntityBatch(EntityType.TownCenter, townCenterMesh, townCenterMaterial, batchSize);
 		DrawEntityBatch(EntityType.Tower, towerMesh, towerMaterial, batchSize);
+		DrawEntityBatch(EntityType.ConstructionSite, constructionSiteMesh, constructionSiteMaterial, batchSize);
 	}
 
 	private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)

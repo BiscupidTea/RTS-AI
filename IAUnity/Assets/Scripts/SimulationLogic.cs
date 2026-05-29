@@ -164,7 +164,7 @@ public class SimulationLogic : MonoBehaviour
 			return;
 		}
 
-		if (simulation.TryCreateTower(x, y))
+		if (simulation.TryCreateConstructionSite(x, y))
 		{
 			IsCreatingTower = false;
 		}

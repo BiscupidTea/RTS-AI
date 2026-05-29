@@ -5,6 +5,7 @@ using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
 using CitosIALib.ECS.Systems;
+using CitosIALib.Events;
 using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
@@ -15,7 +16,7 @@ namespace CitosIALib
 	public class Simulation : IDisposable
 	{
 		public ECSManager Ecs => ServiceProvider.Instance.GetService<ECSManager>();
-
+		private EventBus eventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private uint graphEntity;
 
 		public Simulation(int seed)
@@ -24,6 +25,8 @@ namespace CitosIALib
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 
+			eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+			
 			Log.LogMessage("Create Graph");
 			graphEntity = CreateGraph(200, 200, 1f);
 			BuildNeighbours(graphEntity);
@@ -54,6 +57,8 @@ namespace CitosIALib
 
 		public void Dispose()
 		{
+			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+			
 			ServiceProvider.Instance.RemoveService<ECSManager>();
 			ServiceProvider.Instance.RemoveService<EventBus>();
 		}
@@ -389,79 +394,99 @@ namespace CitosIALib
 			return entity;
 		}
 
-		public bool TryCreateTower(int x, int y)
+		public uint CreateTower(int x, int y)
 		{
-			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
-			if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
-			{
-				Log.LogMessage("Invalid tower node");
-				return false;
-			}
-
-			NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
-
-			if (blocked.IsBlocked)
-			{
-				Log.LogMessage("Tower node blocked");
-				return false;
-			}
-
-			if (HasBlockingEntityAtPosition(x, y))
-			{
-				Log.LogMessage("Tower position occupied");
-				return false;
-			}
-
 			uint entity = Ecs.CreateEntity();
 
-			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
-			position.Position = coord.Coordinate;
-			Ecs.AddComponent(entity, position);
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+			{
+				return entity;
+			}
+
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
+			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
+			pos.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, pos);
 
 			EntityTypeComponent type = new EntityTypeComponent();
 			type.EntityType = EntityType.Tower;
 			Ecs.AddComponent(entity, type);
 
-			Log.LogMessage("Tower created");
-			return true;
+			return entity;
+		}
+		
+		private uint CreateConstructionSite(int x, int y)
+		{
+			uint entity = Ecs.CreateEntity();
 
-			bool HasBlockingEntityAtPosition(int x, int y)
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
 			{
-				ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
-				ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
+				return entity;
+			}
 
-				foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> pair in positions)
-				{
-					uint entity = pair.Key;
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
+			PositionComponent<CoordinateType> pos = new PositionComponent<CoordinateType>();
+			pos.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, pos);
 
-					if (!types.TryGetValue(entity, out EntityTypeComponent type))
-					{
-						continue;
-					}
+			EntityTypeComponent type = new EntityTypeComponent();
 
-					EntityType entityType = type.EntityType;
+			type.EntityType = EntityType.ConstructionSite;
+			Ecs.AddComponent(entity, type);
 
-					if (entityType != EntityType.Tree &&
-					    entityType != EntityType.GoldMine &&
-					    entityType != EntityType.TownCenter &&
-					    entityType != EntityType.Tower)
-					{
-						continue;
-					}
-
-					CoordinateType position = pair.Value.Position;
-
-					if ((int)position.X != x || (int)position.Y != y)
-					{
-						continue;
-					}
-
-					return true;
-				}
-
+			return entity;
+		}
+		
+		public bool TryCreateConstructionSite(int x, int y)
+		{
+			if (HasBlockingEntityAtPosition(x, y))
+			{
 				return false;
 			}
+
+			CreateConstructionSite(x, y);
+
+			return true;
+		}
+		
+		private bool HasBlockingEntityAtPosition(int x, int y)
+		{
+			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
+			ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
+
+			foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> pair in positions)
+			{
+				uint entity = pair.Key;
+
+				if (!types.TryGetValue(entity, out EntityTypeComponent type))
+				{
+					continue;
+				}
+
+				EntityType entityType = type.EntityType;
+
+				if (entityType != EntityType.Tree &&
+				    entityType != EntityType.GoldMine &&
+				    entityType != EntityType.TownCenter &&
+				    entityType != EntityType.Tower &&
+				    entityType != EntityType.ConstructionSite)
+				{
+					continue;
+				}
+
+				CoordinateType position = pair.Value.Position;
+
+				if ((int)position.X != x || (int)position.Y != y)
+				{
+					continue;
+				}
+
+				return true;
+			}
+
+			return false;
 		}
 
 
@@ -499,6 +524,29 @@ namespace CitosIALib
 
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = EntityType.Tree;
+			Ecs.AddComponent(entity, typeComponent);
+
+			return entity;
+		}
+		
+		private uint CreateDeadTree(int x, int y)
+		{
+			uint entity = Ecs.CreateEntity();
+
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint centerNode))
+			{
+				return entity;
+			}
+
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
+			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
+			position.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, position);
+
+			EntityTypeComponent typeComponent = new EntityTypeComponent();
+			typeComponent.EntityType = EntityType.DeadTree;
 			Ecs.AddComponent(entity, typeComponent);
 
 			return entity;
@@ -584,7 +632,6 @@ namespace CitosIALib
 
 			ResourceSourceComponent resource = new ResourceSourceComponent();
 			List<ResourceSlot> slots = new List<ResourceSlot>(4);
-
 			TryAddSlotResources(x, y, graph, slots);
 			resource.Slots = slots.ToArray();
 			Ecs.AddComponent(entity, resource);
@@ -792,9 +839,22 @@ namespace CitosIALib
 				slots.Add(slot);
 			}
 		}
+		
+		private void OnEntityDestroyed(in EntityDestroyedEvent data)
+		{
+			switch (data.EntityType)
+			{
+				case EntityType.ConstructionSite:
+					CreateTower((int)data.Position.X, (int)data.Position.Y);
+					break;
+
+				case EntityType.Tree: 
+					CreateDeadTree((int)data.Position.X, (int)data.Position.Y);
+					break;
+			}
+		}
 
 		#endregion
-
 
 		public void AssignJob(uint entity, JobType jobType)
 		{

@@ -16,7 +16,8 @@ namespace CitosIALib
 		GoldMine,
 		Fish,
 		
-		Tower,
 		TownCenter,
+		Tower,
+		ConstructionSite,
 	}
 }

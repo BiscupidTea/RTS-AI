@@ -612,6 +612,8 @@ MonoBehaviour:
   townCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
   towerMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
   towerMaterial: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
+  constructionSiteMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  constructionSiteMaterial: {fileID: 2100000, guid: 160f4e4ae28b40348b25779895fcde05, type: 2}
   gridMesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
   plainMaterial: {fileID: 2100000, guid: e8c1ed71ba5534942bfacee7e57450e7, type: 2}
   mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}
