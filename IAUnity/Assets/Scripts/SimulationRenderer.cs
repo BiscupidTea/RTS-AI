@@ -1,0 +1,397 @@
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using CitosIALib;
+using CitosIALib.ECS.Components;
+using CitosIALib.Events;
+using CitosIALib.Map;
+using CitosIALib.Tools;
+using UnityEngine;
+
+public class SimulationRenderer : MonoBehaviour
+{
+	[Header("Agents")] public Mesh villagerMesh;
+	public Material villagerMaterial;
+
+	public Mesh builderMesh;
+	public Material builderMaterial;
+
+	public Mesh caravanMesh;
+	public Material caravanMaterial;
+
+	public Mesh bunnyMesh;
+	public Material bunnyMaterial;
+
+	public Mesh lionMesh;
+	public Material lionMaterial;
+
+	[Header("Resources")] public Mesh treeMesh;
+	public Material treeMaterial;
+
+	public Mesh deadTreeMesh;
+	public Material deadTreeMaterial;
+
+	public Mesh mineMesh;
+	public Material mineMaterial;
+
+	public Mesh fishMesh;
+	public Material fishMaterial;
+
+	[Header("Buildings")] public Mesh townCenterMesh;
+	public Material townCenterMaterial;
+
+	public Mesh towerMesh;
+	public Material towerMaterial;
+
+	[Header("Grid")] public Mesh gridMesh;
+
+	public Material plainMaterial;
+	public Material mountainMaterial;
+	public Material sandMaterial;
+	public Material lagoonMaterial;
+
+	private readonly Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
+	private readonly Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices = new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
+	private readonly Dictionary<uint, EntityType> entityTypesCache = new Dictionary<uint, EntityType>();
+
+	private SimulationLogic logic;
+	private EventBus eventBus;
+
+	private GridGraphComponent Graph
+	{
+		get
+		{
+			ConcurrentDictionary<uint, GridGraphComponent> graphs = logic.Simulation.Ecs.GetComponents<GridGraphComponent>();
+			foreach (KeyValuePair<uint, GridGraphComponent> pair in graphs)
+			{
+				return pair.Value;
+			}
+
+			return null;
+		}
+	}
+
+
+	public void Init(SimulationLogic simulationLogic)
+	{
+		logic = simulationLogic;
+
+		eventBus = ServiceProvider.Instance.GetService<EventBus>();
+		eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+
+		BuildGridMatrices();
+		InitEntityRendering();
+	}
+
+	public void Render()
+	{
+		UpdateEntityMatrices();
+		DrawGrid();
+		DrawEntities();
+	}
+
+	public void DrawGUI()
+	{
+		DrawControls();
+		DrawSelectedEntityArrow();
+		DrawSelectedEntityInfo();
+		DrawTownCenterInfo();
+	}
+
+	private void DrawControls()
+	{
+		GUILayout.BeginArea(new Rect(10, 10, 250, 220), GUI.skin.box);
+
+		GUILayout.Label("Controls");
+		GUILayout.Label("RIGHT = Next Entity");
+		GUILayout.Label("LEFT = Previous Entity");
+		GUILayout.Label("1 = Chop Wood");
+		GUILayout.Label("2 = Fish");
+		GUILayout.Label("3 = Mine Gold");
+		GUILayout.Label("0 = Idle");
+
+		GUILayout.Space(10);
+
+		if (GUILayout.Button("Split Villagers Jobs"))
+		{
+			logic.SplitVillagersJobs();
+		}
+
+		GUILayout.EndArea();
+	}
+
+	private void InitEntityRendering()
+	{
+		entityMatrices.Clear();
+		entityTypesCache.Clear();
+
+		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
+			logic.Simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+		ConcurrentDictionary<uint, EntityTypeComponent> types = logic.Simulation.Ecs.GetComponents<EntityTypeComponent>();
+
+		foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
+		{
+			uint entityId = kvp.Key;
+
+			if (!types.TryGetValue(entityId, out EntityTypeComponent typeComponent))
+			{
+				continue;
+			}
+
+			EntityType type = typeComponent.EntityType;
+
+			if (!entityMatrices.ContainsKey(type))
+			{
+				entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
+			}
+
+			entityTypesCache[entityId] = type;
+			entityMatrices[type][entityId] = BuildMatrix(kvp.Value.Position);
+		}
+	}
+
+	private void UpdateEntityMatrices()
+	{
+		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
+			logic.Simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+		foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
+		{
+			uint entityId = kvp.Key;
+
+			if (!entityTypesCache.TryGetValue(entityId, out EntityType type))
+			{
+				continue;
+			}
+
+			if (!entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> matrices))
+			{
+				continue;
+			}
+
+			matrices[entityId] = BuildMatrix(kvp.Value.Position);
+		}
+	}
+
+	private void DrawEntities()
+	{
+		int batchSize =
+			1023;
+
+		DrawEntityBatch(EntityType.Villager, villagerMesh, villagerMaterial, batchSize);
+		DrawEntityBatch(EntityType.Builder, builderMesh, builderMaterial, batchSize);
+		DrawEntityBatch(EntityType.Caravan, caravanMesh, caravanMaterial, batchSize);
+
+		DrawEntityBatch(EntityType.Rabbit, bunnyMesh, bunnyMaterial, batchSize);
+		DrawEntityBatch(EntityType.Lion, lionMesh, lionMaterial, batchSize);
+
+		DrawEntityBatch(EntityType.Tree, treeMesh, treeMaterial, batchSize);
+		DrawEntityBatch(EntityType.DeadTree, deadTreeMesh, deadTreeMaterial, batchSize);
+		DrawEntityBatch(EntityType.GoldMine, mineMesh, mineMaterial, batchSize);
+		DrawEntityBatch(EntityType.Fish, fishMesh, fishMaterial, batchSize);
+
+		DrawEntityBatch(EntityType.TownCenter, townCenterMesh, townCenterMaterial, batchSize);
+		DrawEntityBatch(EntityType.Tower, towerMesh, towerMaterial, batchSize);
+	}
+
+	private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)
+	{
+		if (!entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> dict))
+		{
+			return;
+		}
+
+		if (dict.Count == 0)
+		{
+			return;
+		}
+
+		List<Matrix4x4> matrices = new List<Matrix4x4>(dict.Values);
+
+		for (int i = 0; i < matrices.Count; i += batchSize)
+		{
+			int count = Mathf.Min(batchSize, matrices.Count - i);
+
+			Graphics.DrawMeshInstanced(mesh, 0, material, matrices.GetRange(i, count));
+		}
+	}
+
+	private Matrix4x4 BuildMatrix(CoordinateType pos)
+	{
+		return Matrix4x4.TRS(new Vector3(pos.X, 1f, pos.Y), Quaternion.identity, Vector3.one);
+	}
+
+	private void DrawSelectedEntityArrow()
+	{
+		if (logic.SelectedEntityIndex == -1)
+		{
+			return;
+		}
+
+		if (logic.SelectedEntityIndex >= logic.SelectableEntities.Count)
+		{
+			return;
+		}
+
+		uint entity = logic.SelectableEntities[logic.SelectedEntityIndex];
+
+		if (!logic.Simulation.Ecs.TryGetComponent(entity, out PositionComponent<CoordinateType> position))
+		{
+			return;
+		}
+
+		Vector3 worldPosition = new Vector3(position.Position.X, 2.5f, position.Position.Y);
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(worldPosition);
+
+		if (screenPosition.z < 0f)
+		{
+			return;
+		}
+
+		float size = 40f;
+
+		Rect rect = new Rect(screenPosition.x - size * 0.5f, Screen.height - screenPosition.y - size, size, size);
+		GUIStyle style = new GUIStyle(GUI.skin.label);
+
+		style.fontSize = 32;
+		style.alignment = TextAnchor.MiddleCenter;
+
+		GUI.Label(rect, "▼", style);
+	}
+
+	private void DrawSelectedEntityInfo()
+	{
+		if (logic.SelectedEntityIndex == -1)
+		{
+			return;
+		}
+
+		if (logic.SelectedEntityIndex >= logic.SelectableEntities.Count)
+		{
+			return;
+		}
+
+		uint entity = logic.SelectableEntities[logic.SelectedEntityIndex];
+
+		if (!logic.Simulation.Ecs.TryGetComponent(entity, out EntityTypeComponent entityType))
+		{
+			return;
+		}
+
+		GUILayout.BeginArea(new Rect(Screen.width - 220, 10, 220, 220), GUI.skin.box);
+
+		GUILayout.Label($"Entity: {entity}");
+		GUILayout.Label($"Type: {entityType.EntityType}");
+
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out FSMComponent fsm))
+		{
+			GUILayout.Label($"State: {fsm.currentBehaviour}");
+		}
+
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out JobComponent job))
+		{
+			GUILayout.Label($"Profession: {job.Profession}");
+			GUILayout.Label($"Current Action: {job.CurrentAction}");
+		}
+
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out InventoryComponent inventory))
+		{
+			GUILayout.Label($"Wood: {inventory.Wood}/{inventory.MaxWood}");
+			GUILayout.Label($"Gold: {inventory.Gold}/{inventory.MaxGold}");
+			GUILayout.Label($"Food: {inventory.Food}/{inventory.MaxFood}");
+		}
+
+		GUILayout.EndArea();
+	}
+
+	private void DrawTownCenterInfo()
+	{
+		if (logic.TownCenterEntity == 0)
+		{
+			return;
+		}
+
+		if (!logic.Simulation.Ecs.TryGetComponent(logic.TownCenterEntity, out InventoryComponent inventory))
+		{
+			return;
+		}
+
+		GUILayout.BeginArea(new Rect(10, Screen.height - 120, 220, 100), GUI.skin.box);
+
+		GUILayout.Label("Town Center");
+
+		GUILayout.Space(5);
+
+		GUILayout.Label($"Wood: {inventory.Wood}");
+		GUILayout.Label($"Gold: {inventory.Gold}");
+		GUILayout.Label($"Food: {inventory.Food}");
+
+		GUILayout.EndArea();
+	}
+
+	private void BuildGridMatrices()
+	{
+		matricesByType.Clear();
+		matricesByType[NodeType.Plain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Mountain] = new List<Matrix4x4>();
+		matricesByType[NodeType.Sand] = new List<Matrix4x4>();
+		matricesByType[NodeType.Lagoon] = new List<Matrix4x4>();
+
+		GridGraphComponent graph = Graph;
+
+		foreach (uint nodeEntity in graph.Nodes)
+		{
+			NodeCoordinateComponent<CoordinateType> coordinate =
+				logic.Simulation.Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+
+			NodeTypeComponent type = logic.Simulation.Ecs.GetComponent<NodeTypeComponent>(nodeEntity);
+
+			Matrix4x4 matrix = Matrix4x4.TRS(new Vector3(coordinate.Coordinate.X, 0f, coordinate.Coordinate.Y), Quaternion.identity,
+				Vector3.one * 0.10f);
+
+			matricesByType[type.NodeType].Add(matrix);
+		}
+	}
+
+	private void DrawGrid()
+	{
+		int batchSize = 1023;
+		DrawByType(NodeType.Plain, plainMaterial, batchSize);
+		DrawByType(NodeType.Mountain, mountainMaterial, batchSize);
+		DrawByType(NodeType.Sand, sandMaterial, batchSize);
+		DrawByType(NodeType.Lagoon, lagoonMaterial, batchSize);
+	}
+
+	private void DrawByType(NodeType type, Material material, int batchSize)
+	{
+		List<Matrix4x4> matrices = matricesByType[type];
+
+		for (int i = 0; i < matrices.Count; i += batchSize)
+		{
+			int count = Mathf.Min(batchSize, matrices.Count - i);
+			Graphics.DrawMeshInstanced(gridMesh, 0, material, matrices.GetRange(i, count));
+		}
+	}
+
+	private void OnDestroy()
+	{
+		if (eventBus != null)
+		{
+			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+		}
+	}
+
+	private void OnEntityDestroyed(in EntityDestroyedEvent evt)
+	{
+		if (!entityTypesCache.TryGetValue(evt.EntityId, out EntityType type))
+		{
+			return;
+		}
+
+		if (entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> matrices))
+		{
+			matrices.Remove(evt.EntityId);
+		}
+
+		entityTypesCache.Remove(evt.EntityId);
+	}
+}

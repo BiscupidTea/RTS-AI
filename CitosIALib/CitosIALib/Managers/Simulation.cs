@@ -85,6 +85,8 @@ namespace CitosIALib
 			CreateVillager(centerX, centerY - 1, townCenterId);
 
 			CreateCaravan(centerX, centerY - 2, townCenterId);
+			
+			CreateBuilder(centerX, centerY + 2, townCenterId);
 
 			CreateForest();
 			CreateGoldMines();

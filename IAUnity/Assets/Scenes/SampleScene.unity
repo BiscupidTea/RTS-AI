@@ -486,6 +486,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1570583754}
   - component: {fileID: 1570583753}
+  - component: {fileID: 1570583756}
+  - component: {fileID: 1570583755}
   m_Layer: 0
   m_Name: Simulation
   m_TagString: Untagged
@@ -505,34 +507,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7cd718d7c320ed4bbd7365ca4ef2be9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationUnity
-  seed: 282828
-  villagerMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  villagerMaterial: {fileID: 2100000, guid: b1c20a35bd83f5d4daa15575c9475aa4, type: 2}
-  BuilderMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  BuilderMaterial: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
-  CaravanMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  CaravanMaterial: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
-  BunnyMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  BunnyMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
-  LionMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  LionMaterial: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
-  TreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  TreeMaterial: {fileID: 2100000, guid: ee3e97f360f9f7d43a96aa3d619e98f3, type: 2}
-  DeadTreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  DeadTreeMaterial: {fileID: 2100000, guid: f929359b468f22c44b3108aa268098c1, type: 2}
-  MineMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  MineMaterial: {fileID: 2100000, guid: cbefa7f6ffb9ed747b84382caccbace5, type: 2}
-  FishMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  FishMaterial: {fileID: 2100000, guid: d4f7056d3b9e0b24db92adb005b355bd, type: 2}
-  TownCenterMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  TownCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
-  TowerMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  TowerMaterial: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
-  gridMesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
-  plainMaterial: {fileID: 2100000, guid: e8c1ed71ba5534942bfacee7e57450e7, type: 2}
-  mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}
-  sandMaterial: {fileID: 2100000, guid: b224121d4bbb01d498b5df2c30c20f53, type: 2}
-  lagoonMaterial: {fileID: 2100000, guid: b34f6d664e8920d4b967791d2e985bb1, type: 2}
+  logic: {fileID: 1570583756}
+  rendererSystem: {fileID: 1570583755}
 --- !u!4 &1570583754
 Transform:
   m_ObjectHideFlags: 0
@@ -548,6 +524,58 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1570583755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570583752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe3f2306ac0944ab8246f3e0abe7b0b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulationRenderer
+  villagerMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  villagerMaterial: {fileID: 2100000, guid: b1c20a35bd83f5d4daa15575c9475aa4, type: 2}
+  builderMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  builderMaterial: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
+  caravanMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+  caravanMaterial: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
+  bunnyMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  bunnyMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
+  lionMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  lionMaterial: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
+  treeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  treeMaterial: {fileID: 2100000, guid: ee3e97f360f9f7d43a96aa3d619e98f3, type: 2}
+  deadTreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  deadTreeMaterial: {fileID: 2100000, guid: f929359b468f22c44b3108aa268098c1, type: 2}
+  mineMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  mineMaterial: {fileID: 2100000, guid: cbefa7f6ffb9ed747b84382caccbace5, type: 2}
+  fishMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  fishMaterial: {fileID: 2100000, guid: d4f7056d3b9e0b24db92adb005b355bd, type: 2}
+  townCenterMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  townCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
+  towerMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+  towerMaterial: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
+  gridMesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
+  plainMaterial: {fileID: 2100000, guid: e8c1ed71ba5534942bfacee7e57450e7, type: 2}
+  mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}
+  sandMaterial: {fileID: 2100000, guid: b224121d4bbb01d498b5df2c30c20f53, type: 2}
+  lagoonMaterial: {fileID: 2100000, guid: b34f6d664e8920d4b967791d2e985bb1, type: 2}
+--- !u!114 &1570583756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570583752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47853e112fd1496d838aded04a58231f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulationLogic
+  seed: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
