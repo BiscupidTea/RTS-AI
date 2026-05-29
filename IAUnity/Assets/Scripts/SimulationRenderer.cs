@@ -48,6 +48,12 @@ public class SimulationRenderer : MonoBehaviour
 	public Material mountainMaterial;
 	public Material sandMaterial;
 	public Material lagoonMaterial;
+	
+	[Header("Ghost")]
+	public Material towerGhostMaterial;
+
+	[SerializeField]
+	private Collider groundCollider;
 
 	private readonly Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
 	private readonly Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices = new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
@@ -77,6 +83,8 @@ public class SimulationRenderer : MonoBehaviour
 
 		eventBus = ServiceProvider.Instance.GetService<EventBus>();
 		eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+		eventBus.Subscribe<ComponentAddedEvent<PositionComponent<CoordinateType>>>(OnPositionAdded);
+		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 
 		BuildGridMatrices();
 		InitEntityRendering();
@@ -87,6 +95,7 @@ public class SimulationRenderer : MonoBehaviour
 		UpdateEntityMatrices();
 		DrawGrid();
 		DrawEntities();
+		DrawTowerPreview();
 	}
 
 	public void DrawGUI()
@@ -99,7 +108,7 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawControls()
 	{
-		GUILayout.BeginArea(new Rect(10, 10, 250, 220), GUI.skin.box);
+		GUILayout.BeginArea(new Rect(10, 10, 250, 320), GUI.skin.box);
 
 		GUILayout.Label("Controls");
 		GUILayout.Label("RIGHT = Next Entity");
@@ -115,8 +124,46 @@ public class SimulationRenderer : MonoBehaviour
 		{
 			logic.SplitVillagersJobs();
 		}
+		
+		GUILayout.Space(10);
+
+		if (GUILayout.Button("Create Tower"))
+		{
+			logic.ToggleTowerPlacement();
+		}
+
+		if (logic.IsCreatingTower)
+		{
+			GUILayout.Label("Select tower position");
+		}
 
 		GUILayout.EndArea();
+	}
+	
+	private void DrawTowerPreview()
+	{
+		if (!logic.IsCreatingTower)
+		{
+			return;
+		}
+
+		CoordinateType position =
+			logic.CurrentTowerPreviewPosition;
+
+		Matrix4x4 matrix =
+			Matrix4x4.TRS(
+				new Vector3(
+					position.X,
+					1f,
+					position.Y),
+				Quaternion.identity,
+				Vector3.one);
+
+		Graphics.DrawMesh(
+			towerMesh,
+			matrix,
+			towerGhostMaterial,
+			0);
 	}
 
 	private void InitEntityRendering()
@@ -371,12 +418,52 @@ public class SimulationRenderer : MonoBehaviour
 			Graphics.DrawMeshInstanced(gridMesh, 0, material, matrices.GetRange(i, count));
 		}
 	}
+	
+	private void OnPositionAdded(in ComponentAddedEvent<PositionComponent<CoordinateType>> evt)
+	{
+		uint entityId = evt.EntityId;
+
+		if (!logic.Simulation.Ecs.TryGetComponent(entityId, out EntityTypeComponent typeComponent))
+		{
+			return;
+		}
+
+		EntityType type = typeComponent.EntityType;
+		if (!entityMatrices.ContainsKey(type))
+		{
+			entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
+		}
+
+		entityTypesCache[entityId] = type;
+		entityMatrices[type][entityId] = BuildMatrix(evt.Component.Position);
+	}
+
+	private void OnEntityTypeAdded(in ComponentAddedEvent<EntityTypeComponent> evt)
+	{
+		uint entityId = evt.EntityId;
+		EntityType type = evt.Component.EntityType;
+
+		if (!logic.Simulation.Ecs.TryGetComponent(entityId, out PositionComponent<CoordinateType> position))
+		{
+			return;
+		}
+
+		if (!entityMatrices.ContainsKey(type))
+		{
+			entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
+		}
+
+		entityTypesCache[entityId] = type;
+		entityMatrices[type][entityId] = BuildMatrix(position.Position);
+	}
 
 	private void OnDestroy()
 	{
 		if (eventBus != null)
 		{
 			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+			eventBus.Unsubscribe<ComponentAddedEvent<PositionComponent<CoordinateType>>>(OnPositionAdded);
+			eventBus.Unsubscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 		}
 	}
 

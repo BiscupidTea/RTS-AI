@@ -85,7 +85,7 @@ namespace CitosIALib
 			CreateVillager(centerX, centerY - 1, townCenterId);
 
 			CreateCaravan(centerX, centerY - 2, townCenterId);
-			
+
 			CreateBuilder(centerX, centerY + 2, townCenterId);
 
 			CreateForest();
@@ -283,7 +283,7 @@ namespace CitosIALib
 			job.CurrentAction = profession;
 			job.TownCenter = townCenter;
 			Ecs.AddComponent(entity, job);
-			
+
 			TransferResourcesComponent transfer = new TransferResourcesComponent();
 			transfer.SourceInventoryEntity = entity;
 			transfer.TargetInventoryEntity = townCenter;
@@ -339,7 +339,7 @@ namespace CitosIALib
 			CaravanComponent caravan = new CaravanComponent();
 			caravan.CurrentRequestEntity = 0;
 			Ecs.AddComponent(entity, caravan);
-			
+
 			TransferResourcesComponent transfer = new TransferResourcesComponent();
 			transfer.SourceInventoryEntity = 0;
 			transfer.TargetInventoryEntity = 0;
@@ -355,8 +355,6 @@ namespace CitosIALib
 
 			CreatBaseTownCenterEntity(spawnPositionX, spawnPositionY, townCenter, entity, EntityType.Builder, TraversalType.Builder, 6f,
 				JobType.Build);
-			
-			
 		}
 
 		//Buildings
@@ -390,6 +388,82 @@ namespace CitosIALib
 
 			return entity;
 		}
+
+		public bool TryCreateTower(int x, int y)
+		{
+			GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+			if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
+			{
+				Log.LogMessage("Invalid tower node");
+				return false;
+			}
+
+			NodeBlockedComponent blocked = Ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
+
+			if (blocked.IsBlocked)
+			{
+				Log.LogMessage("Tower node blocked");
+				return false;
+			}
+
+			if (HasBlockingEntityAtPosition(x, y))
+			{
+				Log.LogMessage("Tower position occupied");
+				return false;
+			}
+
+			uint entity = Ecs.CreateEntity();
+
+			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
+			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
+			position.Position = coord.Coordinate;
+			Ecs.AddComponent(entity, position);
+
+			EntityTypeComponent type = new EntityTypeComponent();
+			type.EntityType = EntityType.Tower;
+			Ecs.AddComponent(entity, type);
+
+			Log.LogMessage("Tower created");
+			return true;
+
+			bool HasBlockingEntityAtPosition(int x, int y)
+			{
+				ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
+				ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
+
+				foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> pair in positions)
+				{
+					uint entity = pair.Key;
+
+					if (!types.TryGetValue(entity, out EntityTypeComponent type))
+					{
+						continue;
+					}
+
+					EntityType entityType = type.EntityType;
+
+					if (entityType != EntityType.Tree &&
+					    entityType != EntityType.GoldMine &&
+					    entityType != EntityType.TownCenter &&
+					    entityType != EntityType.Tower)
+					{
+						continue;
+					}
+
+					CoordinateType position = pair.Value.Position;
+
+					if ((int)position.X != x || (int)position.Y != y)
+					{
+						continue;
+					}
+
+					return true;
+				}
+
+				return false;
+			}
+		}
+
 
 		//Resources
 		private uint CreateTree(int x, int y)
