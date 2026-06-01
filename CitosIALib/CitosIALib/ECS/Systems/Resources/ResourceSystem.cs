@@ -98,7 +98,7 @@ namespace CitosIALib.ECS.Systems
 
 			bool hasFreeSlot = false;
 
-			foreach (ResourceSlot slot in resource.Slots)
+			foreach (ReservationSlot slot in resource.Slots)
 			{
 				if (slot.WorkerId != 0)
 				{
@@ -114,7 +114,6 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				hasFreeSlot = true;
-
 				break;
 			}
 
@@ -123,9 +122,20 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
+			bool wasEnabled = seed.Enabled;
+
 			seed.Enabled = hasFreeSlot;
 
-			if (entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
+			if (!entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
+			{
+				return;
+			}
+
+			if (!wasEnabled && hasFreeSlot)
+			{
+				VoronoiUtility.MarkDirtyByEntityType(voronoiMapComponents, type.EntityType);
+			}
+			else
 			{
 				VoronoiUtility.MarkSeedDirty(voronoiMapComponents, type.EntityType, resourceEntity);
 			}
@@ -162,6 +172,10 @@ namespace CitosIALib.ECS.Systems
 			voronoiSeedComponents = null;
 			voronoiMapComponents = null;
 			entityTypeComponents = null;
+		}
+		
+		public override void Dispose()
+		{
 		}
 	}
 }

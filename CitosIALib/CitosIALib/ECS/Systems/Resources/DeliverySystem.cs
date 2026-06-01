@@ -108,5 +108,9 @@ namespace CitosIALib.ECS.Systems
 
 			movementComponents = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

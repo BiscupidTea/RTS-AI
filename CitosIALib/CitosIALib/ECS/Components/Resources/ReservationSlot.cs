@@ -1,6 +1,6 @@
 namespace CitosIALib.ECS.Components
 {
-	public struct ResourceSlot
+	public struct ReservationSlot
 	{
 		public uint NodeId;
 		public uint WorkerId;

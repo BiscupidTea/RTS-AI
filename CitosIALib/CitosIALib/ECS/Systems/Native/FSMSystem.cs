@@ -71,5 +71,9 @@ namespace CitosIALib.ECS.Systems
 		{
 			fsmComponents = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

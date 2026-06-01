@@ -30,5 +30,9 @@ namespace CitosIALib.ECS.Systems
 		{
 			pendingToDestroy = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

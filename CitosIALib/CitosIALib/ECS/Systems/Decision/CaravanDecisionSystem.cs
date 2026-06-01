@@ -190,5 +190,9 @@ namespace CitosIALib.ECS.Systems
 
 			transferResourcesComponents = null;
 		}
+
+		public override void Dispose()
+		{
+		}
 	}
 }

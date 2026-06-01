@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
+using CitosIALib.Events;
 using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
@@ -27,9 +28,14 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, NodeCostComponent> nodeCostComponents;
 
 		private GridGraphComponent gridGraphComponent;
+		private EventBus eventBus;
 
 		public override void Initialize()
 		{
+			eventBus = ServiceProvider.Instance.GetService<EventBus>();
+
+			eventBus.Subscribe<ComponentAddedEvent<VoronoiSeedComponent>>(OnSeedAdded);
+			eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -59,7 +65,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.IsDirty)
 				{
-					//Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType.ToString()}");
+					Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType}");
 
 					BuildMap(map);
 
@@ -71,14 +77,14 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.DirtySeeds.Count > 0)
 				{
-					//Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
-
+					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
+					
 					PartialRebuild(map);
 
 					map.DirtySeeds.Clear();
-
-					MarkDisabledSeedsAsDestroyable(map);
 				}
+
+				MarkDisabledSeedsAsDestroyable(map);
 			});
 		}
 
@@ -93,6 +99,12 @@ namespace CitosIALib.ECS.Systems
 
 			nodeTypeComponents = null;
 			nodeCostComponents = null;
+		}
+		
+		public override void Dispose()
+		{
+			eventBus.Unsubscribe<ComponentAddedEvent<VoronoiSeedComponent>>(OnSeedAdded);
+			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 		}
 		
 		private void MarkDisabledSeedsAsDestroyable(VoronoiMapComponent map)
@@ -326,6 +338,40 @@ namespace CitosIALib.ECS.Systems
 
 					open.Enqueue(new VoronoiNode { Index = nextIndex, Cost = newCost }, newCost);
 				}
+			}
+		}
+		
+		private void OnSeedAdded(in ComponentAddedEvent<VoronoiSeedComponent> data)
+		{
+			if (!EcsManager.TryGetComponent(data.EntityId, out EntityTypeComponent type))
+			{
+				return;
+			}
+
+			MarkMapsDirty(type.EntityType);
+		}
+		
+		private void OnEntityDestroyed(in EntityDestroyedEvent data)
+		{
+			ConcurrentDictionary<uint, VoronoiMapComponent> maps =
+				EcsManager.GetComponents<VoronoiMapComponent>();
+
+			VoronoiUtility.MarkSeedDirty(maps, data.EntityType, data.EntityId);
+		}
+		
+		private void MarkMapsDirty(EntityType entityType)
+		{
+			ConcurrentDictionary<uint, VoronoiMapComponent> maps = EcsManager.GetComponents<VoronoiMapComponent>();
+			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
+			{
+				VoronoiMapComponent map = pair.Value;
+
+				if (map.Key.TargetEntityType != entityType)
+				{
+					continue;
+				}
+
+				map.IsDirty = true;
 			}
 		}
 	}

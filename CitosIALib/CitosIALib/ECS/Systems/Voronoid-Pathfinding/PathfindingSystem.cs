@@ -161,5 +161,9 @@ namespace CitosIALib.ECS.Systems
 			nodeCostComponents = null;
 			nodeNeighboursComponents = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

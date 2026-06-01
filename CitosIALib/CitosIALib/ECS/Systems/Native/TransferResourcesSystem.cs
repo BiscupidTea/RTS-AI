@@ -91,5 +91,9 @@ namespace CitosIALib.ECS.Systems
 			transferComponents = null;
 			inventoryComponents = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

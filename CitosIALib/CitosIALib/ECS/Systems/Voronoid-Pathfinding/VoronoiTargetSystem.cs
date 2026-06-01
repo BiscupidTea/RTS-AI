@@ -168,6 +168,11 @@ namespace CitosIALib.ECS.Systems
 			resourceSourceComponents = null;
 		}
 
+		public override void Dispose()
+		{
+			
+		}
+
 		private bool TryGetMap(VoronoiKey key, out VoronoiMapComponent result)
 		{
 			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMapComponents)

@@ -153,7 +153,7 @@ namespace CitosIALib.ECS.Systems
 			{
 				for (int i = 0; i < resource.Slots.Length; i++)
 				{
-					ResourceSlot slot = resource.Slots[i];
+					ReservationSlot slot = resource.Slots[i];
 
 					if (slot.WorkerId != entity)
 					{
@@ -174,7 +174,6 @@ namespace CitosIALib.ECS.Systems
 			}
 
 			reservation.ResourceId = 0;
-			reservation.SlotNodeId = 0;
 		}
 
 		private bool IsInventoryFull(JobComponent job, InventoryComponent inventory)
@@ -315,6 +314,10 @@ namespace CitosIALib.ECS.Systems
 			resourceReservationComponents = null;
 			resourceSourceComponents = null;
 			transferResourcesComponents = null;
+		}
+		
+		public override void Dispose()
+		{
 		}
 	}
 }

@@ -13,5 +13,6 @@ namespace CitosIALib.ECS
 		public abstract void PreExecute(float deltaTime);
 		public abstract void Execute(float deltaTime);
 		public abstract void PostExecute(float deltaTime);
+		public abstract void Dispose();
 	}
 }

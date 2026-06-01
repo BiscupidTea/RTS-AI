@@ -51,5 +51,9 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityDependencyComponents = null;
 		}
+		
+		public override void Dispose()
+		{
+		}
 	}
 }

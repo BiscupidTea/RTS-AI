@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 
 namespace CitosIALib.ECS.Systems
 {
-	public class ResourceReservationSystem<CoordType> : ECSSystem
+	public sealed class ResourceReservationSystem<CoordType> : ECSSystem
 		where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 	{
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
@@ -75,7 +74,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					for (int i = 0; i < resource.Slots.Length; i++)
 					{
-						ResourceSlot slot = resource.Slots[i];
+						ReservationSlot slot = resource.Slots[i];
 
 						if (slot.WorkerId != 0)
 						{
@@ -104,7 +103,6 @@ namespace CitosIALib.ECS.Systems
 						}
 
 						reservation.ResourceId = resourceEntity;
-						reservation.SlotNodeId = slot.NodeId;
 
 						gather.TargetResourceEntity = resourceEntity;
 
@@ -135,6 +133,10 @@ namespace CitosIALib.ECS.Systems
 			resourceSourceComponents = null;
 			resourceReservationComponents = null;
 			nodeBlockedComponents = null;
+		}
+		
+		public override void Dispose()
+		{
 		}
 	}
 }

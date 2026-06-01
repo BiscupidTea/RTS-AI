@@ -110,7 +110,7 @@ namespace CitosIALib.ECS
 				Log.LogMessage($"Entity destroyed: {entityId} = {entityType}");
 
 				eventBus.Raise<EntityDestroyedEvent>(entityId, entityType, position);
-				
+
 				foreach (KeyValuePair<Type, object> pair in components)
 				{
 					IDictionary dictionary = (IDictionary)pair.Value;
@@ -123,16 +123,9 @@ namespace CitosIALib.ECS
 			where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);
-
-			object dictObj = components.GetOrAdd(
-				type,
-				t => new ConcurrentDictionary<uint, ComponentType>());
-
-			ConcurrentDictionary<uint, ComponentType> dict =
-				(ConcurrentDictionary<uint, ComponentType>)dictObj;
-
+			object dictObj = components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
+			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
 			component.EntityOwnerID = entityID;
-
 			dict[entityID] = component;
 
 			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
@@ -141,18 +134,14 @@ namespace CitosIALib.ECS
 		public bool HasComponent<ComponentType>(uint entityID)
 			where ComponentType : ECSComponent
 		{
-			ConcurrentDictionary<uint, ComponentType> dict =
-				(ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
-
+			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
 			return dict.ContainsKey(entityID);
 		}
 
 		public ComponentType GetComponent<ComponentType>(uint entityID)
 			where ComponentType : ECSComponent
 		{
-			ConcurrentDictionary<uint, ComponentType> dict =
-				(ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
-
+			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
 			return dict[entityID];
 		}
 
@@ -162,11 +151,8 @@ namespace CitosIALib.ECS
 
 			if (!components.TryGetValue(type, out object componentDict))
 			{
-				ConcurrentDictionary<uint, ComponentType> newDictionary =
-					new ConcurrentDictionary<uint, ComponentType>();
-
+				ConcurrentDictionary<uint, ComponentType> newDictionary = new ConcurrentDictionary<uint, ComponentType>();
 				components[type] = newDictionary;
-
 				return newDictionary;
 			}
 
@@ -184,9 +170,7 @@ namespace CitosIALib.ECS
 				return false;
 			}
 
-			ConcurrentDictionary<uint, ComponentType> dict =
-				(ConcurrentDictionary<uint, ComponentType>)dictObj;
-
+			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
 			if (!dict.TryGetValue(entityID, out component))
 			{
 				return false;
@@ -199,9 +183,7 @@ namespace CitosIALib.ECS
 		{
 			List<uint> entitiesFound = new List<uint>();
 
-			if (!components.TryGetValue(
-				    typeof(EntityTypeComponent),
-				    out object dictObj))
+			if (!components.TryGetValue(typeof(EntityTypeComponent), out object dictObj))
 			{
 				return entitiesFound;
 			}
