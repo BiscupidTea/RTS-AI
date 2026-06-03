@@ -103,7 +103,6 @@ namespace CitosIALib.ECS.Systems
 						}
 
 						reservation.ResourceId = resourceEntity;
-
 						gather.TargetResourceEntity = resourceEntity;
 
 						movement.TargetId = slot.NodeId;

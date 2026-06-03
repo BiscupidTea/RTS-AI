@@ -48,6 +48,8 @@ namespace CitosIALib
 
 			Ecs.RegisterSystem(new BuilderDecisionSystem());
 			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>());
+			Ecs.RegisterSystem(new ConstructionBuildSystem());
+			Ecs.RegisterSystem(new BuildingSystem());
 
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
@@ -341,9 +343,9 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.Build));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 0, 20, 20, 20));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(20, 20, 20, 20, 20, 20));
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateBuilderComponent());
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateBuilderComponent(1f));
 		}
 
 		//Buildings
@@ -361,7 +363,7 @@ namespace CitosIALib
 
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 0, int.MaxValue, int.MaxValue, int.MaxValue));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(200, 200, 200, int.MaxValue, int.MaxValue, int.MaxValue));
 			return entity;
 		}
 
@@ -402,7 +404,7 @@ namespace CitosIALib
 			TryAddSlotResources(x, y, graph, slots);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateConstructionSite(EcsEntityComponent.CreateSlots(slots)));
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateConstructionProgress(100, 50));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateConstructionProgress(40, 40));
 
 			return entity;
 		}

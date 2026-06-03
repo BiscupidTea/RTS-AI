@@ -4,8 +4,11 @@ namespace CitosIALib.ECS.Components
 	{
 		public int RequiredWood;
 		public int RequiredGold;
-
-		public int CurrentWood;
-		public int CurrentGold;
+		
+		public int ConsumedWood;
+		public int ConsumedGold;
+		
+		public float ProgressPercent;
+		public bool Completed;
 	}
 }

@@ -233,7 +233,7 @@ namespace CitosIALib.ECS.Systems
 
 			if (inventory.Food <= 0)
 			{
-				StartStrike(fsm, entityId);
+				StartStrike(fsm, inventory, entityId);
 				return;
 			}
 
@@ -242,7 +242,7 @@ namespace CitosIALib.ECS.Systems
 			gather.GatheredSinceLastMeal = 0;
 		}
 
-		private void StartStrike(FSMComponent fsm, uint entity)
+		private void StartStrike(FSMComponent fsm, InventoryComponent inventory, uint entity)
 		{
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
 
@@ -251,7 +251,7 @@ namespace CitosIALib.ECS.Systems
 			request.RequesterEntity = entity;
 
 			request.ResourceType = ResourceType.Food;
-			request.Amount = 15;
+			request.Amount = inventory.MaxFood;
 			
 			request.Reserved = false;
 			request.Completed = false;

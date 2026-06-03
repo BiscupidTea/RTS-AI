@@ -12,6 +12,8 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
 		private ConcurrentDictionary<uint, BuilderComponent> builderComponents;
+		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
+		private ConcurrentDictionary<uint, ConstructionProgressComponent> constructionProgressComponents;
 
 		public override void Initialize()
 		{
@@ -24,6 +26,8 @@ namespace CitosIALib.ECS.Systems
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			builderComponents = EcsManager.GetComponents<BuilderComponent>();
+			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
+			constructionProgressComponents = EcsManager.GetComponents<ConstructionProgressComponent>();
 		}
 
 		public override void Execute(float deltaTime)
@@ -52,13 +56,32 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
+				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+				{
+					return;
+				}
+
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
+				HandleSearchConstruction(fsm, builder);
+				
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+				
 				HandleCompletedConstruction(fsm, job, builder);
 
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+				
+				HandleStrike(fsm, builder, inventory);
+				
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
@@ -67,26 +90,86 @@ namespace CitosIALib.ECS.Systems
 				HandleMoveToConstruction(entity, fsm, builder);
 			});
 		}
+		
+		private void HandleSearchConstruction(FSMComponent fsm, BuilderComponent builder)
+		{
+			if (fsm.currentBehaviour != Behaviours.Idle)
+			{
+				return;
+			}
 
-		private void HandleCompletedConstruction(FSMComponent fsm, JobComponent job, BuilderComponent builder)
+			if (builder.TargetConstructionSite != 0)
+			{
+				return;
+			}
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+		}
+
+		private void HandleCompletedConstruction(
+			FSMComponent fsm,
+			JobComponent job,
+			BuilderComponent builder)
 		{
 			if (builder.TargetConstructionSite == 0)
 			{
 				return;
 			}
 
-			if (builder.ProgressPercent < 100)
+			if (positionComponents.ContainsKey(builder.TargetConstructionSite))
 			{
 				return;
 			}
 
 			builder.TargetConstructionSite = 0;
-			builder.ProgressPercent = 0;
+			builder.ReservedSlotNode = 0;
 			builder.ProgressTimer = 0;
 
 			job.CurrentAction = job.Profession;
 
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+		}
+
+		private void HandleStrike(FSMComponent fsm, BuilderComponent builder, InventoryComponent inventory)
+		{
+			if (fsm.currentBehaviour != Behaviours.Strike)
+			{
+				return;
+			}
+
+			if (builder.TargetConstructionSite == 0)
+			{
+				return;
+			}
+
+			if (!constructionProgressComponents.TryGetValue(builder.TargetConstructionSite, out ConstructionProgressComponent progress))
+			{
+				return;
+			}
+
+			float nextPercent = progress.ProgressPercent + 1f;
+			int targetWood = (int)(progress.RequiredWood * (nextPercent / 100f));
+			int targetGold = (int)(progress.RequiredGold * (nextPercent / 100f));
+
+			int woodNeeded = targetWood - progress.ConsumedWood;
+			int goldNeeded = targetGold - progress.ConsumedGold;
+
+			if (inventory.Food < 1)
+			{
+				return;
+			}
+
+			if (inventory.Wood < woodNeeded)
+			{
+				return;
+			}
+
+			if (inventory.Gold < goldNeeded)
+			{
+				return;
+			}
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 		}
 
 		private void HandleMoveToConstruction(uint entity, FSMComponent fsm, BuilderComponent builder)
@@ -101,17 +184,18 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
-			if (!positionComponents.TryGetValue(builder.TargetConstructionSite, out PositionComponent<CoordinateType> targetPos))
+			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> selfPosition))
 			{
 				return;
 			}
 
-			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> selfPos))
+			if (!positionComponents.TryGetValue(builder.TargetConstructionSite, out PositionComponent<CoordinateType> slotPosition))
 			{
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 				return;
 			}
 
-			float distance = selfPos.Position.DistanceTo(targetPos.Position);
+			float distance = selfPosition.Position.DistanceTo(slotPosition.Position);
 
 			if (distance > 1f)
 			{
@@ -128,6 +212,8 @@ namespace CitosIALib.ECS.Systems
 			positionComponents = null;
 			fsmComponents = null;
 			builderComponents = null;
+			inventoryComponents = null;
+			constructionProgressComponents = null;
 		}
 
 		public override void Dispose()

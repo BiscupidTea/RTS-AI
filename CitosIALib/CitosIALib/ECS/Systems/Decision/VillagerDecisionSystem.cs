@@ -127,14 +127,12 @@ namespace CitosIALib.ECS.Systems
 
 			if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
 			{
-				Log.LogMessage("Not find position for target");
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 				return;
 			}
 
 			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
 			{
-				Log.LogMessage("Not find position for entity");
 				return;
 			}
 

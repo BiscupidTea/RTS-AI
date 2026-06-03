@@ -107,6 +107,7 @@ public class SimulationRenderer : MonoBehaviour
 		DrawSelectedEntityArrow();
 		DrawSelectedEntityInfo();
 		DrawTownCenterInfo();
+		DrawConstructionSitesProgress();
 	}
 
 	private void DrawControls()
@@ -352,6 +353,50 @@ public class SimulationRenderer : MonoBehaviour
 		}
 
 		GUILayout.EndArea();
+	}
+	
+	private void DrawConstructionSitesProgress()
+	{
+		ConcurrentDictionary<uint, ConstructionProgressComponent> progressComponents =
+			logic.Simulation.Ecs.GetComponents<ConstructionProgressComponent>();
+
+		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
+			logic.Simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+		foreach (KeyValuePair<uint, ConstructionProgressComponent> pair in progressComponents)
+		{
+			uint entity = pair.Key;
+
+			if (!positions.TryGetValue(entity, out PositionComponent<CoordinateType> position))
+			{
+				continue;
+			}
+
+			ConstructionProgressComponent progress = pair.Value;
+
+			Vector3 worldPosition =
+				new Vector3(
+					position.Position.X,
+					2.0f,
+					position.Position.Y);
+
+			Vector3 screenPosition =
+				Camera.main.WorldToScreenPoint(worldPosition);
+
+			if (screenPosition.z < 0f)
+			{
+				continue;
+			}
+
+			Rect rect =
+				new Rect(
+					screenPosition.x - 30,
+					Screen.height - screenPosition.y - 15,
+					60,
+					20);
+
+			GUI.Label(rect, $"{progress.ProgressPercent:0}%");
+		}
 	}
 
 	private void DrawTownCenterInfo()

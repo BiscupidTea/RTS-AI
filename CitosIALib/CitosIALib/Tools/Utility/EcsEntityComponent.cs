@@ -64,7 +64,9 @@ namespace CitosIALib.Tools
 		public static VoronoiRequestComponent CreateVoronoiRequest(TraversalType traversalType)
 		{
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
-			request.TargetEntityType = EntityType.None;
+
+			request.TargetEntityType = traversalType == TraversalType.Builder ? EntityType.ConstructionSite : EntityType.None;
+
 			request.TraversalType = traversalType;
 			return request;
 		}
@@ -125,13 +127,12 @@ namespace CitosIALib.Tools
 			return caravan;
 		}
 
-		public static BuilderComponent CreateBuilderComponent()
+		public static BuilderComponent CreateBuilderComponent(float buildingTime)
 		{
 			BuilderComponent builderComponent = new BuilderComponent();
 			builderComponent.TargetConstructionSite = 0;
-			builderComponent.ProgressPercent = 0;
 			builderComponent.ProgressTimer = 0;
-			builderComponent.TimePerPercent = 30;
+			builderComponent.TimePerPercent = buildingTime;
 			return builderComponent;
 		}
 
@@ -161,7 +162,7 @@ namespace CitosIALib.Tools
 			resource.Slots = slots;
 			return resource;
 		}
-		
+
 		public static ConstructionSiteComponent CreateConstructionSite(ReservationSlot[] slots)
 		{
 			ConstructionSiteComponent component = new ConstructionSiteComponent();
@@ -173,14 +174,20 @@ namespace CitosIALib.Tools
 		{
 			return slots.ToArray();
 		}
-		
+
 		public static ConstructionProgressComponent CreateConstructionProgress(int requiredWood, int requiredGold)
 		{
 			ConstructionProgressComponent progress = new ConstructionProgressComponent();
+
 			progress.RequiredWood = requiredWood;
 			progress.RequiredGold = requiredGold;
-			progress.CurrentWood = 0;
-			progress.CurrentGold = 0;
+
+			progress.ConsumedWood = 0;
+			progress.ConsumedGold = 0;
+
+			progress.ProgressPercent = 0;
+			progress.Completed = false;
+
 			return progress;
 		}
 

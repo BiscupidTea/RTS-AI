@@ -15,7 +15,9 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphComponents;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
 		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
+		
 		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceSourceComponents;
+		private ConcurrentDictionary<uint, ConstructionSiteComponent> constructionSiteComponents;
 
 		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
@@ -37,6 +39,7 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
 			resourceSourceComponents = EcsManager.GetComponents<ResourceSourceComponent>();
+			constructionSiteComponents = EcsManager.GetComponents<ConstructionSiteComponent>();
 
 			GridGraphComponent graphLocal = null;
 
@@ -103,14 +106,11 @@ namespace CitosIALib.ECS.Systems
 
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
-					Log.LogMessage("Map not found: " + key.TargetEntityType.ToString());
+					Log.LogMessage("Map not found: " + key.TargetEntityType);
 					return;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(
-					gridGraphComponent,
-					position.Position.X,
-					position.Position.Y);
+				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
 
 				if (nodeEntity == 0)
 				{
@@ -147,10 +147,16 @@ namespace CitosIALib.ECS.Systems
 					}
 				}
 
+				bool requiresReservation =
+					resourceSourceComponents.ContainsKey(owner) ||
+					constructionSiteComponents.ContainsKey(owner);
+
 				fsm.transitionTransitionsFlag =
-					resourceSourceComponents.TryGetValue(owner, out ResourceSourceComponent resource)
+					requiresReservation
 						? TransitionsFlags.ToReserve
 						: TransitionsFlags.ToPathing;
+
+				movement.TargetId = owner;
 
 				movement.TargetId = owner;
 			});
@@ -166,11 +172,11 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = null;
 			voronoiSeedComponents = null;
 			resourceSourceComponents = null;
+			constructionSiteComponents =  null;
 		}
 
 		public override void Dispose()
 		{
-			
 		}
 
 		private bool TryGetMap(VoronoiKey key, out VoronoiMapComponent result)

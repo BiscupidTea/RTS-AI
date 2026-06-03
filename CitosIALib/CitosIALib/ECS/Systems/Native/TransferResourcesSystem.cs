@@ -44,7 +44,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-				
+
 				if (!inventoryComponents.TryGetValue(transfer.SourceInventoryEntity, out InventoryComponent sourceInventory))
 				{
 					Log.LogMessage("Failed to get source inventory entity " + transfer.SourceInventoryEntity);
@@ -56,29 +56,37 @@ namespace CitosIALib.ECS.Systems
 					Log.LogMessage("Failed to get target inventory entity " + transfer.TargetInventoryEntity);
 					return;
 				}
-				
+
+				int transferredAmount = 0;
+
 				if (transfer.Mode == ResourceTransferMode.Transfer)
 				{
 					if (transfer.TransferAll)
 					{
-						InventoryTransferUtility.TransferAll(sourceInventory, targetInventory, transfer.ResourceType);
+						transferredAmount =
+							InventoryTransferUtility.TransferAll(sourceInventory, targetInventory, transfer.ResourceType);
 					}
 					else
 					{
-						InventoryTransferUtility.Transfer(sourceInventory, targetInventory, transfer.ResourceType, transfer.Amount);
+						transferredAmount =
+							InventoryTransferUtility.Transfer(sourceInventory, targetInventory, transfer.ResourceType, transfer.Amount);
 					}
 				}
 				else if (transfer.Mode == ResourceTransferMode.Withdraw)
 				{
 					if (transfer.TransferAll)
 					{
-						InventoryTransferUtility.TransferAll(targetInventory, sourceInventory, transfer.ResourceType);
+						transferredAmount =
+							InventoryTransferUtility.TransferAll(targetInventory, sourceInventory, transfer.ResourceType);
 					}
 					else
 					{
-						InventoryTransferUtility.Transfer(targetInventory, sourceInventory, transfer.ResourceType, transfer.Amount);
+						transferredAmount =
+							InventoryTransferUtility.Transfer(targetInventory, sourceInventory, transfer.ResourceType, transfer.Amount);
 					}
 				}
+				
+				//Log.LogMessage($"[TransferSystem] Transferred={transferredAmount}");
 				
 				transfer.Completed = true;
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
@@ -91,7 +99,7 @@ namespace CitosIALib.ECS.Systems
 			transferComponents = null;
 			inventoryComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
 		}

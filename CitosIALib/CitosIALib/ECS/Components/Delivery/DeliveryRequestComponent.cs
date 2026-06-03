@@ -10,12 +10,4 @@ namespace CitosIALib.ECS.Components
 		public bool Reserved;
 		public bool Completed;
 	}
-
-	public enum ResourceType
-	{
-		None = 0,
-		Food,
-		Wood,
-		Gold
-	}
 }

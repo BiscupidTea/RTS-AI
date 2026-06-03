@@ -8,12 +8,11 @@ namespace CitosIALib.ECS.Components
 		public ResourceType ResourceType;
 
 		public int Amount;
-
+		
 		public bool TransferAll;
+		public bool Completed;
 		
 		public ResourceTransferMode Mode;
-		
-		public bool Completed;
 	}
 	
 	public enum ResourceTransferMode
