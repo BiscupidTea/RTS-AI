@@ -59,11 +59,6 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
-				{
-					return;
-				}
-
 				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
 				{
 					return;
@@ -79,82 +74,102 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (fsm.currentBehaviour == Behaviours.Idle &&
-				    (job.CurrentAction == JobType.PickUpResources || job.CurrentAction == JobType.DropOffResources))
+				if (fsm.currentBehaviour != Behaviours.Idle)
 				{
-					if (!EcsManager.TryGetComponent(caravan.CurrentRequestEntity, out DeliveryRequestComponent deliveryRequest))
-					{
-						Log.LogMessage("Invalid request entity target");
-						return;
-					}
-
-					uint entityInventory = 0;
-
-					if (job.CurrentAction == JobType.PickUpResources)
-					{
-						entityInventory = job.TownCenter;
-						transfer.Mode = ResourceTransferMode.Withdraw;
-					}
-					else if (job.CurrentAction == JobType.DropOffResources)
-					{
-						entityInventory = deliveryRequest.RequesterEntity;
-						transfer.Mode = ResourceTransferMode.Transfer;
-					}
-
-					transfer.SourceInventoryEntity = entity;
-					transfer.TargetInventoryEntity = entityInventory;
-
-					if (IsNear(entity, entityInventory))
-					{
-						transfer.SourceInventoryEntity = entity;
-						transfer.TargetInventoryEntity = entityInventory;
-
-						transfer.ResourceType = deliveryRequest.ResourceType;
-						transfer.Amount = deliveryRequest.Amount;
-
-						transfer.Completed = false;
-
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToTransferResources;
-					}
+					return;
 				}
 
-				if (fsm.currentBehaviour == Behaviours.Idle &&
-				    job.CurrentAction == JobType.PickUpResources)
+				switch (job.CurrentAction)
 				{
-					if (!EcsManager.TryGetComponent(caravan.CurrentRequestEntity, out DeliveryRequestComponent deliveryRequest))
-					{
-						return;
-					}
+					case JobType.PickUpResources:
+						ProcessPickup(entity, caravan, job, movement, fsm, transfer);
+						break;
 
-					int currentAmount = InventoryTransferUtility.GetCurrentAmount(inventory, deliveryRequest.ResourceType);
-
-					if (currentAmount >= deliveryRequest.Amount)
-					{
-						job.CurrentAction = JobType.DropOffResources;
-						movement.TargetId = deliveryRequest.RequesterEntity;
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-					}
-				}
-
-				if (fsm.currentBehaviour == Behaviours.Idle &&
-				    job.CurrentAction == JobType.DropOffResources)
-				{
-					if (!EcsManager.TryGetComponent(caravan.CurrentRequestEntity, out DeliveryRequestComponent deliveryRequest))
-					{
-						return;
-					}
-
-					int currentAmount = InventoryTransferUtility.GetCurrentAmount(inventory, deliveryRequest.ResourceType);
-
-					if (currentAmount <= 0)
-					{
-						job.CurrentAction = JobType.None;
-						caravan.CurrentRequestEntity = 0;
-						movement.TargetId = job.TownCenter;
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-					}
+					case JobType.DropOffResources:
+						ProcessDropOff(entity, caravan, job, movement, fsm, transfer);
+						break;
 				}
 			});
+		}
+
+		private void ProcessPickup(uint entity, CaravanComponent caravan, JobComponent job, MovementComponent<CoordinateType> movement,
+			FSMComponent fsm, TransferResourcesComponent transfer)
+		{
+			if (!EcsManager.TryGetComponent(caravan.CurrentRequestEntity, out DeliveryRequestComponent request))
+			{
+				return;
+			}
+
+			if (transfer.Completed)
+			{
+				transfer.Completed = false;
+				job.CurrentAction = JobType.DropOffResources;
+				movement.TargetId = request.RequesterEntity;
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				return;
+			}
+
+			if (!IsNear(entity, job.TownCenter))
+			{
+				return;
+			}
+
+			StartPickupTransfer(entity, job, request, fsm, transfer);
+		}
+
+		private void ProcessDropOff(uint entity, CaravanComponent caravan, JobComponent job, MovementComponent<CoordinateType> movement,
+			FSMComponent fsm, TransferResourcesComponent transfer)
+		{
+			if (!EcsManager.TryGetComponent(caravan.CurrentRequestEntity, out DeliveryRequestComponent request))
+			{
+				return;
+			}
+
+			if (transfer.Completed)
+			{
+				transfer.Completed = false;
+				job.CurrentAction = JobType.None;
+				caravan.CurrentRequestEntity = 0;
+				movement.TargetId = job.TownCenter;
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				return;
+			}
+
+			if (!IsNear(entity, request.RequesterEntity))
+			{
+				return;
+			}
+
+			StartDropOffTransfer(entity, request, fsm, transfer);
+		}
+
+		private void StartPickupTransfer(uint entity, JobComponent job, DeliveryRequestComponent request, FSMComponent fsm,
+			TransferResourcesComponent transfer)
+		{
+			transfer.Mode = ResourceTransferMode.Withdraw;
+
+			transfer.SourceInventoryEntity = entity;
+			transfer.TargetInventoryEntity = job.TownCenter;
+
+			transfer.ResourceType = request.ResourceType;
+			transfer.Amount = request.Amount;
+
+			transfer.Completed = false;
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToTransferResources;
+		}
+
+		private void StartDropOffTransfer(uint entity, DeliveryRequestComponent request, FSMComponent fsm, TransferResourcesComponent transfer)
+		{
+			transfer.Mode = ResourceTransferMode.Transfer;
+
+			transfer.SourceInventoryEntity = entity;
+			transfer.TargetInventoryEntity = request.RequesterEntity;
+
+			transfer.ResourceType = request.ResourceType;
+			transfer.Amount = request.Amount;
+
+			transfer.Completed = false;
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToTransferResources;
 		}
 
 		private bool IsNear(uint entityA, uint entityB)

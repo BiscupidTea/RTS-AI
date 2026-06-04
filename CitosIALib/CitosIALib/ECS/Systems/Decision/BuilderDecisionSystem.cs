@@ -67,21 +67,21 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				HandleSearchConstruction(fsm, builder);
-				
+
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
-				
+
 				HandleCompletedConstruction(fsm, job, builder);
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
-				
+
 				HandleStrike(fsm, builder, inventory);
-				
+
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
@@ -90,7 +90,7 @@ namespace CitosIALib.ECS.Systems
 				HandleMoveToConstruction(entity, fsm, builder);
 			});
 		}
-		
+
 		private void HandleSearchConstruction(FSMComponent fsm, BuilderComponent builder)
 		{
 			if (fsm.currentBehaviour != Behaviours.Idle)
@@ -106,10 +106,7 @@ namespace CitosIALib.ECS.Systems
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
-		private void HandleCompletedConstruction(
-			FSMComponent fsm,
-			JobComponent job,
-			BuilderComponent builder)
+		private void HandleCompletedConstruction(FSMComponent fsm, JobComponent job, BuilderComponent builder)
 		{
 			if (builder.TargetConstructionSite == 0)
 			{
@@ -218,7 +215,6 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Dispose()
 		{
-			
 		}
 	}
 }

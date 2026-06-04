@@ -22,6 +22,7 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+
 			deliveryRequests = EcsManager.GetComponents<DeliveryRequestComponent>();
 
 			caravanComponents = EcsManager.GetComponents<CaravanComponent>();
@@ -32,19 +33,64 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
+			CleanupCompletedRequests();
+
+			foreach (KeyValuePair<uint, CaravanComponent> caravanPair in caravanComponents)
+			{
+				uint caravanEntity = caravanPair.Key;
+				CaravanComponent caravan = caravanPair.Value;
+
+				if (caravan.CurrentRequestEntity != 0)
+				{
+					continue;
+				}
+
+				if (!jobComponents.TryGetValue(caravanEntity, out JobComponent job))
+				{
+					continue;
+				}
+
+				if (!movementComponents.TryGetValue(caravanEntity, out MovementComponent<CoordinateType> movement))
+				{
+					continue;
+				}
+
+				if (!fsmComponents.TryGetValue(caravanEntity, out FSMComponent fsm))
+				{
+					continue;
+				}
+
+				if (fsm.currentBehaviour != Behaviours.Idle)
+				{
+					continue;
+				}
+
+				if (!TryGetAvailableRequest( out uint requestEntity, out DeliveryRequestComponent request))
+				{
+					continue;
+				}
+
+				request.Reserved = true;
+
+				caravan.CurrentRequestEntity = requestEntity;
+
+				job.CurrentAction = JobType.PickUpResources;
+
+				movement.TargetId = job.TownCenter;
+
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+			}
+		}
+
+		private bool TryGetAvailableRequest(out uint requestEntity, out DeliveryRequestComponent request)
+		{
 			foreach (KeyValuePair<uint, DeliveryRequestComponent> pair in deliveryRequests)
 			{
-				uint requestEntity = pair.Key;
-				DeliveryRequestComponent request = pair.Value;
+				requestEntity = pair.Key;
+				request = pair.Value;
 
 				if (request.Completed)
 				{
-					if (!EcsManager.HasComponent<DestroyComponent>(requestEntity))
-					{
-						DestroyComponent destroyComponent = new DestroyComponent();
-						EcsManager.AddComponent(requestEntity, destroyComponent);
-					}
-
 					continue;
 				}
 
@@ -53,54 +99,41 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				foreach (KeyValuePair<uint, CaravanComponent> caravanPair in caravanComponents)
+				return true;
+			}
+
+			requestEntity = 0;
+			request = null;
+
+			return false;
+		}
+
+		private void CleanupCompletedRequests()
+		{
+			foreach (KeyValuePair<uint, DeliveryRequestComponent> pair in deliveryRequests)
+			{
+				uint requestEntity = pair.Key;
+				DeliveryRequestComponent request = pair.Value;
+
+				if (!request.Completed)
 				{
-					uint caravanEntity = caravanPair.Key;
-
-					if (!jobComponents.TryGetValue(caravanEntity, out JobComponent job))
-					{
-						continue;
-					}
-
-					if (!movementComponents.TryGetValue(caravanEntity, out MovementComponent<CoordinateType> movement))
-					{
-						continue;
-					}
-
-					if (!fsmComponents.TryGetValue(caravanEntity, out FSMComponent fsm))
-					{
-						continue;
-					}
-
-					CaravanComponent caravan = caravanPair.Value;
-
-					lock (caravan)
-					{
-						if (caravan.CurrentRequestEntity != 0)
-						{
-							continue;
-						}
-
-						if (fsm.currentBehaviour != Behaviours.Idle)
-						{
-							continue;
-						}
-
-						caravan.CurrentRequestEntity = requestEntity;
-						request.Reserved = true;
-						job.CurrentAction = JobType.PickUpResources;
-						fsm.currentBehaviour = Behaviours.Pathing;
-						movement.TargetId = job.TownCenter;
-
-						break;
-					}
+					continue;
 				}
+
+				if (EcsManager.HasComponent<DestroyComponent>(requestEntity))
+				{
+					continue;
+				}
+
+				DestroyComponent destroyComponent = new DestroyComponent();
+				EcsManager.AddComponent(requestEntity, destroyComponent);
 			}
 		}
 
 		public override void PostExecute(float deltaTime)
 		{
 			fsmComponents = null;
+
 			deliveryRequests = null;
 
 			caravanComponents = null;
@@ -108,7 +141,7 @@ namespace CitosIALib.ECS.Systems
 
 			movementComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
 		}

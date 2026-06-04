@@ -121,8 +121,6 @@ namespace CitosIALib.ECS.Systems
 
 		private void StartStrike(FSMComponent fsm, uint entity, ResourceType resourceType, int amount)
 		{
-			Log.LogMessage($"starting strike for: {resourceType} with {amount}");
-
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
 
 			uint requestEntity = EcsManager.CreateEntity();
