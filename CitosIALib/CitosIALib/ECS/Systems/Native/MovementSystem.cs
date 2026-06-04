@@ -11,6 +11,7 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
+		private ConcurrentDictionary<uint, FlockingComponent<CoordType>> flockingComponents;
 
 		private const float OBJECTIVE_TOLERANCE = 0.5f;
 
@@ -22,6 +23,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
+			flockingComponents = EcsManager.GetComponents<FlockingComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 		}
 
@@ -58,6 +60,11 @@ namespace CitosIALib.ECS.Systems
 
 				CoordType target = move.Path[move.CurrentPathIndex];
 
+				if (flockingComponents.TryGetValue(entity, out FlockingComponent<CoordType> flocking))
+				{
+					target = target.Add(flocking.Offset);
+				}
+
 				CoordType direction = target.Subtract(position.Position);
 
 				float distance = position.Position.DistanceTo(target);
@@ -82,6 +89,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			positionComponents = null;
 			movementComponents = null;
+			flockingComponents = null;
 			fsmComponents = null;
 		}
 		

@@ -19,6 +19,14 @@ namespace CitosIALib
 		private EventBus eventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private uint graphEntity;
 
+		private static float NEIGHBOR_RADIUS = 1.2f;
+		private static float MAX_OFFSET = 0.25f;
+
+		private static float SEPARATION_WEIGHT = 1.0f;
+		private static float COHESION_WEIGHT = 0.25f;
+		private static float ALIGNMENT_WEIGHT = 0.25f;
+		private static float DIRECTION_WEIGHT = 1.0f;
+
 		public Simulation(int seed)
 		{
 			Log.LogMessage("Start Services");
@@ -56,6 +64,7 @@ namespace CitosIALib
 
 			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>());
 			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
+			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>());
 
 			Ecs.Init();
 		}
@@ -274,6 +283,9 @@ namespace CitosIALib
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(nodeCoordinate));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateMovement(8f));
+			Ecs.AddComponent(entity,
+				EcsEntityComponent.CreateFlocking(NEIGHBOR_RADIUS, MAX_OFFSET, SEPARATION_WEIGHT, COHESION_WEIGHT, ALIGNMENT_WEIGHT,
+					DIRECTION_WEIGHT));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
@@ -304,6 +316,9 @@ namespace CitosIALib
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(nodeCoordinate));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateMovement(10f));
+			Ecs.AddComponent(entity,
+				EcsEntityComponent.CreateFlocking(NEIGHBOR_RADIUS, MAX_OFFSET, SEPARATION_WEIGHT, COHESION_WEIGHT, ALIGNMENT_WEIGHT,
+					DIRECTION_WEIGHT));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
@@ -334,6 +349,9 @@ namespace CitosIALib
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(nodeCoordinate));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateMovement(6f));
+			Ecs.AddComponent(entity,
+				EcsEntityComponent.CreateFlocking(NEIGHBOR_RADIUS, MAX_OFFSET, SEPARATION_WEIGHT, COHESION_WEIGHT, ALIGNMENT_WEIGHT,
+					DIRECTION_WEIGHT));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 

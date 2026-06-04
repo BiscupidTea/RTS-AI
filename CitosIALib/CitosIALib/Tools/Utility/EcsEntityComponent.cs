@@ -32,6 +32,23 @@ namespace CitosIALib.Tools
 			return movement;
 		}
 
+		public static FlockingComponent<CoordinateType> CreateFlocking(float neighborRadius, float maxOffset, float separationWeight,
+			float cohesionWeight, float alignmentWeight, float directionWeight)
+		{
+			FlockingComponent<CoordinateType> flocking =
+				new FlockingComponent<CoordinateType>();
+
+			flocking.NeighborRadius = neighborRadius;
+			flocking.MaxOffset = maxOffset;
+
+			flocking.SeparationWeight = separationWeight;
+			flocking.CohesionWeight = cohesionWeight;
+			flocking.AlignmentWeight = alignmentWeight;
+			flocking.DirectionWeight = directionWeight;
+
+			return flocking;
+		}
+
 		#endregion
 
 		#region Unique
@@ -137,7 +154,6 @@ namespace CitosIALib.Tools
 		}
 
 		#endregion
-
 
 		#region Resources/Buildings
 
