@@ -265,9 +265,7 @@ namespace CitosIALib
 
 		#region Entities
 
-		//Entities
-
-		private void CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
+		public void CreateVillager(int spawnPositionX, int spawnPositionY, uint townCenter)
 		{
 			uint entity = Ecs.CreateEntity();
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Villager));
@@ -300,7 +298,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateGatherComponent());
 		}
 
-		private void CreateCaravan(int spawnPositionX, int spawnPositionY, uint townCenter)
+		public void CreateCaravan(int spawnPositionX, int spawnPositionY, uint townCenter)
 		{
 			uint entity = Ecs.CreateEntity();
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Caravan));
@@ -333,7 +331,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateCaravanComponent());
 		}
 
-		private void CreateBuilder(int spawnPositionX, int spawnPositionY, uint townCenter)
+		public void CreateBuilder(int spawnPositionX, int spawnPositionY, uint townCenter)
 		{
 			uint entity = Ecs.CreateEntity();
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Builder));
@@ -366,7 +364,10 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateBuilderComponent(0.5f));
 		}
 
-		//Buildings
+		#endregion
+
+		#region Buildings
+
 		private uint CreateTownCenter(int x, int y)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -476,8 +477,10 @@ namespace CitosIALib
 			return false;
 		}
 
+		#endregion
 
-		//Resources
+		#region Resources
+
 		private uint CreateTree(int x, int y)
 		{
 			uint entity = Ecs.CreateEntity();
@@ -769,6 +772,8 @@ namespace CitosIALib
 
 		#endregion
 
+		#region Actions
+
 		public void AssignJob(uint entity, JobType jobType)
 		{
 			if (!Ecs.TryGetComponent(entity, out JobComponent job))
@@ -802,6 +807,145 @@ namespace CitosIALib
 
 			Ecs.GetComponent<FSMComponent>(entity).transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
+
+		public void CreateUnit(EntityType entityToCreate, uint townCenterId)
+		{
+			if (!Ecs.TryGetComponent(townCenterId, out EntityTypeComponent type))
+			{
+				return;
+			}
+
+			if (type.EntityType != EntityType.TownCenter)
+			{
+				return;
+			}
+
+			if (!Ecs.TryGetComponent(townCenterId, out InventoryComponent inventory))
+			{
+				return;
+			}
+
+			if (!Ecs.TryGetComponent(townCenterId, out PositionComponent<CoordinateType> position))
+			{
+				return;
+			}
+			
+			if (!UnitCreationValue.TryConsumeResources(entityToCreate, inventory))
+			{
+				return;
+			}
+
+			if (!TryFindSpawnPosition((int)position.Position.X, (int)position.Position.Y, out int spawnPositionX, out int spawnPositionY))
+			{
+				return;
+			}
+
+			switch (entityToCreate)
+			{
+				case EntityType.Villager:
+					CreateVillager(spawnPositionX, spawnPositionY, townCenterId);
+					break;
+
+				case EntityType.Builder:
+					CreateBuilder(spawnPositionX, spawnPositionY, townCenterId);
+					break;
+
+				case EntityType.Caravan:
+					CreateCaravan(spawnPositionX, spawnPositionY, townCenterId);
+					break;
+
+				default:
+					return;
+			}
+
+			return;
+
+			bool TryFindSpawnPosition(int centerX, int centerY, out int spawnX, out int spawnY)
+			{
+				GridGraphComponent graph = Ecs.GetComponent<GridGraphComponent>(graphEntity);
+
+				int[,] offsets =
+				{
+					{ 1, 0 },
+					{ -1, 0 },
+					{ 0, 1 },
+					{ 0, -1 }
+				};
+
+				for (int i = 0; i < offsets.GetLength(0); i++)
+				{
+					int x = centerX + offsets[i, 0];
+					int y = centerY + offsets[i, 1];
+
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+					{
+						continue;
+					}
+
+					NodeTypeComponent nodeType = Ecs.GetComponent<NodeTypeComponent>(node);
+
+					if (TraversalRulesUtility.IsBlocked(TraversalType.Villager, nodeType.NodeType))
+					{
+						continue;
+					}
+
+					if (HasBlockingEntityAtPosition(x, y))
+					{
+						continue;
+					}
+
+					spawnX = x;
+					spawnY = y;
+					return true;
+				}
+
+				spawnX = 0;
+				spawnY = 0;
+				return false;
+			}
+		}
+		
+		public uint GetEntityAtPosition(int x, int y)
+		{
+			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
+			ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
+
+			foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> pair in positions)
+			{
+				uint entity = pair.Key;
+
+				if (!types.TryGetValue(entity, out EntityTypeComponent type))
+				{
+					continue;
+				}
+
+				switch (type.EntityType)
+				{
+					case EntityType.Villager:
+					case EntityType.Builder:
+					case EntityType.Caravan:
+					case EntityType.TownCenter:
+					case EntityType.Tower:
+						break;
+
+					default:
+						continue;
+				}
+
+				CoordinateType position = pair.Value.Position;
+
+				if ((int)position.X == x &&
+				    (int)position.Y == y)
+				{
+					return entity;
+				}
+			}
+
+			return 0;
+		}
+		
+		#endregion
+
 
 		public void Update(float deltaTime)
 		{

@@ -106,35 +106,53 @@ public class SimulationRenderer : MonoBehaviour
 		DrawControls();
 		DrawSelectedEntityArrow();
 		DrawSelectedEntityInfo();
-		DrawTownCenterInfo();
 		DrawConstructionSitesProgress();
 	}
 
 	private void DrawControls()
 	{
-		GUILayout.BeginArea(new Rect(10, 10, 250, 260), GUI.skin.box);
+		GUILayout.BeginArea(
+			new Rect(
+				10,
+				10,
+				280,
+				240),
+			GUI.skin.box);
 
-		GUILayout.Label("Controls");
-		GUILayout.Label("RIGHT = Next Entity");
-		GUILayout.Label("LEFT = Previous Entity");
-		GUILayout.Label("1 = Chop Wood");
-		GUILayout.Label("2 = Fish");
-		GUILayout.Label("3 = Mine Gold");
-		GUILayout.Label("0 = Idle");
+		GUILayout.Label("Selection");
+
+		GUILayout.Label("F1 = Villagers");
+		GUILayout.Label("F2 = Caravans");
+		GUILayout.Label("F3 = Builders");
+		GUILayout.Label("F4 = Town Centers");
+
+		GUILayout.Space(5);
+
+		GUILayout.Label(
+			$"Current: {logic.CurrentSelectionCategory}");
+
+		GUILayout.Label(
+			$"Count: {logic.SelectedCategoryEntities.Count}");
+
+		GUILayout.Label(
+			"LEFT / RIGHT = Change Entity");
 
 		GUILayout.Space(10);
 
-		if (GUILayout.Button("Split Villagers Jobs"))
-		{
-			logic.SplitVillagersJobs();
-		}
-		
-		GUILayout.Space(10);
+		// Horizontal para tener ambos botones juntos
+		GUILayout.BeginHorizontal();
 
 		if (GUILayout.Button("Create Tower"))
 		{
 			logic.ToggleTowerPlacement();
 		}
+
+		if (GUILayout.Button("Split Workers"))
+		{
+			logic.SplitVillagersJobs();
+		}
+
+		GUILayout.EndHorizontal();
 
 		if (logic.IsCreatingTower)
 		{
@@ -274,25 +292,29 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawSelectedEntityArrow()
 	{
-		if (logic.SelectedEntityIndex == -1)
+		uint entity =
+			logic.SelectedEntity;
+
+		if (entity == 0)
 		{
 			return;
 		}
 
-		if (logic.SelectedEntityIndex >= logic.SelectableEntities.Count)
+		if (!logic.Simulation.Ecs.TryGetComponent(
+			    entity,
+			    out PositionComponent<CoordinateType> position))
 		{
 			return;
 		}
 
-		uint entity = logic.SelectableEntities[logic.SelectedEntityIndex];
+		Vector3 worldPosition =
+			new Vector3(
+				position.Position.X,
+				2.5f,
+				position.Position.Y);
 
-		if (!logic.Simulation.Ecs.TryGetComponent(entity, out PositionComponent<CoordinateType> position))
-		{
-			return;
-		}
-
-		Vector3 worldPosition = new Vector3(position.Position.X, 2.5f, position.Position.Y);
-		Vector3 screenPosition = Camera.main.WorldToScreenPoint(worldPosition);
+		Vector3 screenPosition =
+			Camera.main.WorldToScreenPoint(worldPosition);
 
 		if (screenPosition.z < 0f)
 		{
@@ -301,8 +323,15 @@ public class SimulationRenderer : MonoBehaviour
 
 		float size = 40f;
 
-		Rect rect = new Rect(screenPosition.x - size * 0.5f, Screen.height - screenPosition.y - size, size, size);
-		GUIStyle style = new GUIStyle(GUI.skin.label);
+		Rect rect =
+			new Rect(
+				screenPosition.x - size * 0.5f,
+				Screen.height - screenPosition.y - size,
+				size,
+				size);
+
+		GUIStyle style =
+			new GUIStyle(GUI.skin.label);
 
 		style.fontSize = 32;
 		style.alignment = TextAnchor.MiddleCenter;
@@ -312,47 +341,126 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawSelectedEntityInfo()
 	{
-		if (logic.SelectedEntityIndex == -1)
+		uint entity =
+			logic.SelectedEntity;
+
+		if (entity == 0)
 		{
 			return;
 		}
 
-		if (logic.SelectedEntityIndex >= logic.SelectableEntities.Count)
+		if (!logic.Simulation.Ecs.TryGetComponent(
+			    entity,
+			    out EntityTypeComponent entityType))
 		{
 			return;
 		}
 
-		uint entity = logic.SelectableEntities[logic.SelectedEntityIndex];
-
-		if (!logic.Simulation.Ecs.TryGetComponent(entity, out EntityTypeComponent entityType))
-		{
-			return;
-		}
-
-		GUILayout.BeginArea(new Rect(Screen.width - 220, 10, 220, 220), GUI.skin.box);
+		GUILayout.BeginArea(
+			new Rect(
+				Screen.width - 260,
+				10,
+				250,
+				350),
+			GUI.skin.box);
 
 		GUILayout.Label($"Entity: {entity}");
 		GUILayout.Label($"Type: {entityType.EntityType}");
 
-		if (logic.Simulation.Ecs.TryGetComponent(entity, out FSMComponent fsm))
+		if (logic.Simulation.Ecs.TryGetComponent(
+			    entity,
+			    out FSMComponent fsm))
 		{
 			GUILayout.Label($"State: {fsm.currentBehaviour}");
 		}
 
-		if (logic.Simulation.Ecs.TryGetComponent(entity, out JobComponent job))
+		if (logic.Simulation.Ecs.TryGetComponent(
+			    entity,
+			    out JobComponent job))
 		{
 			GUILayout.Label($"Profession: {job.Profession}");
 			GUILayout.Label($"Current Action: {job.CurrentAction}");
 		}
 
-		if (logic.Simulation.Ecs.TryGetComponent(entity, out InventoryComponent inventory))
+		if (logic.Simulation.Ecs.TryGetComponent(
+			    entity,
+			    out InventoryComponent inventory))
 		{
+			GUILayout.Space(5);
+
 			GUILayout.Label($"Wood: {inventory.Wood}/{inventory.MaxWood}");
 			GUILayout.Label($"Gold: {inventory.Gold}/{inventory.MaxGold}");
 			GUILayout.Label($"Food: {inventory.Food}/{inventory.MaxFood}");
 		}
+		
+		switch (entityType.EntityType)
+		{
+			case EntityType.Villager:
+				DrawVillagerActions(entity);
+				break;
+
+			case EntityType.TownCenter:
+				DrawTownCenterActions(entity);
+				break;
+		}
 
 		GUILayout.EndArea();
+	}
+	
+	private void DrawVillagerActions(uint entity)
+	{
+		GUILayout.Space(10);
+
+		GUILayout.Label("Actions");
+
+		if (GUILayout.Button("Chop Wood"))
+		{
+			logic.Simulation.AssignJob(
+				entity,
+				JobType.ChopWood);
+		}
+
+		if (GUILayout.Button("Mine Gold"))
+		{
+			logic.Simulation.AssignJob(
+				entity,
+				JobType.MineGold);
+		}
+
+		if (GUILayout.Button("Fish"))
+		{
+			logic.Simulation.AssignJob(
+				entity,
+				JobType.Fish);
+		}
+	}
+	
+	private void DrawTownCenterActions(uint entity)
+	{
+		GUILayout.Space(10);
+
+		GUILayout.Label("Create Units");
+
+		if (GUILayout.Button("Create Villager"))
+		{
+			logic.Simulation.CreateUnit(
+				EntityType.Villager,
+				entity);
+		}
+
+		if (GUILayout.Button("Create Builder"))
+		{
+			logic.Simulation.CreateUnit(
+				EntityType.Builder,
+				entity);
+		}
+
+		if (GUILayout.Button("Create Caravan"))
+		{
+			logic.Simulation.CreateUnit(
+				EntityType.Caravan,
+				entity);
+		}
 	}
 	
 	private void DrawConstructionSitesProgress()
@@ -397,31 +505,6 @@ public class SimulationRenderer : MonoBehaviour
 
 			GUI.Label(rect, $"{progress.ProgressPercent:0}%");
 		}
-	}
-
-	private void DrawTownCenterInfo()
-	{
-		if (logic.TownCenterEntity == 0)
-		{
-			return;
-		}
-
-		if (!logic.Simulation.Ecs.TryGetComponent(logic.TownCenterEntity, out InventoryComponent inventory))
-		{
-			return;
-		}
-
-		GUILayout.BeginArea(new Rect(10, Screen.height - 120, 220, 100), GUI.skin.box);
-
-		GUILayout.Label("Town Center");
-
-		GUILayout.Space(5);
-
-		GUILayout.Label($"Wood: {inventory.Wood}");
-		GUILayout.Label($"Gold: {inventory.Gold}");
-		GUILayout.Label($"Food: {inventory.Food}");
-
-		GUILayout.EndArea();
 	}
 
 	private void BuildGridMatrices()
