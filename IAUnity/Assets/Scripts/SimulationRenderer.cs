@@ -41,7 +41,7 @@ public class SimulationRenderer : MonoBehaviour
 
 	public Mesh towerMesh;
 	public Material towerMaterial;
-	
+
 	public Mesh constructionSiteMesh;
 	public Material constructionSiteMaterial;
 
@@ -51,12 +51,10 @@ public class SimulationRenderer : MonoBehaviour
 	public Material mountainMaterial;
 	public Material sandMaterial;
 	public Material lagoonMaterial;
-	
-	[Header("Ghost")]
-	public Material towerGhostMaterial;
 
-	[SerializeField]
-	private Collider groundCollider;
+	[Header("Ghost")] public Material towerGhostMaterial;
+
+	[SerializeField] private Collider groundCollider;
 
 	private readonly Dictionary<NodeType, List<Matrix4x4>> matricesByType = new Dictionary<NodeType, List<Matrix4x4>>();
 	private readonly Dictionary<EntityType, Dictionary<uint, Matrix4x4>> entityMatrices = new Dictionary<EntityType, Dictionary<uint, Matrix4x4>>();
@@ -111,13 +109,7 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawControls()
 	{
-		GUILayout.BeginArea(
-			new Rect(
-				10,
-				10,
-				280,
-				240),
-			GUI.skin.box);
+		GUILayout.BeginArea(new Rect(10, 10, 280, 240), GUI.skin.box);
 
 		GUILayout.Label("Selection");
 
@@ -128,18 +120,12 @@ public class SimulationRenderer : MonoBehaviour
 
 		GUILayout.Space(5);
 
-		GUILayout.Label(
-			$"Current: {logic.CurrentSelectionCategory}");
-
-		GUILayout.Label(
-			$"Count: {logic.SelectedCategoryEntities.Count}");
-
-		GUILayout.Label(
-			"LEFT / RIGHT = Change Entity");
+		GUILayout.Label($"Current: {logic.CurrentSelectionCategory}");
+		GUILayout.Label($"Count: {logic.SelectedCategoryEntities.Count}");
+		GUILayout.Label("LEFT / RIGHT = Change Entity");
 
 		GUILayout.Space(10);
 
-		// Horizontal para tener ambos botones juntos
 		GUILayout.BeginHorizontal();
 
 		if (GUILayout.Button("Create Tower"))
@@ -161,7 +147,7 @@ public class SimulationRenderer : MonoBehaviour
 
 		GUILayout.EndArea();
 	}
-	
+
 	private void DrawTowerPreview()
 	{
 		if (!logic.IsCreatingTower)
@@ -169,23 +155,9 @@ public class SimulationRenderer : MonoBehaviour
 			return;
 		}
 
-		CoordinateType position =
-			logic.CurrentTowerPreviewPosition;
-
-		Matrix4x4 matrix =
-			Matrix4x4.TRS(
-				new Vector3(
-					position.X,
-					1f,
-					position.Y),
-				Quaternion.identity,
-				Vector3.one);
-
-		Graphics.DrawMesh(
-			towerMesh,
-			matrix,
-			towerGhostMaterial,
-			0);
+		CoordinateType position = logic.CurrentTowerPreviewPosition;
+		Matrix4x4 matrix = Matrix4x4.TRS(new Vector3(position.X, 1f, position.Y), Quaternion.identity, Vector3.one);
+		Graphics.DrawMesh(towerMesh, matrix, towerGhostMaterial, 0);
 	}
 
 	private void InitEntityRendering()
@@ -243,9 +215,7 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawEntities()
 	{
-		int batchSize =
-			1023;
-
+		int batchSize = 1023;
 		DrawEntityBatch(EntityType.Villager, villagerMesh, villagerMaterial, batchSize);
 		DrawEntityBatch(EntityType.Builder, builderMesh, builderMaterial, batchSize);
 		DrawEntityBatch(EntityType.Caravan, caravanMesh, caravanMaterial, batchSize);
@@ -292,29 +262,20 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawSelectedEntityArrow()
 	{
-		uint entity =
-			logic.SelectedEntity;
+		uint entity = logic.SelectedEntity;
 
 		if (entity == 0)
 		{
 			return;
 		}
 
-		if (!logic.Simulation.Ecs.TryGetComponent(
-			    entity,
-			    out PositionComponent<CoordinateType> position))
+		if (!logic.Simulation.Ecs.TryGetComponent(entity, out PositionComponent<CoordinateType> position))
 		{
 			return;
 		}
 
-		Vector3 worldPosition =
-			new Vector3(
-				position.Position.X,
-				2.5f,
-				position.Position.Y);
-
-		Vector3 screenPosition =
-			Camera.main.WorldToScreenPoint(worldPosition);
+		Vector3 worldPosition = new Vector3(position.Position.X, 2.5f, position.Position.Y);
+		Vector3 screenPosition = Camera.main.WorldToScreenPoint(worldPosition);
 
 		if (screenPosition.z < 0f)
 		{
@@ -323,15 +284,8 @@ public class SimulationRenderer : MonoBehaviour
 
 		float size = 40f;
 
-		Rect rect =
-			new Rect(
-				screenPosition.x - size * 0.5f,
-				Screen.height - screenPosition.y - size,
-				size,
-				size);
-
-		GUIStyle style =
-			new GUIStyle(GUI.skin.label);
+		Rect rect = new Rect(screenPosition.x - size * 0.5f, Screen.height - screenPosition.y - size, size, size);
+		GUIStyle style = new GUIStyle(GUI.skin.label);
 
 		style.fontSize = 32;
 		style.alignment = TextAnchor.MiddleCenter;
@@ -341,50 +295,35 @@ public class SimulationRenderer : MonoBehaviour
 
 	private void DrawSelectedEntityInfo()
 	{
-		uint entity =
-			logic.SelectedEntity;
+		uint entity = logic.SelectedEntity;
 
 		if (entity == 0)
 		{
 			return;
 		}
 
-		if (!logic.Simulation.Ecs.TryGetComponent(
-			    entity,
-			    out EntityTypeComponent entityType))
+		if (!logic.Simulation.Ecs.TryGetComponent(entity, out EntityTypeComponent entityType))
 		{
 			return;
 		}
 
-		GUILayout.BeginArea(
-			new Rect(
-				Screen.width - 260,
-				10,
-				250,
-				350),
-			GUI.skin.box);
+		GUILayout.BeginArea(new Rect(Screen.width - 260, 10, 250, 350), GUI.skin.box);
 
 		GUILayout.Label($"Entity: {entity}");
 		GUILayout.Label($"Type: {entityType.EntityType}");
 
-		if (logic.Simulation.Ecs.TryGetComponent(
-			    entity,
-			    out FSMComponent fsm))
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out FSMComponent fsm))
 		{
 			GUILayout.Label($"State: {fsm.currentBehaviour}");
 		}
 
-		if (logic.Simulation.Ecs.TryGetComponent(
-			    entity,
-			    out JobComponent job))
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out JobComponent job))
 		{
 			GUILayout.Label($"Profession: {job.Profession}");
 			GUILayout.Label($"Current Action: {job.CurrentAction}");
 		}
 
-		if (logic.Simulation.Ecs.TryGetComponent(
-			    entity,
-			    out InventoryComponent inventory))
+		if (logic.Simulation.Ecs.TryGetComponent(entity, out InventoryComponent inventory))
 		{
 			GUILayout.Space(5);
 
@@ -392,7 +331,7 @@ public class SimulationRenderer : MonoBehaviour
 			GUILayout.Label($"Gold: {inventory.Gold}/{inventory.MaxGold}");
 			GUILayout.Label($"Food: {inventory.Food}/{inventory.MaxFood}");
 		}
-		
+
 		switch (entityType.EntityType)
 		{
 			case EntityType.Villager:
@@ -406,7 +345,7 @@ public class SimulationRenderer : MonoBehaviour
 
 		GUILayout.EndArea();
 	}
-	
+
 	private void DrawVillagerActions(uint entity)
 	{
 		GUILayout.Space(10);
@@ -415,26 +354,20 @@ public class SimulationRenderer : MonoBehaviour
 
 		if (GUILayout.Button("Chop Wood"))
 		{
-			logic.Simulation.AssignJob(
-				entity,
-				JobType.ChopWood);
+			logic.Simulation.AssignJob(entity, JobType.ChopWood);
 		}
 
 		if (GUILayout.Button("Mine Gold"))
 		{
-			logic.Simulation.AssignJob(
-				entity,
-				JobType.MineGold);
+			logic.Simulation.AssignJob(entity, JobType.MineGold);
 		}
 
 		if (GUILayout.Button("Fish"))
 		{
-			logic.Simulation.AssignJob(
-				entity,
-				JobType.Fish);
+			logic.Simulation.AssignJob(entity, JobType.Fish);
 		}
 	}
-	
+
 	private void DrawTownCenterActions(uint entity)
 	{
 		GUILayout.Space(10);
@@ -443,31 +376,24 @@ public class SimulationRenderer : MonoBehaviour
 
 		if (GUILayout.Button("Create Villager"))
 		{
-			logic.Simulation.CreateUnit(
-				EntityType.Villager,
-				entity);
+			logic.Simulation.CreateUnit(EntityType.Villager, entity);
 		}
 
 		if (GUILayout.Button("Create Builder"))
 		{
-			logic.Simulation.CreateUnit(
-				EntityType.Builder,
-				entity);
+			logic.Simulation.CreateUnit(EntityType.Builder, entity);
 		}
 
 		if (GUILayout.Button("Create Caravan"))
 		{
-			logic.Simulation.CreateUnit(
-				EntityType.Caravan,
-				entity);
+			logic.Simulation.CreateUnit(EntityType.Caravan, entity);
 		}
 	}
-	
+
 	private void DrawConstructionSitesProgress()
 	{
 		ConcurrentDictionary<uint, ConstructionProgressComponent> progressComponents =
 			logic.Simulation.Ecs.GetComponents<ConstructionProgressComponent>();
-
 		ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
 			logic.Simulation.Ecs.GetComponents<PositionComponent<CoordinateType>>();
 
@@ -482,27 +408,15 @@ public class SimulationRenderer : MonoBehaviour
 
 			ConstructionProgressComponent progress = pair.Value;
 
-			Vector3 worldPosition =
-				new Vector3(
-					position.Position.X,
-					2.0f,
-					position.Position.Y);
-
-			Vector3 screenPosition =
-				Camera.main.WorldToScreenPoint(worldPosition);
+			Vector3 worldPosition = new Vector3(position.Position.X, 2.0f, position.Position.Y);
+			Vector3 screenPosition = Camera.main.WorldToScreenPoint(worldPosition);
 
 			if (screenPosition.z < 0f)
 			{
 				continue;
 			}
 
-			Rect rect =
-				new Rect(
-					screenPosition.x - 30,
-					Screen.height - screenPosition.y - 15,
-					60,
-					20);
-
+			Rect rect = new Rect(screenPosition.x - 30, Screen.height - screenPosition.y - 15, 60, 20);
 			GUI.Label(rect, $"{progress.ProgressPercent:0}%");
 		}
 	}
@@ -550,7 +464,7 @@ public class SimulationRenderer : MonoBehaviour
 			Graphics.DrawMeshInstanced(gridMesh, 0, material, matrices.GetRange(i, count));
 		}
 	}
-	
+
 	private void OnPositionAdded(in ComponentAddedEvent<PositionComponent<CoordinateType>> evt)
 	{
 		uint entityId = evt.EntityId;

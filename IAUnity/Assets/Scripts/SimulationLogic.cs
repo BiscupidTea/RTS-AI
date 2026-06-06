@@ -41,15 +41,13 @@ public class SimulationLogic : MonoBehaviour
 	private Simulation simulation;
 	private EventBus eventBus;
 
-	private readonly List<uint> selectedCategoryEntities =
-		new List<uint>();
+	private readonly List<uint> selectedCategoryEntities = new List<uint>();
 
 	private int selectedEntityIndex = -1;
 
 	private uint townCenterEntity;
 
-	private EntityType currentSelectionCategory =
-		EntityType.Villager;
+	private EntityType currentSelectionCategory = EntityType.Villager;
 
 	public bool IsCreatingTower
 	{
@@ -74,14 +72,9 @@ public class SimulationLogic : MonoBehaviour
 
 		simulation.Init();
 
-		eventBus =
-			ServiceProvider.Instance.GetService<EventBus>();
-
-		eventBus.Subscribe<EntityDestroyedEvent>(
-			OnEntityDestroyed);
-
-		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(
-			OnEntityTypeAdded);
+		eventBus = ServiceProvider.Instance.GetService<EventBus>();
+		eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 
 		CacheTownCenter();
 
@@ -99,11 +92,8 @@ public class SimulationLogic : MonoBehaviour
 	{
 		if (eventBus != null)
 		{
-			eventBus.Unsubscribe<EntityDestroyedEvent>(
-				OnEntityDestroyed);
-
-			eventBus.Unsubscribe<ComponentAddedEvent<EntityTypeComponent>>(
-				OnEntityTypeAdded);
+			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
+			eventBus.Unsubscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 		}
 
 		simulation.Dispose();
@@ -125,8 +115,7 @@ public class SimulationLogic : MonoBehaviour
 
 		HandleTowerPlacementInput();
 
-		uint selectedEntity =
-			SelectedEntity;
+		uint selectedEntity = SelectedEntity;
 
 		if (selectedEntity == 0)
 		{
@@ -140,9 +129,7 @@ public class SimulationLogic : MonoBehaviour
 			return;
 		}
 
-		if (!simulation.Ecs.TryGetComponent(
-			    selectedEntity,
-			    out EntityTypeComponent entityType))
+		if (!simulation.Ecs.TryGetComponent(selectedEntity, out EntityTypeComponent entityType))
 		{
 			return;
 		}
@@ -154,42 +141,30 @@ public class SimulationLogic : MonoBehaviour
 
 		if (Input.GetKeyDown(KeyCode.Alpha1))
 		{
-			simulation.AssignJob(
-				selectedEntity,
-				JobType.ChopWood);
+			simulation.AssignJob(selectedEntity, JobType.ChopWood);
 
-			Log.LogMessage(
-				"Villager assigned to chop wood");
+			Log.LogMessage("Villager assigned to chop wood");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha2))
 		{
-			simulation.AssignJob(
-				selectedEntity,
-				JobType.Fish);
+			simulation.AssignJob(selectedEntity, JobType.Fish);
 
-			Log.LogMessage(
-				"Villager assigned to fish");
+			Log.LogMessage("Villager assigned to fish");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha3))
 		{
-			simulation.AssignJob(
-				selectedEntity,
-				JobType.MineGold);
+			simulation.AssignJob(selectedEntity, JobType.MineGold);
 
-			Log.LogMessage(
-				"Villager assigned to mine gold");
+			Log.LogMessage("Villager assigned to mine gold");
 		}
 
 		if (Input.GetKeyDown(KeyCode.Alpha0))
 		{
-			simulation.AssignJob(
-				selectedEntity,
-				JobType.None);
+			simulation.AssignJob(selectedEntity, JobType.None);
 
-			Log.LogMessage(
-				"Villager set to idle");
+			Log.LogMessage("Villager set to idle");
 		}
 	}
 
@@ -232,8 +207,7 @@ public class SimulationLogic : MonoBehaviour
 	{
 		selectedCategoryEntities.Clear();
 
-		ConcurrentDictionary<uint, EntityTypeComponent> entities =
-			simulation.Ecs.GetComponents<EntityTypeComponent>();
+		ConcurrentDictionary<uint, EntityTypeComponent> entities = simulation.Ecs.GetComponents<EntityTypeComponent>();
 
 		foreach (KeyValuePair<uint, EntityTypeComponent> pair in entities)
 		{
@@ -262,30 +236,21 @@ public class SimulationLogic : MonoBehaviour
 			return;
 		}
 
-		Ray ray =
-			Camera.main.ScreenPointToRay(
-				Input.mousePosition);
+		Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
 
-		if (!Physics.Raycast(
-			    ray,
-			    out RaycastHit hit))
+		if (!Physics.Raycast(ray, out RaycastHit hit))
 		{
 			return;
 		}
 
-		int x =
-			Mathf.RoundToInt(hit.point.x);
+		int x = Mathf.RoundToInt(hit.point.x);
+		int y = Mathf.RoundToInt(hit.point.z);
 
-		int y =
-			Mathf.RoundToInt(hit.point.z);
-
-		CoordinateType preview =
-			new CoordinateType();
+		CoordinateType preview = new CoordinateType();
 
 		preview.Set(x, y);
 
-		CurrentTowerPreviewPosition =
-			preview;
+		CurrentTowerPreviewPosition = preview;
 
 		if (!Input.GetMouseButtonDown(0))
 		{
@@ -300,11 +265,9 @@ public class SimulationLogic : MonoBehaviour
 
 	public void SplitVillagersJobs()
 	{
-		ConcurrentDictionary<uint, EntityTypeComponent> entities =
-			simulation.Ecs.GetComponents<EntityTypeComponent>();
+		ConcurrentDictionary<uint, EntityTypeComponent> entities = simulation.Ecs.GetComponents<EntityTypeComponent>();
 
-		List<uint> villagers =
-			new List<uint>();
+		List<uint> villagers = new List<uint>();
 
 		foreach (KeyValuePair<uint, EntityTypeComponent> pair in entities)
 		{
@@ -321,52 +284,35 @@ public class SimulationLogic : MonoBehaviour
 			return;
 		}
 
-		int totalVillagers =
-			villagers.Count;
-
-		int woodCount =
-			totalVillagers / 3;
-
-		int fishCount =
-			totalVillagers / 3;
-
-		int goldCount =
-			totalVillagers - woodCount - fishCount;
+		int totalVillagers = villagers.Count;
+		int woodCount = totalVillagers / 3;
+		int fishCount = totalVillagers / 3;
+		int goldCount = totalVillagers - woodCount - fishCount;
 
 		int currentIndex = 0;
 
 		for (int i = 0; i < woodCount; i++)
 		{
-			simulation.AssignJob(
-				villagers[currentIndex],
-				JobType.ChopWood);
-
+			simulation.AssignJob(villagers[currentIndex], JobType.ChopWood);
 			currentIndex++;
 		}
 
 		for (int i = 0; i < fishCount; i++)
 		{
-			simulation.AssignJob(
-				villagers[currentIndex],
-				JobType.Fish);
-
+			simulation.AssignJob(villagers[currentIndex], JobType.Fish);
 			currentIndex++;
 		}
 
 		for (int i = 0; i < goldCount; i++)
 		{
-			simulation.AssignJob(
-				villagers[currentIndex],
-				JobType.MineGold);
-
+			simulation.AssignJob(villagers[currentIndex], JobType.MineGold);
 			currentIndex++;
 		}
 	}
 
 	private void CacheTownCenter()
 	{
-		ConcurrentDictionary<uint, EntityTypeComponent> entities =
-			simulation.Ecs.GetComponents<EntityTypeComponent>();
+		ConcurrentDictionary<uint, EntityTypeComponent> entities = simulation.Ecs.GetComponents<EntityTypeComponent>();
 
 		foreach (KeyValuePair<uint, EntityTypeComponent> pair in entities)
 		{
@@ -416,12 +362,9 @@ public class SimulationLogic : MonoBehaviour
 		}
 	}
 
-	private void OnEntityDestroyed(
-		in EntityDestroyedEvent evt)
+	private void OnEntityDestroyed(in EntityDestroyedEvent evt)
 	{
-		selectedCategoryEntities.Remove(
-			evt.EntityId);
-
+		selectedCategoryEntities.Remove(evt.EntityId);
 		if (townCenterEntity == evt.EntityId)
 		{
 			townCenterEntity = 0;
@@ -433,16 +376,12 @@ public class SimulationLogic : MonoBehaviour
 		}
 	}
 
-	private void OnEntityTypeAdded(
-		in ComponentAddedEvent<EntityTypeComponent> evt)
+	private void OnEntityTypeAdded(in ComponentAddedEvent<EntityTypeComponent> evt)
 	{
-		EntityType type =
-			evt.Component.EntityType;
-
+		EntityType type = evt.Component.EntityType;
 		if (type == currentSelectionCategory)
 		{
-			selectedCategoryEntities.Add(
-				evt.EntityId);
+			selectedCategoryEntities.Add(evt.EntityId);
 
 			if (selectedEntityIndex == -1)
 			{
