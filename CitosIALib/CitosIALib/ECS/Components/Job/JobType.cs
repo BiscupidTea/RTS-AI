@@ -19,7 +19,6 @@ namespace CitosIALib.ECS.Components
 		DropOffResources,
 
 		//All
-		Eat,
-		Flee,
+		Refuge,
 	}
 }

@@ -5,7 +5,7 @@ using CitosIALib.ECS.Components;
 
 public static class VoronoiUtility
 {
-	public static bool MarkDirtyByEntityType(ConcurrentDictionary<uint, VoronoiMapComponent> maps, EntityType entityType)
+	public static bool MarkDirtyByGroup(ConcurrentDictionary<uint, VoronoiMapComponent> maps, VoronoiGroup group)
 	{
 		bool found = false;
 
@@ -13,7 +13,7 @@ public static class VoronoiUtility
 		{
 			VoronoiMapComponent map = pair.Value;
 
-			if (map.Key.TargetEntityType != entityType)
+			if (map.Key.Group != group)
 			{
 				continue;
 			}
@@ -25,13 +25,13 @@ public static class VoronoiUtility
 		return found;
 	}
 
-	public static void MarkSeedDirty(ConcurrentDictionary<uint, VoronoiMapComponent> maps, EntityType entityType, uint seedEntity)
+	public static void MarkSeedDirty(ConcurrentDictionary<uint, VoronoiMapComponent> maps, VoronoiGroup group, uint seedEntity)
 	{
 		foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
 		{
 			VoronoiMapComponent map = pair.Value;
 
-			if (map.Key.TargetEntityType != entityType)
+			if (map.Key.Group != group)
 			{
 				continue;
 			}

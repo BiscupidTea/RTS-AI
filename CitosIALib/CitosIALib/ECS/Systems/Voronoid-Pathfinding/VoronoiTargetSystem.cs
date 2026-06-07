@@ -101,12 +101,12 @@ namespace CitosIALib.ECS.Systems
 				VoronoiKey key = new VoronoiKey
 				{
 					TraversalType = request.TraversalType,
-					TargetEntityType = request.TargetEntityType,
+					Group = request.Group,
 				};
 
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
-					Log.LogMessage("Map not found: " + key.TargetEntityType);
+					Log.LogMessage("Map not found: " + key.Group);
 					return;
 				}
 
@@ -155,8 +155,6 @@ namespace CitosIALib.ECS.Systems
 					requiresReservation
 						? TransitionsFlags.ToReserve
 						: TransitionsFlags.ToPathing;
-
-				movement.TargetId = owner;
 
 				movement.TargetId = owner;
 			});

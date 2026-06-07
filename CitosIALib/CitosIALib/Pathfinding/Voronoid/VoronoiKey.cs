@@ -1,4 +1,5 @@
 using System;
+using CitosIALib.ECS.Components;
 
 namespace CitosIALib.Pathfinding
 {
@@ -6,12 +7,12 @@ namespace CitosIALib.Pathfinding
 	public struct VoronoiKey : IEquatable<VoronoiKey>
 	{
 		public TraversalType TraversalType;
-		public EntityType TargetEntityType;
+		public VoronoiGroup Group;
 
 		public bool Equals(VoronoiKey other)
 		{
 			return TraversalType == other.TraversalType &&
-			       TargetEntityType == other.TargetEntityType;
+			       Group == other.Group;
 		}
 
 		public override int GetHashCode()
@@ -19,7 +20,7 @@ namespace CitosIALib.Pathfinding
 			int hash = 17;
 
 			hash = hash * 31 + TraversalType.GetHashCode();
-			hash = hash * 31 + TargetEntityType.GetHashCode();
+			hash = hash * 31 + Group.GetHashCode();
 
 			return hash;
 		}

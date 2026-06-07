@@ -83,10 +83,10 @@ namespace CitosIALib
 			CreateMap();
 
 			Log.LogMessage("Create Voronoi Maps");
-			CreateVoronoiMap(TraversalType.Villager, EntityType.Tree);
-			CreateVoronoiMap(TraversalType.Villager, EntityType.GoldMine);
-			CreateVoronoiMap(TraversalType.Villager, EntityType.Fish);
-			CreateVoronoiMap(TraversalType.Builder, EntityType.ConstructionSite);
+			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Wood);
+			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Gold);
+			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Food);
+			CreateVoronoiMap(TraversalType.Builder, VoronoiGroup.Construction);
 
 			Log.LogMessage("Create Entities");
 
@@ -242,7 +242,7 @@ namespace CitosIALib
 			}
 		}
 
-		private uint CreateVoronoiMap(TraversalType traversalType, EntityType targetEntityType)
+		private uint CreateVoronoiMap(TraversalType traversalType, VoronoiGroup group)
 		{
 			uint entity = Ecs.CreateEntity();
 
@@ -251,7 +251,7 @@ namespace CitosIALib
 			map.Key = new VoronoiKey
 			{
 				TraversalType = traversalType,
-				TargetEntityType = targetEntityType,
+				Group = group,
 			};
 
 			map.IsDirty = true;
@@ -288,7 +288,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Villager));
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Villager));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.None));
 
@@ -321,7 +321,6 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Caravan));
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Caravan));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.DeliverResources));
 
@@ -354,7 +353,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Builder));
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Builder));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Builder, VoronoiGroup.Construction));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.Build));
 
@@ -417,7 +416,7 @@ namespace CitosIALib
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(true));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Construction, true));
 
 			List<ReservationSlot> slots = new List<ReservationSlot>(4);
 			TryAddSlotResources(x, y, graph, slots);
@@ -495,8 +494,7 @@ namespace CitosIALib
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(true));
-
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Wood, true));
 			List<ReservationSlot> slots = new List<ReservationSlot>(4);
 			TryAddSlotResources(x, y, graph, slots);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateResourceSource(EcsEntityComponent.CreateSlots(slots)));
@@ -533,7 +531,7 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateDependency(lagoonNode, true));
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(true));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Food, true));
 			List<ReservationSlot> slots = new List<ReservationSlot>(4);
 			TryAddFishSlots(lagoonNode, slots);
 
@@ -553,7 +551,7 @@ namespace CitosIALib
 				return entity;
 			}
 
-			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(true));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Gold, true));
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(centerNode);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
 			List<ReservationSlot> slots = new List<ReservationSlot>(4);
@@ -792,15 +790,15 @@ namespace CitosIALib
 			switch (jobType)
 			{
 				case JobType.ChopWood:
-					request.TargetEntityType = EntityType.Tree;
+					request.Group = VoronoiGroup.Wood;
 					break;
+
 				case JobType.MineGold:
-					request.TargetEntityType = EntityType.GoldMine;
+					request.Group = VoronoiGroup.Gold;
 					break;
+
 				case JobType.Fish:
-					request.TargetEntityType = EntityType.Fish;
-					break;
-				case JobType.Flee:
+					request.Group = VoronoiGroup.Food;
 					break;
 			}
 
@@ -933,9 +931,7 @@ namespace CitosIALib
 				}
 
 				CoordinateType position = pair.Value.Position;
-
-				if ((int)position.X == x &&
-				    (int)position.Y == y)
+				if ((int)position.X == x && (int)position.Y == y)
 				{
 					return entity;
 				}

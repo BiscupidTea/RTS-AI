@@ -78,13 +78,12 @@ namespace CitosIALib.Tools
 			return path;
 		}
 
-		public static VoronoiRequestComponent CreateVoronoiRequest(TraversalType traversalType)
+		public static VoronoiRequestComponent CreateVoronoiRequest(TraversalType traversalType, VoronoiGroup group)
 		{
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
-
-			request.TargetEntityType = traversalType == TraversalType.Builder ? EntityType.ConstructionSite : EntityType.None;
-
 			request.TraversalType = traversalType;
+			request.Group = group;
+
 			return request;
 		}
 
@@ -157,10 +156,12 @@ namespace CitosIALib.Tools
 
 		#region Resources/Buildings
 
-		public static VoronoiSeedComponent CreateSeed(bool enabled)
+		public static VoronoiSeedComponent CreateSeed(VoronoiGroup group, bool enabled)
 		{
 			VoronoiSeedComponent seed = new VoronoiSeedComponent();
+			seed.Group = group;
 			seed.Enabled = enabled;
+
 			return seed;
 		}
 

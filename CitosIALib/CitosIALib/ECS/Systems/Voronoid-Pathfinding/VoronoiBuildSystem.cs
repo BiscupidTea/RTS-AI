@@ -22,7 +22,6 @@ namespace CitosIALib.ECS.Systems
 
 		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 
 		private ConcurrentDictionary<uint, NodeTypeComponent> nodeTypeComponents;
 		private ConcurrentDictionary<uint, NodeCostComponent> nodeCostComponents;
@@ -45,7 +44,6 @@ namespace CitosIALib.ECS.Systems
 
 			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
-			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 
 			nodeTypeComponents = EcsManager.GetComponents<NodeTypeComponent>();
 			nodeCostComponents = EcsManager.GetComponents<NodeCostComponent>();
@@ -65,7 +63,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (map.IsDirty)
 				{
-					Log.LogMessage($"Full rebuild voronoi: {map.Key.TargetEntityType}");
+					Log.LogMessage($"Full rebuild voronoi: {map.Key.Group}");
 
 					BuildMap(map);
 
@@ -78,7 +76,7 @@ namespace CitosIALib.ECS.Systems
 				if (map.DirtySeeds.Count > 0)
 				{
 					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
-					
+
 					PartialRebuild(map);
 
 					map.DirtySeeds.Clear();
@@ -95,18 +93,17 @@ namespace CitosIALib.ECS.Systems
 
 			voronoiSeedComponents = null;
 			positionComponents = null;
-			entityTypeComponents = null;
 
 			nodeTypeComponents = null;
 			nodeCostComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
 			eventBus.Unsubscribe<ComponentAddedEvent<VoronoiSeedComponent>>(OnSeedAdded);
 			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 		}
-		
+
 		private void MarkDisabledSeedsAsDestroyable(VoronoiMapComponent map)
 		{
 			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in voronoiSeedComponents)
@@ -124,12 +121,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
-				{
-					continue;
-				}
-
-				if (type.EntityType != map.Key.TargetEntityType)
+				if (seed.Group != map.Key.Group)
 				{
 					continue;
 				}
@@ -185,18 +177,14 @@ namespace CitosIALib.ECS.Systems
 			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in voronoiSeedComponents)
 			{
 				uint entity = pair.Key;
+				VoronoiSeedComponent seed = pair.Value;
 
-				if (!pair.Value.Enabled)
+				if (!seed.Enabled)
 				{
 					continue;
 				}
 
-				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
-				{
-					continue;
-				}
-
-				if (type.EntityType != map.Key.TargetEntityType)
+				if (seed.Group != map.Key.Group)
 				{
 					continue;
 				}
@@ -214,13 +202,7 @@ namespace CitosIALib.ECS.Systems
 				map.Owners[index] = entity;
 				map.Costs[index] = 0;
 
-				open.Enqueue(
-					new VoronoiNode
-					{
-						Index = index,
-						Cost = 0
-					},
-					0);
+				open.Enqueue(new VoronoiNode { Index = index, Cost = 0 }, 0);
 			}
 		}
 
@@ -340,33 +322,38 @@ namespace CitosIALib.ECS.Systems
 				}
 			}
 		}
-		
+
 		private void OnSeedAdded(in ComponentAddedEvent<VoronoiSeedComponent> data)
 		{
-			if (!EcsManager.TryGetComponent(data.EntityId, out EntityTypeComponent type))
+			if (!EcsManager.TryGetComponent(data.EntityId, out VoronoiSeedComponent seed))
 			{
 				return;
 			}
 
-			MarkMapsDirty(type.EntityType);
+			MarkMapsDirty(seed.Group);
 		}
-		
+
 		private void OnEntityDestroyed(in EntityDestroyedEvent data)
 		{
-			ConcurrentDictionary<uint, VoronoiMapComponent> maps =
-				EcsManager.GetComponents<VoronoiMapComponent>();
+			if (!EcsManager.TryGetComponent(data.EntityId, out VoronoiSeedComponent seed))
+			{
+				return;
+			}
 
-			VoronoiUtility.MarkSeedDirty(maps, data.EntityType, data.EntityId);
+			ConcurrentDictionary<uint, VoronoiMapComponent> maps = EcsManager.GetComponents<VoronoiMapComponent>();
+
+			VoronoiUtility.MarkSeedDirty(maps, seed.Group, data.EntityId);
 		}
-		
-		private void MarkMapsDirty(EntityType entityType)
+
+		private void MarkMapsDirty(VoronoiGroup group)
 		{
 			ConcurrentDictionary<uint, VoronoiMapComponent> maps = EcsManager.GetComponents<VoronoiMapComponent>();
+
 			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
 			{
 				VoronoiMapComponent map = pair.Value;
 
-				if (map.Key.TargetEntityType != entityType)
+				if (map.Key.Group != group)
 				{
 					continue;
 				}

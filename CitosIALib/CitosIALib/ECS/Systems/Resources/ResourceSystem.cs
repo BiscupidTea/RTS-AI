@@ -14,7 +14,6 @@ namespace CitosIALib.ECS.Systems
 
 		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 
 		public override void Initialize()
 		{
@@ -31,7 +30,6 @@ namespace CitosIALib.ECS.Systems
 
 			voronoiSeedComponents = EcsManager.GetComponents<VoronoiSeedComponent>();
 			voronoiMapComponents = EcsManager.GetComponents<VoronoiMapComponent>();
-			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 		}
 
 		public override void Execute(float deltaTime)
@@ -126,18 +124,13 @@ namespace CitosIALib.ECS.Systems
 
 			seed.Enabled = hasFreeSlot;
 
-			if (!entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
-			{
-				return;
-			}
-
 			if (!wasEnabled && hasFreeSlot)
 			{
-				VoronoiUtility.MarkDirtyByEntityType(voronoiMapComponents, type.EntityType);
+				VoronoiUtility.MarkDirtyByGroup(voronoiMapComponents, seed.Group);
 			}
 			else
 			{
-				VoronoiUtility.MarkSeedDirty(voronoiMapComponents, type.EntityType, resourceEntity);
+				VoronoiUtility.MarkSeedDirty(voronoiMapComponents, seed.Group, resourceEntity);
 			}
 		}
 
@@ -155,10 +148,7 @@ namespace CitosIALib.ECS.Systems
 
 			seed.Enabled = false;
 
-			if (entityTypeComponents.TryGetValue(resourceEntity, out EntityTypeComponent type))
-			{
-				VoronoiUtility.MarkSeedDirty(voronoiMapComponents, type.EntityType, resourceEntity);
-			}
+			VoronoiUtility.MarkSeedDirty(voronoiMapComponents, seed.Group, resourceEntity);
 		}
 
 		public override void PostExecute(float deltaTime)
@@ -171,7 +161,6 @@ namespace CitosIALib.ECS.Systems
 
 			voronoiSeedComponents = null;
 			voronoiMapComponents = null;
-			entityTypeComponents = null;
 		}
 		
 		public override void Dispose()

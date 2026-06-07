@@ -5,6 +5,6 @@ namespace CitosIALib.ECS.Components
 	public sealed class VoronoiRequestComponent : ECSComponent
 	{
 		public TraversalType TraversalType;
-		public EntityType TargetEntityType;
+		public VoronoiGroup  Group;
 	}
 }
