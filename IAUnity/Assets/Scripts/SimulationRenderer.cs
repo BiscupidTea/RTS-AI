@@ -137,6 +137,11 @@ public class SimulationRenderer : MonoBehaviour
 		{
 			logic.SplitVillagersJobs();
 		}
+		
+		if (GUILayout.Button("Alarm"))
+		{
+			logic.SetAlarm();
+		}
 
 		GUILayout.EndHorizontal();
 

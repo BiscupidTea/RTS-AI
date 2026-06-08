@@ -37,6 +37,7 @@ public class SimulationLogic : MonoBehaviour
 
 	[SerializeField]
 	private int seed;
+	private bool AlarmState = false;
 
 	private Simulation simulation;
 	private EventBus eventBus;
@@ -99,6 +100,12 @@ public class SimulationLogic : MonoBehaviour
 		simulation.Dispose();
 	}
 
+	public void SetAlarm()
+	{
+		AlarmState = !AlarmState;
+		simulation.SetAlarm(AlarmState);
+	}
+	
 	private void HandleInput()
 	{
 		HandleCategorySelection();
@@ -361,7 +368,7 @@ public class SimulationLogic : MonoBehaviour
 				selectedCategoryEntities.Count - 1;
 		}
 	}
-
+	
 	private void OnEntityDestroyed(in EntityDestroyedEvent evt)
 	{
 		selectedCategoryEntities.Remove(evt.EntityId);

@@ -9,8 +9,11 @@ namespace CitosIALib.ECS.Systems
 	public class BuilderDecisionSystem : ECSSystem
 	{
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
+		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
+		
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
+		
 		private ConcurrentDictionary<uint, BuilderComponent> builderComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, ConstructionProgressComponent> constructionProgressComponents;
@@ -23,6 +26,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			jobComponents = EcsManager.GetComponents<JobComponent>();
+			voronoiRequestComponents =  EcsManager.GetComponents<VoronoiRequestComponent>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			builderComponents = EcsManager.GetComponents<BuilderComponent>();
@@ -60,8 +64,18 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
+				
+				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
+				{
+					return;
+				}
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+				
+				if (job.CurrentAction == JobType.Refuge)
 				{
 					return;
 				}
@@ -88,7 +102,30 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				HandleMoveToConstruction(entity, fsm, builder);
+				
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+
+				HandleNoJob(fsm, job, request);
 			});
+		}
+		
+		private void HandleNoJob(FSMComponent fsm, JobComponent job, VoronoiRequestComponent request)
+		{
+			if (fsm.currentBehaviour != Behaviours.Idle)
+			{
+				return;
+			}
+
+			if (job.CurrentAction == JobType.None)
+			{
+				job.CurrentAction = JobType.Build;
+				request.Group = VoronoiGroup.Construction;
+
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+			}
 		}
 
 		private void HandleSearchConstruction(FSMComponent fsm, BuilderComponent builder)
@@ -206,6 +243,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityTypeComponents = null;
 			jobComponents = null;
+			voronoiRequestComponents = null;
 			positionComponents = null;
 			fsmComponents = null;
 			builderComponents = null;

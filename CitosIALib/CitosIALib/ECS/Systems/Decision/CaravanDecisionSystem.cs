@@ -88,6 +88,9 @@ namespace CitosIALib.ECS.Systems
 					case JobType.DropOffResources:
 						ProcessDropOff(entity, caravan, job, movement, fsm, transfer);
 						break;
+					
+					case JobType.Refuge:
+						return;
 				}
 			});
 		}

@@ -78,8 +78,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				CoordType step =
-					direction.Normalize().Multiply(move.Speed * deltaTime);
+				CoordType step = direction.Normalize().Multiply(move.Speed * deltaTime);
 
 				position.Position = position.Position.Add(step);
 			});

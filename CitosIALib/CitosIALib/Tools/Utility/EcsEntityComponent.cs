@@ -140,6 +140,7 @@ namespace CitosIALib.Tools
 		{
 			CaravanComponent caravan = new CaravanComponent();
 			caravan.CurrentRequestEntity = 0;
+			caravan.PreviousJob = JobType.None;
 			return caravan;
 		}
 
@@ -206,6 +207,15 @@ namespace CitosIALib.Tools
 			progress.Completed = false;
 
 			return progress;
+		}
+
+		public static ShelterComponent CreateShelterComponent()
+		{
+			ShelterComponent shelterComponent = new ShelterComponent();
+
+			shelterComponent.IsSheltered = false;
+			
+			return shelterComponent;
 		}
 
 		#endregion

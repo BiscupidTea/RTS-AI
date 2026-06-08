@@ -58,6 +58,8 @@ namespace CitosIALib
 			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>());
 			Ecs.RegisterSystem(new ConstructionBuildSystem());
 			Ecs.RegisterSystem(new BuildingSystem());
+			
+			Ecs.RegisterSystem(new AlarmSystem());
 
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
@@ -87,11 +89,16 @@ namespace CitosIALib
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Gold);
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Food);
 			CreateVoronoiMap(TraversalType.Builder, VoronoiGroup.Construction);
+			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Shelter);
+			CreateVoronoiMap(TraversalType.Builder, VoronoiGroup.Shelter);
+			CreateVoronoiMap(TraversalType.Caravan, VoronoiGroup.Shelter);
 
 			Log.LogMessage("Create Entities");
 
 			int centerX = 100;
 			int centerY = 100;
+
+			CreateAlarm(3);
 
 			uint townCenterId = CreateTownCenter(centerX, centerY);
 
@@ -291,7 +298,8 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.None));
-
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 15, 15, 15, 15));
 
@@ -321,9 +329,11 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Caravan));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.DeliverResources));
-
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 0, 30, 30, 30));
 
@@ -356,7 +366,8 @@ namespace CitosIALib
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Builder, VoronoiGroup.Construction));
 
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.Build));
-
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(20, 20, 20, 20, 20, 20));
 
@@ -382,6 +393,7 @@ namespace CitosIALib
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
 			Ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(200, 200, 200, int.MaxValue, int.MaxValue, int.MaxValue));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Shelter, true));
 			return entity;
 		}
 
@@ -399,6 +411,7 @@ namespace CitosIALib
 
 			NodeCoordinateComponent<CoordinateType> coord = Ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
 			Ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
+			Ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Shelter, true));
 			return entity;
 		}
 
@@ -474,6 +487,24 @@ namespace CitosIALib
 			}
 
 			return false;
+		}
+		
+		public void CreateAlarm(float shelteredTime)
+		{
+			uint entity = Ecs.CreateEntity();
+			
+			AlarmComponent component = new AlarmComponent();
+
+			component.Active = false;
+
+			component.ShelteredTime = shelteredTime;
+			component.CurrentShelteredTimer = 0f;
+
+			component.TotalUnits = 0;
+			component.ShelteredUnits = 0;
+			component.UnitsCollected = false;
+
+			Ecs.AddComponent(entity, component);
 		}
 
 		#endregion
@@ -938,6 +969,21 @@ namespace CitosIALib
 			}
 
 			return 0;
+		}
+		
+		public void SetAlarm(bool enabled)
+		{
+			ConcurrentDictionary<uint, AlarmComponent> alarms = Ecs.GetComponents<AlarmComponent>();
+
+			foreach (KeyValuePair<uint, AlarmComponent> pair in alarms)
+			{
+				AlarmComponent alarm = pair.Value;
+
+				alarm.Active = enabled;
+				alarm.CurrentShelteredTimer = 0f;
+				alarm.TotalUnits = 0;
+				alarm.ShelteredUnits = 0;
+			}
 		}
 		
 		#endregion

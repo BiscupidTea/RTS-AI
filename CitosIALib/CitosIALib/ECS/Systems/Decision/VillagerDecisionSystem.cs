@@ -11,7 +11,10 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
+		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
+		
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
+		
 		private ConcurrentDictionary<uint, GatherComponent> gatherComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, TransferResourcesComponent> transferResourcesComponents;
@@ -24,6 +27,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+			voronoiRequestComponents =  EcsManager.GetComponents<VoronoiRequestComponent>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 			jobComponents = EcsManager.GetComponents<JobComponent>();
 			gatherComponents = EcsManager.GetComponents<GatherComponent>();
@@ -66,6 +70,16 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
+				
+				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
+				{
+					return;
+				}
+
+				if (job.CurrentAction == JobType.Refuge)
+				{
+					return;
+				}
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
@@ -87,7 +101,44 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				HandleMovementDecision(entity, fsm, job, gather);
+
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+
+				HandleNoJob(fsm, job, request);
 			});
+		}
+
+		private void HandleNoJob(FSMComponent fsm, JobComponent job, VoronoiRequestComponent request)
+		{
+			if (fsm.currentBehaviour != Behaviours.Idle)
+			{
+				return;
+			}
+
+			if (job.CurrentAction == JobType.None)
+			{
+				job.CurrentAction = job.Profession;
+
+				switch (job.Profession)
+				{
+					case JobType.ChopWood:
+						request.Group = VoronoiGroup.Wood;
+						break;
+
+					case JobType.MineGold:
+						request.Group = VoronoiGroup.Gold;
+						break;
+
+					case JobType.Fish:
+						request.Group = VoronoiGroup.Food;
+						break;
+				}
+
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+			}
 		}
 
 		private void HandleStrike(FSMComponent fsm, InventoryComponent inventory)
@@ -106,7 +157,7 @@ namespace CitosIALib.ECS.Systems
 			{
 				return;
 			}
-			
+
 			job.CurrentAction = job.Profession;
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
@@ -169,8 +220,9 @@ namespace CitosIALib.ECS.Systems
 			gatherComponents = null;
 			inventoryComponents = null;
 			transferResourcesComponents = null;
+			voronoiRequestComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
 		}

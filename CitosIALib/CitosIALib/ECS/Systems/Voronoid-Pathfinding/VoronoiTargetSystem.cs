@@ -15,7 +15,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, GridGraphComponent> gridGraphComponents;
 		private ConcurrentDictionary<uint, VoronoiMapComponent> voronoiMapComponents;
 		private ConcurrentDictionary<uint, VoronoiSeedComponent> voronoiSeedComponents;
-		
+
 		private ConcurrentDictionary<uint, ResourceSourceComponent> resourceSourceComponents;
 		private ConcurrentDictionary<uint, ConstructionSiteComponent> constructionSiteComponents;
 
@@ -147,14 +147,9 @@ namespace CitosIALib.ECS.Systems
 					}
 				}
 
-				bool requiresReservation =
-					resourceSourceComponents.ContainsKey(owner) ||
-					constructionSiteComponents.ContainsKey(owner);
+				bool requiresReservation = resourceSourceComponents.ContainsKey(owner) || constructionSiteComponents.ContainsKey(owner);
 
-				fsm.transitionTransitionsFlag =
-					requiresReservation
-						? TransitionsFlags.ToReserve
-						: TransitionsFlags.ToPathing;
+				fsm.transitionTransitionsFlag = requiresReservation ? TransitionsFlags.ToReserve : TransitionsFlags.ToPathing;
 
 				movement.TargetId = owner;
 			});
@@ -170,7 +165,7 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = null;
 			voronoiSeedComponents = null;
 			resourceSourceComponents = null;
-			constructionSiteComponents =  null;
+			constructionSiteComponents = null;
 		}
 
 		public override void Dispose()
