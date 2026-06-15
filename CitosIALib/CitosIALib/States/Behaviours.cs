@@ -14,6 +14,11 @@ namespace CitosIALib.Agents
 		
 		Build,
 		Strike,
+		
+		Eat,
+		Escape,
+		Hunt,
+
 		Death,
 		Corpse,
 	}

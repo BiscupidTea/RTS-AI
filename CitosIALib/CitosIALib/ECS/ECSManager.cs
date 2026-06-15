@@ -118,6 +118,8 @@ namespace CitosIALib.ECS
 				}
 			}
 		}
+		
+
 
 		public void AddComponent<ComponentType>(uint entityID, ComponentType component)
 			where ComponentType : ECSComponent

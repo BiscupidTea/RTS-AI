@@ -59,6 +59,15 @@ namespace CitosIALib.ECS.Systems
 					case TransitionsFlags.ToCorpse:
 						fsm.currentBehaviour = Behaviours.Corpse;
 						break;
+					case TransitionsFlags.ToEat:
+						fsm.currentBehaviour = Behaviours.Eat;
+						break;
+					case TransitionsFlags.ToEscape:
+						fsm.currentBehaviour = Behaviours.Escape;
+						break;
+					case TransitionsFlags.ToHunt:
+						fsm.currentBehaviour = Behaviours.Hunt;
+						break;
 					default:
 						throw new ArgumentOutOfRangeException();
 				}
@@ -71,7 +80,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			fsmComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
 		}

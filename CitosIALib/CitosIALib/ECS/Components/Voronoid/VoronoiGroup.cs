@@ -9,6 +9,8 @@ namespace CitosIALib.ECS.Components
 		Gold,
 
 		Construction,
-		Shelter
+		Shelter,
+		
+		DeadTree
 	}
 }

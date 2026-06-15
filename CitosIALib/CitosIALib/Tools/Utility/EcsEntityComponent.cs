@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
@@ -214,7 +215,7 @@ namespace CitosIALib.Tools
 			ShelterComponent shelterComponent = new ShelterComponent();
 
 			shelterComponent.IsSheltered = false;
-			
+
 			return shelterComponent;
 		}
 

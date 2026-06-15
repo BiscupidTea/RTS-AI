@@ -88,7 +88,9 @@ namespace CitosIALib
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Wood);
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Gold);
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Food);
+			
 			CreateVoronoiMap(TraversalType.Builder, VoronoiGroup.Construction);
+			
 			CreateVoronoiMap(TraversalType.Villager, VoronoiGroup.Shelter);
 			CreateVoronoiMap(TraversalType.Builder, VoronoiGroup.Shelter);
 			CreateVoronoiMap(TraversalType.Caravan, VoronoiGroup.Shelter);

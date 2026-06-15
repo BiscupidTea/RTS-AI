@@ -15,6 +15,11 @@ namespace CitosIALib.Agents
 		ToTransferResources,
 		ToBuild,
 		ToStrike,
+
+		ToEat,
+		ToEscape,
+		ToHunt,
+
 		ToDeath,
 		ToCorpse,
 	}
