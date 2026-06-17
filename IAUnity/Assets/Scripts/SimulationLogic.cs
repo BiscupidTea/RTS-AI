@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib;
+using CitosIALib.Base;
 using CitosIALib.ECS.Components;
 using CitosIALib.Events;
 using CitosIALib.Map;
