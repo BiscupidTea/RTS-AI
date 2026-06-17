@@ -4,10 +4,7 @@ namespace CitosIALib.Save
 	{
 		public int Generation;
 
-		public int[] RabbitFSMLayers;
-		public SavedGenome[] RabbitFSMGenomes;
-
-		public int[] RabbitEscapeLayers;
-		public SavedGenome[] RabbitEscapeGenomes;
+		public BrainGenerationData FSM;
+		public BrainGenerationData Escape;
 	}
 }

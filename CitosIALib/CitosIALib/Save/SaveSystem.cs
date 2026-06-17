@@ -7,6 +7,7 @@ namespace CitosIALib.Save
 	public sealed class SaveSystem : IService
 	{
 		public bool IsPersistance => false;
+
 		private readonly string rootPath;
 
 		public SaveSystem(string rootPath)
@@ -26,11 +27,8 @@ namespace CitosIALib.Save
 			writer.Write(SaveConstants.VERSION);
 			writer.Write(data.Generation);
 
-			WriteIntArray(writer, data.RabbitFSMLayers);
-			WriteGenomes(writer, data.RabbitFSMGenomes);
-			
-			WriteIntArray(writer, data.RabbitEscapeLayers);
-			WriteGenomes(writer, data.RabbitEscapeGenomes);
+			WriteBrain(writer, data.FSM);
+			WriteBrain(writer, data.Escape);
 		}
 
 		public RabbitGenerationData LoadRabbitGeneration(int generation)
@@ -46,11 +44,8 @@ namespace CitosIALib.Save
 
 			data.Generation = reader.ReadInt32();
 
-			data.RabbitFSMLayers = ReadIntArray(reader);
-			data.RabbitFSMGenomes = ReadGenomes(reader);
-			
-			data.RabbitEscapeLayers = ReadIntArray(reader);
-			data.RabbitEscapeGenomes = ReadGenomes(reader);
+			data.FSM = ReadBrain(reader);
+			data.Escape = ReadBrain(reader);
 
 			return data;
 		}
@@ -65,8 +60,7 @@ namespace CitosIALib.Save
 			writer.Write(SaveConstants.VERSION);
 			writer.Write(data.Generation);
 
-			WriteIntArray(writer, data.LionFSMLayers);
-			WriteGenomes(writer, data.LionFSMGenomes);
+			WriteBrain(writer, data.FSM);
 		}
 
 		public LionGenerationData LoadLionGeneration(int generation)
@@ -82,8 +76,7 @@ namespace CitosIALib.Save
 
 			data.Generation = reader.ReadInt32();
 
-			data.LionFSMLayers = ReadIntArray(reader);
-			data.LionFSMGenomes = ReadGenomes(reader);
+			data.FSM = ReadBrain(reader);
 
 			return data;
 		}
@@ -110,9 +103,11 @@ namespace CitosIALib.Save
 
 		private void EnsureFolders()
 		{
-			Directory.CreateDirectory(Path.Combine(rootPath, SaveConstants.RABBIT_FOLDER));
+			Directory.CreateDirectory(
+				Path.Combine(rootPath, SaveConstants.RABBIT_FOLDER));
 
-			Directory.CreateDirectory(Path.Combine(rootPath, SaveConstants.LION_FOLDER));
+			Directory.CreateDirectory(
+				Path.Combine(rootPath, SaveConstants.LION_FOLDER));
 		}
 
 		private string GetRabbitPath(int generation)
@@ -133,6 +128,32 @@ namespace CitosIALib.Save
 			{
 				throw new InvalidDataException($"Unsupported save version {version}");
 			}
+		}
+
+		private void WriteBrain(BinaryWriter writer, BrainGenerationData brain)
+		{
+			WriteIntArray(writer, brain.Layers);
+
+			writer.Write(brain.AverageFitness);
+			writer.Write(brain.BestFitness);
+			writer.Write(brain.StagnationGenerations);
+
+			WriteGenomes(writer, brain.Genomes);
+		}
+
+		private BrainGenerationData ReadBrain(BinaryReader reader)
+		{
+			BrainGenerationData brain = new BrainGenerationData();
+
+			brain.Layers = ReadIntArray(reader);
+
+			brain.AverageFitness = reader.ReadSingle();
+			brain.BestFitness = reader.ReadSingle();
+			brain.StagnationGenerations = reader.ReadInt32();
+
+			brain.Genomes = ReadGenomes(reader);
+
+			return brain;
 		}
 
 		private void WriteGenomes(BinaryWriter writer, SavedGenome[] genomes)
@@ -180,6 +201,7 @@ namespace CitosIALib.Save
 			int count = reader.ReadInt32();
 
 			SavedGenome genome = new SavedGenome();
+
 			genome.Genes = new float[count];
 
 			for (int i = 0; i < count; i++)
@@ -209,6 +231,7 @@ namespace CitosIALib.Save
 		private int[] ReadIntArray(BinaryReader reader)
 		{
 			int count = reader.ReadInt32();
+
 			int[] result = new int[count];
 
 			for (int i = 0; i < count; i++)
@@ -239,9 +262,12 @@ namespace CitosIALib.Save
 					continue;
 				}
 
-				string generationText = name.Substring(4);
+				string generationText =
+					name.Substring(4);
 
-				if (!int.TryParse(generationText, out int generation))
+				if (!int.TryParse(
+					generationText,
+					out int generation))
 				{
 					continue;
 				}
@@ -253,6 +279,5 @@ namespace CitosIALib.Save
 
 			return result;
 		}
-
 	}
 }

@@ -4,7 +4,6 @@ namespace CitosIALib.Save
 	{
 		public int Generation;
 
-		public int[] LionFSMLayers;
-		public SavedGenome[] LionFSMGenomes;
+		public BrainGenerationData FSM;
 	}
 }

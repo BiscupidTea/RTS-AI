@@ -10,7 +10,7 @@ using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Tools;
 
-namespace CitosIALib
+namespace CitosIALib.Base
 {
 	[Serializable]
 	public class Simulation : IDisposable
