@@ -1,16 +1,21 @@
+using CitosIALib.Base;
 using UnityEngine;
 
 public class SimulationUnity : MonoBehaviour
 {
-	[SerializeField]
-	private SimulationLogic logic;
+	private Simulation simulation;
 
 	[SerializeField]
-	private SimulationRenderer rendererSystem;
+	private int seed;
+	
+	[SerializeField] private SimulationLogic logic;
+	[SerializeField] private SimulationRenderer rendererSystem;
 
 	private void Start()
 	{
-		logic.Init();
+		simulation = new Simulation(seed);
+		
+		logic.Init(simulation);
 		rendererSystem.Init(logic);
 	}
 
@@ -18,6 +23,18 @@ public class SimulationUnity : MonoBehaviour
 	{
 		logic.Tick(Time.deltaTime);
 		rendererSystem.Render();
+	}
+
+	[ContextMenu("StartSimulation")]
+	private void StartSimulation()
+	{
+		simulation.InitSimulation();
+	}
+	
+	[ContextMenu("EndSimulation")]
+	private void EndSimulation()
+	{
+		simulation.EndSimulation();
 	}
 
 	private void OnGUI()

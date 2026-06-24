@@ -36,8 +36,6 @@ public class SimulationLogic : MonoBehaviour
 		}
 	}
 
-	[SerializeField]
-	private int seed;
 	private bool AlarmState = false;
 
 	private Simulation simulation;
@@ -68,12 +66,10 @@ public class SimulationLogic : MonoBehaviour
 		IsCreatingTower = !IsCreatingTower;
 	}
 
-	public void Init()
+	public void Init(Simulation newSimulation)
 	{
-		simulation = new Simulation(seed);
-
-		simulation.Init();
-
+		simulation = newSimulation;
+		
 		eventBus = ServiceProvider.Instance.GetService<EventBus>();
 		eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
@@ -97,8 +93,6 @@ public class SimulationLogic : MonoBehaviour
 			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 			eventBus.Unsubscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 		}
-
-		simulation.Dispose();
 	}
 
 	public void SetAlarm()

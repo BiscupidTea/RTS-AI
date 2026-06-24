@@ -18,6 +18,7 @@ namespace CitosIALib.Agents
 		Eat,
 		Escape,
 		Hunt,
+		Attack,
 
 		Death,
 		Corpse,

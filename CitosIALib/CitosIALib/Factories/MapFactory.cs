@@ -14,6 +14,8 @@ namespace CitosIALib.Factories
 		{
 			uint graphEntity = ecs.CreateEntity();
 
+			ecs.AddComponent(graphEntity, new PersistentComponent());
+			
 			GridGraphComponent graph = new GridGraphComponent();
 
 			graph.Width = width;
@@ -26,6 +28,7 @@ namespace CitosIALib.Factories
 				for (int x = 0; x < width; x++)
 				{
 					uint nodeEntity = ecs.CreateEntity();
+					ecs.AddComponent(nodeEntity, new PersistentComponent());
 
 					NodeCoordinateComponent<CoordinateType> coordinate = new NodeCoordinateComponent<CoordinateType>();
 
@@ -33,27 +36,22 @@ namespace CitosIALib.Factories
 					coord.Set(x * nodeGap, y * nodeGap);
 
 					coordinate.Coordinate = coord;
-
 					ecs.AddComponent(nodeEntity, coordinate);
 
 					NodeBlockedComponent blocked = new NodeBlockedComponent();
 					blocked.IsBlocked = false;
-
 					ecs.AddComponent(nodeEntity, blocked);
 
 					NodeCostComponent cost = new NodeCostComponent();
 					cost.Cost = 1;
-
 					ecs.AddComponent(nodeEntity, cost);
 
 					NodeTypeComponent type = new NodeTypeComponent();
 					type.NodeType = NodeType.Plain;
-
 					ecs.AddComponent(nodeEntity, type);
 
 					NodeIndexComponent index = new NodeIndexComponent();
 					index.Index = y * width + x;
-
 					ecs.AddComponent(nodeEntity, index);
 
 					graph.Nodes[y * width + x] = nodeEntity;
@@ -61,7 +59,6 @@ namespace CitosIALib.Factories
 			}
 
 			ecs.AddComponent(graphEntity, graph);
-
 			return graphEntity;
 		}
 
@@ -109,7 +106,6 @@ namespace CitosIALib.Factories
 				NodeTypeComponent type = ecs.GetComponent<NodeTypeComponent>(nodeEntity);
 				NodeBlockedComponent blocked = ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
 				NodeCostComponent cost = ecs.GetComponent<NodeCostComponent>(nodeEntity);
-
 				NodeUtility.SetNodeType(type, blocked, cost, NodeType.Plain);
 			}
 
@@ -118,7 +114,7 @@ namespace CitosIALib.Factories
 			ApplyRadialTerrain(ecs, graphEntity, 100, 160, 30f, NodeType.Sand);
 		}
 
-		public static void ApplyRadialTerrain(ECSManager ecs, uint graphEntity, int centerX, int centerY, float radius, NodeType type)
+		private static void ApplyRadialTerrain(ECSManager ecs, uint graphEntity, int centerX, int centerY, float radius, NodeType type)
 		{
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
@@ -149,7 +145,7 @@ namespace CitosIALib.Factories
 		public static uint CreateVoronoiMap(ECSManager ecs, TraversalType traversalType, VoronoiGroup group)
 		{
 			uint entity = ecs.CreateEntity();
-
+			ecs.AddComponent(entity, new PersistentComponent());
 			VoronoiMapComponent map = new VoronoiMapComponent();
 
 			map.Key = new VoronoiKey

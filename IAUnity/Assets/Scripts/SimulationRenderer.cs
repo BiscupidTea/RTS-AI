@@ -77,7 +77,6 @@ public class SimulationRenderer : MonoBehaviour
 		}
 	}
 
-
 	public void Init(SimulationLogic simulationLogic)
 	{
 		logic = simulationLogic;

@@ -20,48 +20,39 @@ namespace CitosIALib.Base
 		private EventBus eventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private uint graphEntity;
 
-		public Simulation(int seed)
+		public Simulation()
 		{
-			Log.LogMessage("Start Services");
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 
 			eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 
-			Log.LogMessage("Create Graph");
-			graphEntity = MapFactory.CreateGraph(Ecs, 200, 200, 1f);
-			MapFactory.BuildNeighbours(Ecs, graphEntity);
+			Ecs.RegisterSystem(new SimulationUpdateSystem(), true);
+			Ecs.RegisterSystem(new SimulationCreationSystem(), true);
+			Ecs.RegisterSystem(new SimulationLoadSystem(), true);
+			Ecs.RegisterSystem(new EvolutionSystem(), false);
+			Ecs.RegisterSystem(new DependencySystem(), true);
+			Ecs.RegisterSystem(new DestroySystem(), true);
+			
+			InitEcs();
+		}
 
-			Log.LogMessage("Register ECS Systems");
-			Ecs.RegisterSystem(new DependencySystem());
-			Ecs.RegisterSystem(new DestroySystem());
-			Ecs.RegisterSystem(new FSMSystem());
+		public void Init( /*saveDataGenes or = null*/)
+		{
+			CreateWorld();
+			
+			uint simulationEntity = Ecs.CreateEntity();
+			SimulationComponent simulationComponent = new SimulationComponent();
+			if (true /*saveDataGenes == null*/)
+			{
+				simulationComponent.State = SimulationState.NoLoadGenes;
+			}
+			else
+			{
+				simulationComponent.State = SimulationState.LoadGenes;
+			}
+			Ecs.AddComponent(simulationEntity, simulationComponent);
 
-			Ecs.RegisterSystem(new ResourceSystem());
-			Ecs.RegisterSystem(new TransferResourcesSystem());
-
-			Ecs.RegisterSystem(new VillagerDecisionSystem());
-			Ecs.RegisterSystem(new ResourceGatherSystem());
-			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>());
-
-			Ecs.RegisterSystem(new CaravanDecisionSystem());
-			Ecs.RegisterSystem(new DeliverySystem());
-
-			Ecs.RegisterSystem(new BuilderDecisionSystem());
-			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>());
-			Ecs.RegisterSystem(new ConstructionBuildSystem());
-			Ecs.RegisterSystem(new BuildingSystem());
-
-			Ecs.RegisterSystem(new AlarmSystem());
-
-			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>());
-			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>());
-
-			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>());
-			Ecs.RegisterSystem(new MovementSystem<CoordinateType>());
-			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>());
-
-			Ecs.Init();
 		}
 
 		public void Dispose()
@@ -72,14 +63,18 @@ namespace CitosIALib.Base
 			ServiceProvider.Instance.RemoveService<EventBus>();
 		}
 
-		public void Init()
-		{
-			Log.LogMessage("Create Map");
+		#region Creation
 
+		private void CreateWorld()
+		{
+			Log.LogMessage("Create Graph");
+			graphEntity = MapFactory.CreateGraph(Ecs, 200, 200, 1f);
+			MapFactory.BuildNeighbours(Ecs, graphEntity);
+
+			Log.LogMessage("Create Terrain");
 			MapFactory.CreateDefaultTerrain(Ecs, graphEntity);
 
 			Log.LogMessage("Create Voronoi Maps");
-
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Wood);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Gold);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Food);
@@ -89,33 +84,9 @@ namespace CitosIALib.Base
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Shelter);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Builder, VoronoiGroup.Shelter);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Caravan, VoronoiGroup.Shelter);
-
-			Log.LogMessage("Create Entities");
-
-			int centerX = 100;
-			int centerY = 100;
-
-			BuildingFactory.CreateAlarm(Ecs, 3);
-
-			uint townCenterId = BuildingFactory.CreateTownCenter(Ecs, graphEntity, centerX, centerY);
-
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX + 1, centerY, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX + 1, centerY - 1, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX + 1, centerY + 1, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX - 1, centerY, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX - 1, centerY - 1, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX - 1, centerY + 1, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX, centerY + 1, townCenterId);
-			EntityFactory.CreateVillager(Ecs, graphEntity, centerX, centerY - 1, townCenterId);
-
-			EntityFactory.CreateCaravan(Ecs, graphEntity, centerX, centerY - 2, townCenterId);
-
-			EntityFactory.CreateBuilder(Ecs, graphEntity, centerX, centerY + 2, townCenterId);
-
-			ResourceUtility.CreateForest(Ecs, graphEntity);
-			ResourceUtility.CreateGoldMines(Ecs, graphEntity);
-			ResourceUtility.CreateFishInLagoonBorders(Ecs, graphEntity);
 		}
+
+		#endregion
 
 		#region Actions
 
@@ -327,22 +298,12 @@ namespace CitosIALib.Base
 			}
 		}
 
-		#endregion
-
-		public void Update(float deltaTime)
-		{
-			Ecs.Tick(deltaTime);
-		}
-
 		public void GetEntitiesPositions(EntityType type, List<CoordinateType> result)
 		{
 			result.Clear();
 
-			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions =
-				Ecs.GetComponents<PositionComponent<CoordinateType>>();
-
-			ConcurrentDictionary<uint, EntityTypeComponent> types =
-				Ecs.GetComponents<EntityTypeComponent>();
+			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = Ecs.GetComponents<PositionComponent<CoordinateType>>();
+			ConcurrentDictionary<uint, EntityTypeComponent> types = Ecs.GetComponents<EntityTypeComponent>();
 
 			foreach (KeyValuePair<uint, PositionComponent<CoordinateType>> kvp in positions)
 			{
@@ -360,6 +321,59 @@ namespace CitosIALib.Base
 
 				result.Add(kvp.Value.Position);
 			}
+		}
+
+		#endregion
+
+		public void Update(float deltaTime)
+		{
+			Ecs.Tick(deltaTime);
+		}
+
+		private void InitEcs()
+		{
+			Log.LogMessage("Register ECS Systems");
+			Ecs.RegisterSystem(new FSMSystem(), false);
+
+			Ecs.RegisterSystem(new ResourceSystem(), false);
+			Ecs.RegisterSystem(new TransferResourcesSystem(), false);
+
+			Ecs.RegisterSystem(new VillagerDecisionSystem(), false);
+			Ecs.RegisterSystem(new ResourceGatherSystem(), false);
+			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>(), false);
+
+			Ecs.RegisterSystem(new CaravanDecisionSystem(), false);
+			Ecs.RegisterSystem(new DeliverySystem(), false);
+
+			Ecs.RegisterSystem(new BuilderDecisionSystem(), false);
+			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>(), false);
+			Ecs.RegisterSystem(new ConstructionBuildSystem(), false);
+			Ecs.RegisterSystem(new BuildingSystem(), false);
+
+			Ecs.RegisterSystem(new AlarmSystem(), false);
+
+			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>(), false);
+			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>(), false);
+
+			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>(), false);
+			Ecs.RegisterSystem(new MovementSystem<CoordinateType>(), false);
+			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>(), false);
+
+			Ecs.RegisterSystem(new BrainExecutionSystem(), false);
+
+			Ecs.RegisterSystem(new LionDecisionSystem(), false);
+			Ecs.RegisterSystem(new LionInputSystem(), false);
+			Ecs.RegisterSystem(new LionRewardSystem(), false);
+			Ecs.RegisterSystem(new LionAttackSystem(), false);
+			Ecs.RegisterSystem(new LionHuntSystem(), false);
+
+			Ecs.RegisterSystem(new RabbitDecisionSystem(), false);
+			Ecs.RegisterSystem(new RabbitInputSystem(), false);
+			Ecs.RegisterSystem(new RabbitRewardSystem(), false);
+			Ecs.RegisterSystem(new RabbitEatSystem(), false);
+			Ecs.RegisterSystem(new RabbitEscapeSystem(), false);
+
+			Ecs.Init();
 		}
 	}
 }

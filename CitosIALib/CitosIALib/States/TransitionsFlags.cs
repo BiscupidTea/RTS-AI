@@ -19,6 +19,7 @@ namespace CitosIALib.Agents
 		ToEat,
 		ToEscape,
 		ToHunt,
+		ToAttack,
 
 		ToDeath,
 		ToCorpse,

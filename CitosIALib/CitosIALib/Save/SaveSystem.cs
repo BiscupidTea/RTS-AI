@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using CitosIALib.ECS.Components;
 using CitosIALib.Tools;
 
 namespace CitosIALib.Save
@@ -14,110 +15,110 @@ namespace CitosIALib.Save
 		{
 			this.rootPath = rootPath;
 
-			EnsureFolders();
+			Directory.CreateDirectory(rootPath);
 		}
 
-		public void SaveRabbitGeneration(RabbitGenerationData data)
+		public void SaveGeneration(SpeciesGenerationData data)
 		{
-			string path = GetRabbitPath(data.Generation);
+			string folder = Path.Combine(rootPath, data.Species.ToString());
+
+			Directory.CreateDirectory(folder);
+
+			string path = Path.Combine(folder, $"Gen_{data.Generation}{SaveConstants.EXTENSION}");
 
 			using FileStream stream = File.Create(path);
 			using BinaryWriter writer = new BinaryWriter(stream);
 
 			writer.Write(SaveConstants.VERSION);
+
+			writer.Write((sbyte)data.Species);
 			writer.Write(data.Generation);
 
-			WriteBrain(writer, data.FSM);
-			WriteBrain(writer, data.Escape);
+			WriteAnimals(writer, data.Animals);
 		}
 
-		public RabbitGenerationData LoadRabbitGeneration(int generation)
+		public SpeciesGenerationData LoadGeneration(EntityType species, int generation)
 		{
-			string path = GetRabbitPath(generation);
+			string path = GetGenerationPath(species, generation);
 
 			using FileStream stream = File.OpenRead(path);
 			using BinaryReader reader = new BinaryReader(stream);
 
 			ValidateVersion(reader);
 
-			RabbitGenerationData data = new RabbitGenerationData();
+			SpeciesGenerationData data =
+				new SpeciesGenerationData();
 
-			data.Generation = reader.ReadInt32();
+			data.Species =
+				(EntityType)reader.ReadSByte();
 
-			data.FSM = ReadBrain(reader);
-			data.Escape = ReadBrain(reader);
+			data.Generation =
+				reader.ReadInt32();
 
-			return data;
-		}
-
-		public void SaveLionGeneration(LionGenerationData data)
-		{
-			string path = GetLionPath(data.Generation);
-
-			using FileStream stream = File.Create(path);
-			using BinaryWriter writer = new BinaryWriter(stream);
-
-			writer.Write(SaveConstants.VERSION);
-			writer.Write(data.Generation);
-
-			WriteBrain(writer, data.FSM);
-		}
-
-		public LionGenerationData LoadLionGeneration(int generation)
-		{
-			string path = GetLionPath(generation);
-
-			using FileStream stream = File.OpenRead(path);
-			using BinaryReader reader = new BinaryReader(stream);
-
-			ValidateVersion(reader);
-
-			LionGenerationData data = new LionGenerationData();
-
-			data.Generation = reader.ReadInt32();
-
-			data.FSM = ReadBrain(reader);
+			data.Animals =
+				ReadAnimals(reader);
 
 			return data;
 		}
 
-		public bool HasRabbitGeneration(int generation)
+		public bool HasGeneration(EntityType species, int generation)
 		{
-			return File.Exists(GetRabbitPath(generation));
+			return File.Exists(
+				GetGenerationPath(species, generation));
 		}
 
-		public bool HasLionGeneration(int generation)
+		public List<int> GetGenerations(EntityType species)
 		{
-			return File.Exists(GetLionPath(generation));
+			string folder =
+				Path.Combine(rootPath, species.ToString());
+
+			List<int> result =
+				new List<int>();
+
+			if (!Directory.Exists(folder))
+			{
+				return result;
+			}
+
+			string[] files =
+				Directory.GetFiles(
+					folder,
+					$"*{SaveConstants.EXTENSION}");
+
+			for (int i = 0; i < files.Length; i++)
+			{
+				string name =
+					Path.GetFileNameWithoutExtension(files[i]);
+
+				if (!name.StartsWith("Gen_"))
+				{
+					continue;
+				}
+
+				string generationText =
+					name.Substring(4);
+
+				if (!int.TryParse(
+						generationText,
+						out int generation))
+				{
+					continue;
+				}
+
+				result.Add(generation);
+			}
+
+			result.Sort();
+
+			return result;
 		}
 
-		public List<int> GetRabbitGenerations()
+		private string GetGenerationPath(EntityType species, int generation)
 		{
-			return GetGenerations(Path.Combine(rootPath, SaveConstants.RABBIT_FOLDER));
-		}
-
-		public List<int> GetLionGenerations()
-		{
-			return GetGenerations(Path.Combine(rootPath, SaveConstants.LION_FOLDER));
-		}
-
-		private void EnsureFolders()
-		{
-			Directory.CreateDirectory(
-				Path.Combine(rootPath, SaveConstants.RABBIT_FOLDER));
-
-			Directory.CreateDirectory(
-				Path.Combine(rootPath, SaveConstants.LION_FOLDER));
-		}
-
-		private string GetRabbitPath(int generation)
-		{
-			return Path.Combine(rootPath, SaveConstants.RABBIT_FOLDER, $"Gen_{generation}{SaveConstants.EXTENSION}");
-		}
-
-		private string GetLionPath(int generation)
-		{
-			return Path.Combine(rootPath, SaveConstants.LION_FOLDER, $"Gen_{generation}{SaveConstants.EXTENSION}");
+			return Path.Combine(
+				rootPath,
+				species.ToString(),
+				$"Gen_{generation}{SaveConstants.EXTENSION}");
 		}
 
 		private void ValidateVersion(BinaryReader reader)
@@ -126,93 +127,118 @@ namespace CitosIALib.Save
 
 			if (version != SaveConstants.VERSION)
 			{
-				throw new InvalidDataException($"Unsupported save version {version}");
+				throw new InvalidDataException(
+					$"Unsupported save version {version}");
 			}
 		}
 
-		private void WriteBrain(BinaryWriter writer, BrainGenerationData brain)
+		private void WriteAnimals(BinaryWriter writer, SavedAnimal[] animals)
 		{
-			WriteIntArray(writer, brain.Layers);
-
-			writer.Write(brain.AverageFitness);
-			writer.Write(brain.BestFitness);
-			writer.Write(brain.StagnationGenerations);
-
-			WriteGenomes(writer, brain.Genomes);
-		}
-
-		private BrainGenerationData ReadBrain(BinaryReader reader)
-		{
-			BrainGenerationData brain = new BrainGenerationData();
-
-			brain.Layers = ReadIntArray(reader);
-
-			brain.AverageFitness = reader.ReadSingle();
-			brain.BestFitness = reader.ReadSingle();
-			brain.StagnationGenerations = reader.ReadInt32();
-
-			brain.Genomes = ReadGenomes(reader);
-
-			return brain;
-		}
-
-		private void WriteGenomes(BinaryWriter writer, SavedGenome[] genomes)
-		{
-			if (genomes == null)
+			if (animals == null)
 			{
 				writer.Write(0);
 				return;
 			}
 
-			writer.Write(genomes.Length);
+			writer.Write(animals.Length);
 
-			for (int i = 0; i < genomes.Length; i++)
+			for (int i = 0; i < animals.Length; i++)
 			{
-				WriteGenome(writer, genomes[i]);
+				WriteAnimal(writer, animals[i]);
 			}
 		}
 
-		private SavedGenome[] ReadGenomes(BinaryReader reader)
+		private SavedAnimal[] ReadAnimals(BinaryReader reader)
 		{
-			int count = reader.ReadInt32();
+			int count =
+				reader.ReadInt32();
 
-			SavedGenome[] result = new SavedGenome[count];
+			SavedAnimal[] animals =
+				new SavedAnimal[count];
 
 			for (int i = 0; i < count; i++)
 			{
-				result[i] = ReadGenome(reader);
+				animals[i] =
+					ReadAnimal(reader);
 			}
 
-			return result;
+			return animals;
 		}
 
-		private void WriteGenome(BinaryWriter writer, SavedGenome genome)
+		private void WriteAnimal(BinaryWriter writer, SavedAnimal animal)
 		{
-			writer.Write(genome.Genes.Length);
+			writer.Write(animal.Fitness);
+			writer.Write(animal.Alive);
 
-			for (int i = 0; i < genome.Genes.Length; i++)
+			WriteBrains(writer, animal.Brains);
+		}
+
+		private SavedAnimal ReadAnimal(BinaryReader reader)
+		{
+			SavedAnimal animal =
+				new SavedAnimal();
+
+			animal.Fitness =
+				reader.ReadSingle();
+
+			animal.Alive =
+				reader.ReadBoolean();
+
+			animal.Brains =
+				ReadBrains(reader);
+
+			return animal;
+		}
+
+		private void WriteBrains(BinaryWriter writer, SavedBrain[] brains)
+		{
+			if (brains == null)
 			{
-				writer.Write(genome.Genes[i]);
+				writer.Write(0);
+				return;
+			}
+
+			writer.Write(brains.Length);
+
+			for (int i = 0; i < brains.Length; i++)
+			{
+				WriteBrain(writer, brains[i]);
 			}
 		}
 
-		private SavedGenome ReadGenome(BinaryReader reader)
+		private SavedBrain[] ReadBrains(BinaryReader reader)
 		{
-			int count = reader.ReadInt32();
+			int count =
+				reader.ReadInt32();
 
-			SavedGenome genome = new SavedGenome();
-
-			genome.Genes = new float[count];
+			SavedBrain[] brains =
+				new SavedBrain[count];
 
 			for (int i = 0; i < count; i++)
 			{
-				genome.Genes[i] = reader.ReadSingle();
+				brains[i] =
+					ReadBrain(reader);
 			}
 
-			return genome;
+			return brains;
 		}
 
-		private void WriteIntArray(BinaryWriter writer, int[] values)
+		private void WriteBrain(BinaryWriter writer, SavedBrain brain)
+		{
+			writer.Write((byte)brain.Type);
+			WriteFloatArray(writer, brain.Genes);
+		}
+
+		private SavedBrain ReadBrain(BinaryReader reader)
+		{
+			SavedBrain brain = new SavedBrain();
+			brain.Type = (BrainType)reader.ReadByte();
+			brain.Genes = ReadFloatArray(reader);
+
+			return brain;
+		}
+
+		private void WriteFloatArray(BinaryWriter writer, float[] values)
 		{
 			if (values == null)
 			{
@@ -228,56 +254,21 @@ namespace CitosIALib.Save
 			}
 		}
 
-		private int[] ReadIntArray(BinaryReader reader)
+		private float[] ReadFloatArray(BinaryReader reader)
 		{
-			int count = reader.ReadInt32();
+			int count =
+				reader.ReadInt32();
 
-			int[] result = new int[count];
+			float[] values =
+				new float[count];
 
 			for (int i = 0; i < count; i++)
 			{
-				result[i] = reader.ReadInt32();
+				values[i] =
+					reader.ReadSingle();
 			}
 
-			return result;
-		}
-
-		private List<int> GetGenerations(string folder)
-		{
-			List<int> result = new List<int>();
-
-			if (!Directory.Exists(folder))
-			{
-				return result;
-			}
-
-			string[] files = Directory.GetFiles(folder, $"*{SaveConstants.EXTENSION}");
-
-			for (int i = 0; i < files.Length; i++)
-			{
-				string name = Path.GetFileNameWithoutExtension(files[i]);
-
-				if (!name.StartsWith("Gen_"))
-				{
-					continue;
-				}
-
-				string generationText =
-					name.Substring(4);
-
-				if (!int.TryParse(
-					generationText,
-					out int generation))
-				{
-					continue;
-				}
-
-				result.Add(generation);
-			}
-
-			result.Sort();
-
-			return result;
+			return values;
 		}
 	}
 }

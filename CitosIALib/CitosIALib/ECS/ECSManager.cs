@@ -10,7 +10,7 @@ using CitosIALib.Tools;
 
 namespace CitosIALib.ECS
 {
-	public class ECSManager : IService
+	public class ECSManager : IService, IDisposable
 	{
 		public bool IsPersistance => false;
 
@@ -18,7 +18,7 @@ namespace CitosIALib.ECS
 
 		private readonly ConcurrentDictionary<uint, ECSEntity> entities;
 		private readonly ConcurrentDictionary<Type, object> components;
-		private readonly List<ECSSystem> systems;
+		private readonly ConcurrentDictionary<Type, (bool IsActive, ECSSystem System)> systems;
 
 		private readonly EventBus eventBus;
 
@@ -33,7 +33,7 @@ namespace CitosIALib.ECS
 
 			entities = new ConcurrentDictionary<uint, ECSEntity>();
 			components = new ConcurrentDictionary<Type, object>();
-			systems = new List<ECSSystem>();
+			systems = new ConcurrentDictionary<Type, (bool, ECSSystem)>();
 
 			pendingDestroy = new ConcurrentQueue<uint>();
 			eventBus = ServiceProvider.Instance.GetService<EventBus>();
@@ -41,24 +41,75 @@ namespace CitosIALib.ECS
 
 		public void Init()
 		{
-			for (int i = 0; i < systems.Count; i++)
+			foreach ((bool IsActive, ECSSystem System) system in systems.Values)
 			{
-				systems[i].Initialize();
+				system.System.Initialize();
 			}
 		}
 
-		public void RegisterSystem(ECSSystem system)
+		public void Dispose()
 		{
-			systems.Add(system);
+			foreach ((bool IsActive, ECSSystem System) system in systems.Values)
+			{
+				system.System.Dispose();
+			}
+		}
+
+		public void RegisterSystem(ECSSystem system, bool isActive)
+		{
+			Type systemType = system.GetType();
+			systems.TryAdd(systemType, (isActive, system));
+		}
+
+		public void SetSystem<SystemType>(bool state)
+			where SystemType : ECSSystem
+		{
+			Type systemType = typeof(SystemType);
+
+			if (!systems.TryGetValue(systemType, out (bool IsActive, ECSSystem System) system))
+			{
+				return;
+			}
+
+			systems[systemType] = (state, system.System);
+		}
+		
+		public bool IsSystemActive<SystemType>()
+			where SystemType : ECSSystem
+		{
+			if (!systems.TryGetValue(typeof(SystemType), out (bool IsActive, ECSSystem System) system))
+			{
+				return false;
+			}
+
+			return system.IsActive;
 		}
 
 		public void Tick(float deltaTime)
 		{
-			Parallel.ForEach(systems, parallelOptions, system => { system.PreExecute(deltaTime); });
+			Parallel.ForEach(systems.Values, parallelOptions, system =>
+			{
+				if (system.IsActive)
+				{
+					system.System.PreExecute(deltaTime);
+				}
+			});
 
-			Parallel.ForEach(systems, parallelOptions, system => { system.Execute(deltaTime); });
+			Parallel.ForEach(systems.Values, parallelOptions, system =>
+			{
+				if (system.IsActive)
+				{
+					system.System.Execute(deltaTime);
+				}
+			});
 
-			Parallel.ForEach(systems, parallelOptions, system => { system.PostExecute(deltaTime); });
+			Parallel.ForEach(systems.Values, parallelOptions, system =>
+			{
+				if (system.IsActive)
+				{
+					system.System.PostExecute(deltaTime);
+				}
+			});
 
 			ProcessPendingDestroy();
 		}
@@ -68,9 +119,7 @@ namespace CitosIALib.ECS
 			ECSEntity entity = new ECSEntity();
 
 			entities.TryAdd(entity.GetID(), entity);
-
 			eventBus.Raise<EntityCreatedEvent>(entity.GetID());
-
 			return entity.GetID();
 		}
 
@@ -118,7 +167,6 @@ namespace CitosIALib.ECS
 				}
 			}
 		}
-		
 
 
 		public void AddComponent<ComponentType>(uint entityID, ComponentType component)
@@ -190,8 +238,7 @@ namespace CitosIALib.ECS
 				return entitiesFound;
 			}
 
-			ConcurrentDictionary<uint, EntityTypeComponent> dict =
-				(ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
+			ConcurrentDictionary<uint, EntityTypeComponent> dict = (ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
 
 			foreach (KeyValuePair<uint, EntityTypeComponent> pair in dict)
 			{
@@ -202,6 +249,28 @@ namespace CitosIALib.ECS
 			}
 
 			return entitiesFound;
+		}
+
+		public void DestroyNonPersistentEntities()
+		{
+			List<uint> entitiesToDestroy = new List<uint>();
+
+			foreach (KeyValuePair<uint, ECSEntity> pair in entities)
+			{
+				uint entityId = pair.Key;
+
+				if (HasComponent<PersistentComponent>(entityId))
+				{
+					continue;
+				}
+
+				entitiesToDestroy.Add(entityId);
+			}
+
+			for (int i = 0; i < entitiesToDestroy.Count; i++)
+			{
+				DestroyEntity(entitiesToDestroy[i]);
+			}
 		}
 	}
 }
