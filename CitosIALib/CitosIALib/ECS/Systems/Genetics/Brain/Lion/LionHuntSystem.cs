@@ -9,6 +9,7 @@ namespace CitosIALib.ECS.Systems
 {
 	public sealed class LionHuntSystem : ECSSystem
 	{
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
 		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
@@ -19,6 +20,8 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+
 			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
@@ -34,6 +37,18 @@ namespace CitosIALib.ECS.Systems
 			{
 				uint lionEntity = pair.Key;
 				AnimalBehaviourComponent behaviour = pair.Value;
+
+				if (entityTypesComponents.TryGetValue(lionEntity, out EntityTypeComponent typeComponent))
+				{
+					if (typeComponent.EntityType != EntityType.Lion)
+					{
+						return;
+					}
+				}
+				else
+				{
+					return;
+				}
 
 				if (!fsmComponents.TryGetValue(lionEntity, out FSMComponent fsm))
 				{
@@ -142,6 +157,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityTypesComponents = null;
 			behaviourComponents = null;
 			movementComponents = null;
 			fitnessComponents = null;

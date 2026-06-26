@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
@@ -11,6 +12,9 @@ namespace CitosIALib.ECS.Systems
 		private const float ATTACK_DISTANCE = 1f;
 		private const int FOOD_RABBIT = 10;
 
+		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
+		
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
@@ -25,6 +29,9 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
+			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+			
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
@@ -40,34 +47,49 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(brainComponents, pair =>
+			Parallel.ForEach(entityThinkingComponents, pair =>
 			{
-				uint brainEntity = pair.Key;
-				BrainComponent brain = pair.Value;
+				uint entity = pair.Key;
+				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				if (brain.Type != BrainType.FSM)
+				uint brainEntity;
+				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.FSM], out BrainComponent brainComponent))
+				{
+					if (brainComponent.Type != BrainType.FSM)
+					{
+						throw new ArgumentNullException();
+					}
+
+					brainEntity = brainComponent.EntityOwnerID;
+				}
+				else
+				{
+					return;
+				}
+				
+				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
+				{
+					if (entityType.EntityType != EntityType.Lion)
+					{
+						return;
+					}
+				}
+				else
 				{
 					return;
 				}
 
-				if (brain.Species != EntityType.Lion)
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
 				{
 					return;
 				}
 
-				uint owner = brain.OwnerEntity;
-
-				if (!fsmComponents.TryGetValue(owner, out FSMComponent fsm))
+				if (!behaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
 				{
 					return;
 				}
 
-				if (!behaviourComponents.TryGetValue(owner, out AnimalBehaviourComponent behaviour))
-				{
-					return;
-				}
-
-				if (!fitnessComponents.TryGetValue(owner, out FitnessComponent fitness))
+				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
 				{
 					return;
 				}
@@ -85,11 +107,11 @@ namespace CitosIALib.ECS.Systems
 				switch (behaviour.Behaviour)
 				{
 					case AnimalBehaviourType.HuntRabbit:
-						ProcessRabbitHunt(owner, behaviour, fsm, fitness);
+						ProcessRabbitHunt(entity, behaviour, fsm, fitness);
 						break;
 
 					case AnimalBehaviourType.HuntCaravan:
-						ProcessCaravanHunt(owner, behaviour, fsm, fitness);
+						ProcessCaravanHunt(entity, behaviour, fsm, fitness);
 						break;
 
 					default:
@@ -98,21 +120,7 @@ namespace CitosIALib.ECS.Systems
 				}
 			});
 		}
-
-		private void MakeNewDecision(uint brainEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm)
-		{
-			if (!outputComponents.TryGetValue(brainEntity, out NeuralOutputComponent output))
-			{
-				return;
-			}
-
-			float decision = output.Values[0];
-
-			behaviour.Behaviour = decision < 0.5f ? AnimalBehaviourType.HuntRabbit : AnimalBehaviourType.HuntCaravan;
-
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
-		}
-
+		
 		private void ProcessRabbitHunt(uint lionEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm, FitnessComponent fitness)
 		{
 			if (!movementComponents.TryGetValue(lionEntity, out MovementComponent<CoordinateType> movement))
@@ -208,9 +216,26 @@ namespace CitosIALib.ECS.Systems
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 			movement.TargetId = 0;
 		}
+		
+		private void MakeNewDecision(uint brainEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm)
+		{
+			if (!outputComponents.TryGetValue(brainEntity, out NeuralOutputComponent output))
+			{
+				return;
+			}
+
+			float decision = output.Values[0];
+
+			behaviour.Behaviour = decision < 0.5f ? AnimalBehaviourType.HuntRabbit : AnimalBehaviourType.HuntCaravan;
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+		}
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityThinkingComponents = null;
+			entityTypesComponents = null;
+			
 			brainComponents = null;
 			outputComponents = null;
 			behaviourComponents = null;

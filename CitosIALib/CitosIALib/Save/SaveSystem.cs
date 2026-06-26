@@ -34,6 +34,17 @@ namespace CitosIALib.Save
 			writer.Write((sbyte)data.Species);
 			writer.Write(data.Generation);
 
+			writer.Write(data.PopulationSize);
+
+			writer.Write(data.AverageFitness);
+
+			writer.Write(data.StagnationCounter);
+
+			writer.Write(data.MutationRate);
+			writer.Write(data.MutationStrength);
+
+			WriteArchitectures(writer, data.Architectures);
+
 			WriteAnimals(writer, data.Animals);
 		}
 
@@ -46,61 +57,94 @@ namespace CitosIALib.Save
 
 			ValidateVersion(reader);
 
-			SpeciesGenerationData data =
-				new SpeciesGenerationData();
+			SpeciesGenerationData data = new SpeciesGenerationData();
 
-			data.Species =
-				(EntityType)reader.ReadSByte();
-
-			data.Generation =
-				reader.ReadInt32();
-
-			data.Animals =
-				ReadAnimals(reader);
+			data.Species = (EntityType)reader.ReadSByte();
+			data.Generation = reader.ReadInt32();
+			data.PopulationSize = reader.ReadInt32();
+			data.AverageFitness = reader.ReadSingle();
+			data.StagnationCounter = reader.ReadInt32();
+			data.MutationRate = reader.ReadSingle();
+			data.MutationStrength = reader.ReadSingle();
+			data.Architectures = ReadArchitectures(reader);
+			data.Animals = ReadAnimals(reader);
 
 			return data;
 		}
 
 		public bool HasGeneration(EntityType species, int generation)
 		{
-			return File.Exists(
-				GetGenerationPath(species, generation));
+			return File.Exists(GetGenerationPath(species, generation));
+		}
+		
+		private void WriteArchitectures(BinaryWriter writer, SpeciesArchitecture[] architectures)
+		{
+			if (architectures == null)
+			{
+				writer.Write(0);
+				return;
+			}
+
+			writer.Write(architectures.Length);
+
+			for (int i = 0; i < architectures.Length; i++)
+			{
+				WriteArchitecture(writer, architectures[i]);
+			}
+			
+			void WriteArchitecture(BinaryWriter writer, SpeciesArchitecture architecture)
+			{
+				writer.Write((byte)architecture.BrainType);
+				WriteIntArray(writer, architecture.Layers);
+			}
+		}
+		
+		private SpeciesArchitecture[] ReadArchitectures(BinaryReader reader)
+		{
+			int count = reader.ReadInt32();
+			SpeciesArchitecture[] architectures = new SpeciesArchitecture[count];
+
+			for (int i = 0; i < count; i++)
+			{
+				architectures[i] = ReadArchitecture(reader);
+			}
+
+			return architectures;
+			
+			SpeciesArchitecture ReadArchitecture(BinaryReader reader)
+			{
+				SpeciesArchitecture architecture = new SpeciesArchitecture();
+				architecture.BrainType = (BrainType)reader.ReadByte();
+				architecture.Layers = ReadIntArray(reader);
+				return architecture;
+			}
 		}
 
 		public List<int> GetGenerations(EntityType species)
 		{
-			string folder =
-				Path.Combine(rootPath, species.ToString());
+			string folder = Path.Combine(rootPath, species.ToString());
 
-			List<int> result =
-				new List<int>();
+			List<int> result = new List<int>();
 
 			if (!Directory.Exists(folder))
 			{
 				return result;
 			}
 
-			string[] files =
-				Directory.GetFiles(
-					folder,
-					$"*{SaveConstants.EXTENSION}");
+			string[] files = Directory.GetFiles(folder, $"*{SaveConstants.EXTENSION}");
 
 			for (int i = 0; i < files.Length; i++)
 			{
-				string name =
-					Path.GetFileNameWithoutExtension(files[i]);
+				string name = Path.GetFileNameWithoutExtension(files[i]);
 
 				if (!name.StartsWith("Gen_"))
 				{
 					continue;
 				}
 
-				string generationText =
-					name.Substring(4);
+				string generationText = name.Substring(4);
 
-				if (!int.TryParse(
-						generationText,
-						out int generation))
+				if (!int.TryParse(generationText, out int generation))
 				{
 					continue;
 				}
@@ -109,16 +153,12 @@ namespace CitosIALib.Save
 			}
 
 			result.Sort();
-
 			return result;
 		}
 
 		private string GetGenerationPath(EntityType species, int generation)
 		{
-			return Path.Combine(
-				rootPath,
-				species.ToString(),
-				$"Gen_{generation}{SaveConstants.EXTENSION}");
+			return Path.Combine( rootPath, species.ToString(), $"Gen_{generation}{SaveConstants.EXTENSION}");
 		}
 
 		private void ValidateVersion(BinaryReader reader)
@@ -127,8 +167,7 @@ namespace CitosIALib.Save
 
 			if (version != SaveConstants.VERSION)
 			{
-				throw new InvalidDataException(
-					$"Unsupported save version {version}");
+				throw new InvalidDataException($"Unsupported save version {version}");
 			}
 		}
 
@@ -150,16 +189,12 @@ namespace CitosIALib.Save
 
 		private SavedAnimal[] ReadAnimals(BinaryReader reader)
 		{
-			int count =
-				reader.ReadInt32();
-
-			SavedAnimal[] animals =
-				new SavedAnimal[count];
+			int count = reader.ReadInt32();
+			SavedAnimal[] animals = new SavedAnimal[count];
 
 			for (int i = 0; i < count; i++)
 			{
-				animals[i] =
-					ReadAnimal(reader);
+				animals[i] = ReadAnimal(reader);
 			}
 
 			return animals;
@@ -168,24 +203,14 @@ namespace CitosIALib.Save
 		private void WriteAnimal(BinaryWriter writer, SavedAnimal animal)
 		{
 			writer.Write(animal.Fitness);
-			writer.Write(animal.Alive);
-
 			WriteBrains(writer, animal.Brains);
 		}
 
 		private SavedAnimal ReadAnimal(BinaryReader reader)
 		{
-			SavedAnimal animal =
-				new SavedAnimal();
-
-			animal.Fitness =
-				reader.ReadSingle();
-
-			animal.Alive =
-				reader.ReadBoolean();
-
-			animal.Brains =
-				ReadBrains(reader);
+			SavedAnimal animal = new SavedAnimal();
+			animal.Fitness = reader.ReadSingle();
+			animal.Brains = ReadBrains(reader);
 
 			return animal;
 		}
@@ -208,16 +233,12 @@ namespace CitosIALib.Save
 
 		private SavedBrain[] ReadBrains(BinaryReader reader)
 		{
-			int count =
-				reader.ReadInt32();
-
-			SavedBrain[] brains =
-				new SavedBrain[count];
+			int count = reader.ReadInt32();
+			SavedBrain[] brains = new SavedBrain[count];
 
 			for (int i = 0; i < count; i++)
 			{
-				brains[i] =
-					ReadBrain(reader);
+				brains[i] = ReadBrain(reader);
 			}
 
 			return brains;
@@ -266,6 +287,35 @@ namespace CitosIALib.Save
 			{
 				values[i] =
 					reader.ReadSingle();
+			}
+
+			return values;
+		}
+		
+		private void WriteIntArray(BinaryWriter writer, int[] values)
+		{
+			if (values == null)
+			{
+				writer.Write(0);
+				return;
+			}
+
+			writer.Write(values.Length);
+
+			for (int i = 0; i < values.Length; i++)
+			{
+				writer.Write(values[i]);
+			}
+		}
+		
+		private int[] ReadIntArray(BinaryReader reader)
+		{
+			int count = reader.ReadInt32();
+			int[] values = new int[count];
+
+			for (int i = 0; i < count; i++)
+			{
+				values[i] = reader.ReadInt32();
 			}
 
 			return values;

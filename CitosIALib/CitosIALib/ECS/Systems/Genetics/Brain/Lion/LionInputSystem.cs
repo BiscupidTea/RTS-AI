@@ -9,6 +9,8 @@ namespace CitosIALib.ECS.Systems
 {
 	public sealed class LionInputSystem : ECSSystem
 	{
+		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
+
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralInputComponent> inputComponents;
 
@@ -17,10 +19,13 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
+
 		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
+
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			inputComponents = EcsManager.GetComponents<NeuralInputComponent>();
 
@@ -32,24 +37,41 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(brainComponents, pair =>
+			Parallel.ForEach(entityThinkingComponents, pair =>
 			{
-				uint brainEntity = pair.Key;
-				BrainComponent brain = pair.Value;
+				uint entity = pair.Key;
+				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				uint owner = brain.OwnerEntity;
-
-				if (!inputComponents.TryGetValue(brainEntity, out NeuralInputComponent input))
+				if (entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
+				{
+					if (type.EntityType != EntityType.Lion)
+					{
+						return;
+					}
+				}
+				else
 				{
 					return;
 				}
 
-				if (brain.Type != BrainType.FSM)
+				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
+				{
+					if (fsmBrain.Type != BrainType.FSM)
+					{
+						return;
+					}
+				}
+				else
 				{
 					return;
 				}
 
-				FillFSM(owner, input);
+				if (!inputComponents.TryGetValue(fsmBrain.EntityOwnerID, out NeuralInputComponent fsmBrainInput))
+				{
+					return;
+				}
+
+				FillFSM(entity, fsmBrainInput);
 			});
 		}
 
@@ -163,6 +185,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityThinkingComponents = null;
 			brainComponents = null;
 			inputComponents = null;
 			positionComponents = null;

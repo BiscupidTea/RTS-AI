@@ -1,5 +1,3 @@
-using CitosIALib.Save;
-
 namespace CitosIALib.ECS.Components
 {
 	public sealed class SimulationComponent : ECSComponent
@@ -12,9 +10,6 @@ namespace CitosIALib.ECS.Components
 		public uint GraphEntity;
 
 		public int Generation;
-		
-		public SpeciesGenerationData RabbitData;
-		public SpeciesGenerationData LionData;
 	}
 
 	public enum SimulationState

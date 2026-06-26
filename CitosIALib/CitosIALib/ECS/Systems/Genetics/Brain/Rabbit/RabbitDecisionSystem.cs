@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
@@ -8,6 +9,9 @@ namespace CitosIALib.ECS.Systems
 {
 	public sealed class RabbitDecisionSystem : ECSSystem
 	{
+		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
+
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
@@ -17,6 +21,9 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
+			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+			
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
@@ -26,44 +33,60 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(brainComponents, pair =>
+			Parallel.ForEach(entityThinkingComponents, pair =>
 			{
-				uint brainEntity = pair.Key;
-				BrainComponent brain = pair.Value;
+				uint entity = pair.Key;
+				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				if (brain.Type != BrainType.FSM)
+				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
+				{
+					if (fsmBrain.Type != BrainType.FSM)
+					{
+						return;
+					}
+				}
+				else
 				{
 					return;
 				}
-
-				if (brain.Species != EntityType.Rabbit)
+				
+				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
+				{
+					if (entityType.EntityType != EntityType.Rabbit)
+					{
+						return;
+					}
+				}
+				else
 				{
 					return;
 				}
-
-				uint owner = brain.OwnerEntity;
-
-				if (!fsmComponents.TryGetValue(owner, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (!outputComponents.TryGetValue(brainEntity, out NeuralOutputComponent output))
-				{
-					return;
-				}
-
-				if (!behaviourComponents.TryGetValue(owner, out AnimalBehaviourComponent behaviour))
-				{
-					return;
-				}
-
-				if (escapeStateComponents.TryGetValue(owner, out EscapeStateComponent<CoordinateType> state))
+				
+				if (escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
 				{
 					if (state.PendingEvaluation)
 					{
 						return;
 					}
+				}
+				else
+				{
+					return;
+				}
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				{
+					return;
+				}
+				
+				if (!behaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
+				{
+					return;
+				}
+				
+				if (!outputComponents.TryGetValue(fsmBrain.EntityOwnerID, out NeuralOutputComponent output))
+				{
+					return;
 				}
 
 				if (fsm.currentBehaviour != Behaviours.Idle)
@@ -93,6 +116,8 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityThinkingComponents = null;
+			entityTypesComponents = null;
 			brainComponents = null;
 			outputComponents = null;
 			fsmComponents = null;

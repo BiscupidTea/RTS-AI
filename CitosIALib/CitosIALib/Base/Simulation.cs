@@ -33,26 +33,39 @@ namespace CitosIALib.Base
 			Ecs.RegisterSystem(new EvolutionSystem(), false);
 			Ecs.RegisterSystem(new DependencySystem(), true);
 			Ecs.RegisterSystem(new DestroySystem(), true);
-			
+
 			InitEcs();
 		}
 
 		public void Init( /*saveDataGenes or = null*/)
 		{
 			CreateWorld();
-			
+
 			uint simulationEntity = Ecs.CreateEntity();
 			SimulationComponent simulationComponent = new SimulationComponent();
 			if (true /*saveDataGenes == null*/)
 			{
 				simulationComponent.State = SimulationState.NoLoadGenes;
+				simulationComponent.Generation = 0;
 			}
 			else
 			{
-				simulationComponent.State = SimulationState.LoadGenes;
+				//simulationComponent.State = SimulationState.LoadGenes;
+				//simulationComponent.Generation = x;
 			}
+			
+			simulationComponent.CurrentTime = 0;
+			simulationComponent.SimulationDuration = 180.0f;
+			simulationComponent.GraphEntity = graphEntity;
 			Ecs.AddComponent(simulationEntity, simulationComponent);
-
+			
+			EvolutionComponent evolutionComponent = new EvolutionComponent();
+			evolutionComponent.EliteCount = 5;
+			evolutionComponent.RabbitPopulation = 40;
+			evolutionComponent.LionPopulation = 15;
+			evolutionComponent.RollbackPercentage = 0.15f;
+			evolutionComponent.StagnationPercentage = 0.5f;
+			Ecs.AddComponent(simulationEntity,  evolutionComponent);
 		}
 
 		public void Dispose()
@@ -363,13 +376,11 @@ namespace CitosIALib.Base
 
 			Ecs.RegisterSystem(new LionDecisionSystem(), false);
 			Ecs.RegisterSystem(new LionInputSystem(), false);
-			Ecs.RegisterSystem(new LionRewardSystem(), false);
-			Ecs.RegisterSystem(new LionAttackSystem(), false);
 			Ecs.RegisterSystem(new LionHuntSystem(), false);
 
 			Ecs.RegisterSystem(new RabbitDecisionSystem(), false);
 			Ecs.RegisterSystem(new RabbitInputSystem(), false);
-			Ecs.RegisterSystem(new RabbitRewardSystem(), false);
+			Ecs.RegisterSystem(new RabbitEscapeRewardSystem(), false);
 			Ecs.RegisterSystem(new RabbitEatSystem(), false);
 			Ecs.RegisterSystem(new RabbitEscapeSystem(), false);
 
