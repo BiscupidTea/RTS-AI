@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
@@ -9,6 +10,7 @@ using CitosIALib.Events;
 using CitosIALib.Factories;
 using CitosIALib.Map;
 using CitosIALib.Pathfinding;
+using CitosIALib.Save;
 using CitosIALib.Tools;
 
 namespace CitosIALib.Base
@@ -20,16 +22,16 @@ namespace CitosIALib.Base
 		private EventBus eventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private uint graphEntity;
 
-		public Simulation()
+		public Simulation(string savePath)
 		{
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
+			ServiceProvider.Instance.AddService<SaveSystem>(new SaveSystem(savePath));
 
 			eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 
 			Ecs.RegisterSystem(new SimulationUpdateSystem(), true);
 			Ecs.RegisterSystem(new SimulationCreationSystem(), true);
-			Ecs.RegisterSystem(new SimulationLoadSystem(), true);
 			Ecs.RegisterSystem(new EvolutionSystem(), false);
 			Ecs.RegisterSystem(new DependencySystem(), true);
 			Ecs.RegisterSystem(new DestroySystem(), true);
@@ -37,35 +39,18 @@ namespace CitosIALib.Base
 			InitEcs();
 		}
 
-		public void Init( /*saveDataGenes or = null*/)
+		public void Init(int startGeneration = 0)
 		{
 			CreateWorld();
 
 			uint simulationEntity = Ecs.CreateEntity();
 			SimulationComponent simulationComponent = new SimulationComponent();
-			if (true /*saveDataGenes == null*/)
-			{
-				simulationComponent.State = SimulationState.NoLoadGenes;
-				simulationComponent.Generation = 0;
-			}
-			else
-			{
-				//simulationComponent.State = SimulationState.LoadGenes;
-				//simulationComponent.Generation = x;
-			}
-			
+			simulationComponent.Generation = startGeneration;
+			simulationComponent.State = SimulationState.Load;
 			simulationComponent.CurrentTime = 0;
 			simulationComponent.SimulationDuration = 180.0f;
 			simulationComponent.GraphEntity = graphEntity;
 			Ecs.AddComponent(simulationEntity, simulationComponent);
-			
-			EvolutionComponent evolutionComponent = new EvolutionComponent();
-			evolutionComponent.EliteCount = 5;
-			evolutionComponent.RabbitPopulation = 40;
-			evolutionComponent.LionPopulation = 15;
-			evolutionComponent.RollbackPercentage = 0.15f;
-			evolutionComponent.StagnationPercentage = 0.5f;
-			Ecs.AddComponent(simulationEntity,  evolutionComponent);
 		}
 
 		public void Dispose()

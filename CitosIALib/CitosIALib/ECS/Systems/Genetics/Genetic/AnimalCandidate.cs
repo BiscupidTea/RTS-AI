@@ -1,11 +1,11 @@
 using System.Collections.Generic;
+using CitosIALib.ECS.Components;
 
 namespace CitosIALib.ECS.Systems
 {
 	public sealed class AnimalCandidate
 	{
-		public uint Entity;
 		public float Fitness;
-		public List<BrainCandidate> Brains = new List<BrainCandidate>();
+		public Dictionary<BrainType, float[]> Brains =  new Dictionary<BrainType, float[]>();
 	}
 }

@@ -6,17 +6,12 @@ namespace CitosIALib.Save
 
 		public int Generation;
 
-		public int PopulationSize;
-
 		public float AverageFitness;
-
-		public int StagnationCounter;
 
 		public float MutationRate;
 		public float MutationStrength;
 
 		public SavedAnimal[] Animals;
-
-		public SpeciesArchitecture[] Architectures;
+		public int[][] BrainArchitectures;
 	}
 }

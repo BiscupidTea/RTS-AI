@@ -2,7 +2,7 @@ namespace CitosIALib.ECS.Components
 {
 	public enum BrainType : byte
 	{
-		FSM,
-		Escape,
+		FSM = 0,
+		Escape = 1,
 	}
 }

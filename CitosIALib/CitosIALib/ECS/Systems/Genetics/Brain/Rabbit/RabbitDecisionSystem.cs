@@ -38,7 +38,7 @@ namespace CitosIALib.ECS.Systems
 				uint entity = pair.Key;
 				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
+				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
 				{
 					if (fsmBrain.Type != BrainType.FSM)
 					{

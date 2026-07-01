@@ -8,10 +8,7 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
 
-		public override void Initialize()
-		{
-			
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -36,6 +33,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				simulation.CurrentTime = 0;
 				simulation.State = SimulationState.End;
 			}
 		}
@@ -44,10 +42,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			simulationComponents = null;
 		}
-		
-		public override void Dispose()
-		{
-			
-		}
+
+		public override void Dispose() { }
 	}
 }

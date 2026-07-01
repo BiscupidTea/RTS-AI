@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.ECS;
@@ -112,50 +113,34 @@ namespace CitosIALib.Tools
 
 		public static void CreateForest(ECSManager ecs, uint graphEntity)
 		{
-			ResourceFactory.CreateTree(ecs, graphEntity, 22, 92);
-			ResourceFactory.CreateTree(ecs, graphEntity, 24, 96);
-			ResourceFactory.CreateTree(ecs, graphEntity, 26, 101);
-			ResourceFactory.CreateTree(ecs, graphEntity, 28, 105);
-			ResourceFactory.CreateTree(ecs, graphEntity, 31, 109);
-			ResourceFactory.CreateTree(ecs, graphEntity, 34, 104);
-			ResourceFactory.CreateTree(ecs, graphEntity, 36, 99);
-			ResourceFactory.CreateTree(ecs, graphEntity, 33, 94);
-			ResourceFactory.CreateTree(ecs, graphEntity, 29, 90);
-			ResourceFactory.CreateTree(ecs, graphEntity, 25, 88);
-			ResourceFactory.CreateTree(ecs, graphEntity, 38, 108);
-			ResourceFactory.CreateTree(ecs, graphEntity, 40, 103);
-			ResourceFactory.CreateTree(ecs, graphEntity, 42, 97);
-			ResourceFactory.CreateTree(ecs, graphEntity, 39, 92);
+			Random random = new Random(12345);
 
-			ResourceFactory.CreateTree(ecs, graphEntity, 160, 90);
-			ResourceFactory.CreateTree(ecs, graphEntity, 163, 94);
-			ResourceFactory.CreateTree(ecs, graphEntity, 166, 99);
-			ResourceFactory.CreateTree(ecs, graphEntity, 169, 103);
-			ResourceFactory.CreateTree(ecs, graphEntity, 172, 107);
-			ResourceFactory.CreateTree(ecs, graphEntity, 176, 104);
-			ResourceFactory.CreateTree(ecs, graphEntity, 178, 99);
-			ResourceFactory.CreateTree(ecs, graphEntity, 174, 94);
-			ResourceFactory.CreateTree(ecs, graphEntity, 170, 89);
-			ResourceFactory.CreateTree(ecs, graphEntity, 165, 87);
-			ResourceFactory.CreateTree(ecs, graphEntity, 181, 108);
-			ResourceFactory.CreateTree(ecs, graphEntity, 184, 103);
-			ResourceFactory.CreateTree(ecs, graphEntity, 186, 97);
-			ResourceFactory.CreateTree(ecs, graphEntity, 182, 92);
+			int[,] positions =
+			{
+				{22, 92}, {24, 96}, {26, 101}, {28, 105}, {31, 109}, {34, 104}, {36, 99},
+				{33, 94}, {29, 90}, {25, 88}, {38, 108}, {40, 103}, {42, 97}, {39, 92},
 
-			ResourceFactory.CreateTree(ecs, graphEntity, 90, 160);
-			ResourceFactory.CreateTree(ecs, graphEntity, 94, 163);
-			ResourceFactory.CreateTree(ecs, graphEntity, 99, 166);
-			ResourceFactory.CreateTree(ecs, graphEntity, 103, 169);
-			ResourceFactory.CreateTree(ecs, graphEntity, 107, 172);
-			ResourceFactory.CreateTree(ecs, graphEntity, 104, 176);
-			ResourceFactory.CreateTree(ecs, graphEntity, 99, 179);
-			ResourceFactory.CreateTree(ecs, graphEntity, 94, 175);
-			ResourceFactory.CreateTree(ecs, graphEntity, 89, 171);
-			ResourceFactory.CreateTree(ecs, graphEntity, 87, 166);
-			ResourceFactory.CreateTree(ecs, graphEntity, 108, 181);
-			ResourceFactory.CreateTree(ecs, graphEntity, 103, 184);
-			ResourceFactory.CreateTree(ecs, graphEntity, 97, 186);
-			ResourceFactory.CreateTree(ecs, graphEntity, 92, 182);
+				{160, 90}, {163, 94}, {166, 99}, {169, 103}, {172, 107}, {176, 104}, {178, 99},
+				{174, 94}, {170, 89}, {165, 87}, {181, 108}, {184, 103}, {186, 97}, {182, 92},
+
+				{90, 160}, {94, 163}, {99, 166}, {103, 169}, {107, 172}, {104, 176}, {99, 179},
+				{94, 175}, {89, 171}, {87, 166}, {108, 181}, {103, 184}, {97, 186}, {92, 182}
+			};
+
+			for (int i = 0; i < positions.GetLength(0); i++)
+			{
+				int x = positions[i, 0];
+				int y = positions[i, 1];
+
+				if (random.NextDouble() < 0.20)
+				{
+					ResourceFactory.CreateDeadTree(ecs, graphEntity, x, y);
+				}
+				else
+				{
+					ResourceFactory.CreateTree(ecs, graphEntity, x, y);
+				}
+			}
 		}
 
 		public static void CreateGoldMines(ECSManager ecs, uint graphEntity)

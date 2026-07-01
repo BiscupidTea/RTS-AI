@@ -12,7 +12,7 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Tree));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Tree));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -23,9 +23,9 @@ namespace CitosIALib.Factories
 
 			List<ReservationSlot> slots = ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Wood, true));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceSource(EcsEntityComponent.CreateSlots(slots)));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceAmount(false, 30));
+			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Wood, true));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceSource(EcsEntityComponent.Slots(slots)));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceAmount(false, 30));
 
 			return entity;
 		}
@@ -34,7 +34,7 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.DeadTree));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.DeadTree));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -48,7 +48,7 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.GoldMine));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.GoldMine));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -59,9 +59,9 @@ namespace CitosIALib.Factories
 
 			List<ReservationSlot> slots = ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Gold, true));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceSource(EcsEntityComponent.CreateSlots(slots)));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceAmount(false, 30));
+			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Gold, true));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceSource(EcsEntityComponent.Slots(slots)));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceAmount(false, 30));
 
 			return entity;
 		}
@@ -70,18 +70,18 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Fish));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Fish));
 
 			NodeCoordinateComponent<CoordinateType> coord = ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(coord));
+			ecs.AddComponent(entity, EcsEntityComponent.Position(coord));
 			ecs.AddComponent(entity, EcsEntityComponent.CreateDependency(lagoonNode, true));
 
 			List<ReservationSlot> slots = ResourceUtility.CreateFishSlots(ecs, graphEntity, lagoonNode);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateSeed(VoronoiGroup.Food, true));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceSource(EcsEntityComponent.CreateSlots(slots)));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateResourceAmount(true, 0));
+			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Food, true));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceSource(EcsEntityComponent.Slots(slots)));
+			ecs.AddComponent(entity, EcsEntityComponent.ResourceAmount(true, 0));
 
 			return entity;
 		}
@@ -97,7 +97,7 @@ namespace CitosIALib.Factories
 
 			NodeCoordinateComponent<CoordinateType> nodeCoordinate = ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(nodeCoordinate));
+			ecs.AddComponent(entity, EcsEntityComponent.Position(nodeCoordinate));
 
 			return true;
 		}

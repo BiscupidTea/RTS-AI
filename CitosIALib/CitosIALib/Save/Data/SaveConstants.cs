@@ -6,7 +6,6 @@ namespace CitosIALib.Save
 
 		public const string EXTENSION = ".citos";
 
-		public const string RABBIT_FOLDER = "Rabbit";
-		public const string LION_FOLDER = "Lion";
+		public const string GENERATION_PREFIX = "Gen_";
 	}
 }

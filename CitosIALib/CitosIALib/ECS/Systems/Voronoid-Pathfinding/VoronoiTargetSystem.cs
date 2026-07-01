@@ -25,9 +25,7 @@ namespace CitosIALib.ECS.Systems
 
 		private GridGraphComponent gridGraphComponent;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -106,7 +104,16 @@ namespace CitosIALib.ECS.Systems
 
 				if (!TryGetMap(key, out VoronoiMapComponent map))
 				{
-					Log.LogMessage("Map not found: " + key.Group);
+					int totalMaps = 0;
+
+					foreach (KeyValuePair<uint, VoronoiMapComponent> keyValuePair in voronoiMapComponents)
+					{
+						totalMaps++;
+					}
+
+					Log.LogMessage(
+						"Map not found. Group: " + key.Group + " | TraversalType: " + key.TraversalType + " | Available maps: " + totalMaps);
+
 					return;
 				}
 
@@ -168,9 +175,7 @@ namespace CitosIALib.ECS.Systems
 			constructionSiteComponents = null;
 		}
 
-		public override void Dispose()
-		{
-		}
+		public override void Dispose() { }
 
 		private bool TryGetMap(VoronoiKey key, out VoronoiMapComponent result)
 		{

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using CitosIALib.ECS.Components;
 using CitosIALib.Factories;
 using CitosIALib.Map;
+using CitosIALib.Pathfinding;
 using CitosIALib.Save;
 using CitosIALib.Tools;
 
@@ -11,6 +13,7 @@ namespace CitosIALib.ECS.Systems
 	public sealed class SimulationCreationSystem : ECSSystem
 	{
 		private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
+		private readonly Random random = new Random();
 
 		public override void Initialize() { }
 
@@ -23,31 +26,21 @@ namespace CitosIALib.ECS.Systems
 		{
 			foreach (KeyValuePair<uint, SimulationComponent> pair in simulationComponents)
 			{
-				SimulationComponent simulationComponent = pair.Value;
+				SimulationComponent simulation = pair.Value;
 
-				if (simulationComponent.State == SimulationState.Start)
+				switch (simulation.State)
 				{
-					CreateWorldEntities(simulationComponent.GraphEntity);
-					CreateAnimals();
+					case SimulationState.Load:
+						StartSimulation(simulation);
+						break;
 
-					SetEcsStatus(true);
+					case SimulationState.End:
+						EndSimulation(simulation);
+						break;
 
-					simulationComponent.CurrentTime = 0f;
-					simulationComponent.State = SimulationState.Update;
-				}
-
-				if (simulationComponent.State == SimulationState.End)
-				{
-					SetEcsStatus(false);
-
-					simulationComponent.State = SimulationState.Evolve;
-				}
-
-				if (simulationComponent.State == SimulationState.Delete)
-				{
-					ClearSimulation();
-
-					simulationComponent.State = SimulationState.LoadGenes;
+					case SimulationState.Delete:
+						DeleteSimulation(simulation);
+						break;
 				}
 			}
 		}
@@ -58,7 +51,45 @@ namespace CitosIALib.ECS.Systems
 		}
 
 		public override void Dispose() { }
-		
+
+		private void StartSimulation(SimulationComponent simulation)
+		{
+			CreateWorldEntities(simulation.GraphEntity);
+			//CreateAnimals(simulation.GraphEntity, simulation);
+
+			SetSimulationSystems(true);
+
+			simulation.CurrentTime = 0f;
+			simulation.State = SimulationState.Update;
+		}
+
+		private void EndSimulation(SimulationComponent simulation)
+		{
+			SetSimulationSystems(false);
+			simulation.State = SimulationState.Evolve;
+		}
+
+		private void DeleteSimulation(SimulationComponent simulation)
+		{
+			EcsManager.DestroyNonPersistentEntities();
+			simulation.State = SimulationState.Load;
+		}
+
+		private SpeciesGenerationData LoadGeneration(EntityType species, int generation)
+		{
+			SaveSystem saveSystem = ServiceProvider.Instance.GetService<SaveSystem>();
+
+			if (saveSystem.HasGeneration(species, generation))
+			{
+				return saveSystem.LoadGeneration(species, generation);
+			}
+
+			SpeciesGenerationData data = CreateGeneration(species, generation);
+			saveSystem.SaveGeneration(data);
+
+			return data;
+		}
+
 		private void CreateWorldEntities(uint graphEntity)
 		{
 			int centerX = 100;
@@ -84,66 +115,197 @@ namespace CitosIALib.ECS.Systems
 			ResourceUtility.CreateGoldMines(EcsManager, graphEntity);
 			ResourceUtility.CreateFishInLagoonBorders(EcsManager, graphEntity);
 		}
-		
-		private void CreateAnimals(SpeciesGenerationData rabbitData, SpeciesGenerationData lionData)
+
+		private void CreateAnimals(uint graphEntity, SimulationComponent simulation)
 		{
-			for (int i = 0; i < 40; i++)
+			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
+			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
+			
+			CreateSpecies(graphEntity, rabbitGeneration);
+			CreateSpecies(graphEntity, lionGeneration);
+		}
+
+		private void CreateSpecies(uint graphEntity, SpeciesGenerationData generation)
+		{
+			for (int i = 0; i < generation.Animals.Length; i++)
 			{
-				SavedAnimal data = TryGet(rabbitData, i);
-				AnimalFactory.CreateRabbit(EcsManager, GraphEntity, data, rabbitData?.Generation ?? 0);
+				NodeCoordinateComponent<CoordinateType> position = GetRandomSpawnPosition(graphEntity);
+
+				switch (generation.Species)
+				{
+					case EntityType.Rabbit:
+						AnimalFactory.CreateRabbit(EcsManager, generation, generation.Animals[i], position);
+						break;
+
+					case EntityType.Lion:
+						AnimalFactory.CreateLion(EcsManager, generation, generation.Animals[i], position);
+						break;
+				}
 			}
 
-			for (int i = 0; i < 15; i++)
+			return;
+
+			NodeCoordinateComponent<CoordinateType> GetRandomSpawnPosition(uint graphEntity)
 			{
-				SavedAnimal data = TryGet(lionData, i);
-				AnimalFactory.CreateLion(EcsManager, GraphEntity, data, lionData?.Generation ?? 0);
+				GridGraphComponent graph = EcsManager.GetComponent<GridGraphComponent>(graphEntity);
+
+				while (true)
+				{
+					int x = random.Next(0, graph.Width);
+					int y = random.Next(0, graph.Height);
+
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+					{
+						continue;
+					}
+
+					NodeTypeComponent nodeType = EcsManager.GetComponent<NodeTypeComponent>(node);
+
+					if (TraversalRulesUtility.IsBlocked(TraversalType.Rabbit, nodeType.NodeType))
+					{
+						continue;
+					}
+
+					if (ResourceUtility.HasBlockingEntityAtPosition(EcsManager, x, y))
+					{
+						continue;
+					}
+
+					return EcsManager.GetComponent<NodeCoordinateComponent<CoordinateType>>(node);
+				}
 			}
 		}
-		
-		private void ClearSimulation()
+
+		private SpeciesGenerationData CreateGeneration(EntityType species, int generation)
 		{
-			EcsManager.DestroyNonPersistentEntities();
+			SpeciesGenerationData generationData = new SpeciesGenerationData();
+
+			generationData.Species = species;
+			generationData.Generation = generation;
+			generationData.AverageFitness = 0;
+			generationData.MutationRate = 0.03f;
+			generationData.MutationStrength = 0.2f;
+
+			generationData.BrainArchitectures = CreateArchitectures(species);
+
+			int population = 0;
+
+			switch (species)
+			{
+				case EntityType.Rabbit:
+					population = EvolutionSettings.TotalRabbitPopulation;
+					break;
+
+				case EntityType.Lion:
+					population = EvolutionSettings.TotalLionPopulation;
+					break;
+			}
+
+			generationData.Animals = new SavedAnimal[population];
+
+			for (int i = 0; i < population; i++)
+			{
+				generationData.Animals[i] = CreateRandomAnimal(generationData.BrainArchitectures);
+			}
+
+			return generationData;
+
+			int[][] CreateArchitectures(EntityType species)
+			{
+				int[][] architectures = new int[Enum.GetValues(typeof(BrainType)).Length][];
+
+				switch (species)
+				{
+					case EntityType.Rabbit:
+						architectures[(int)BrainType.FSM] = new[] { 2, 3, 1 };
+						architectures[(int)BrainType.Escape] = new[] { 3, 4, 3 };
+						break;
+
+					case EntityType.Lion:
+						architectures[(int)BrainType.FSM] = new[] { 2, 3, 1 };
+						break;
+				}
+
+				return architectures;
+			}
 		}
-		
-		private void SetEcsStatus(bool status)
+
+		private SavedAnimal CreateRandomAnimal(int[][] architectures)
+		{
+			SavedAnimal animal = new SavedAnimal();
+
+			animal.Brains = new float[architectures.Length][];
+
+			for (int i = 0; i < architectures.Length; i++)
+			{
+				if (architectures[i] == null)
+				{
+					continue;
+				}
+
+				int genes = CalculateGenomeSize(architectures[i]);
+
+				animal.Brains[i] = new float[genes];
+
+				for (int j = 0; j < genes; j++)
+				{
+					animal.Brains[i][j] = (float)(random.NextDouble() * 2.0 - 1.0);
+				}
+			}
+
+			return animal;
+
+			int CalculateGenomeSize(int[] architecture)
+			{
+				int total = 0;
+
+				for (int i = 0; i < architecture.Length - 1; i++)
+				{
+					total += architecture[i] * architecture[i + 1];
+					total += architecture[i + 1];
+				}
+
+				return total;
+			}
+		}
+
+		private void SetSimulationSystems(bool status)
 		{
 			EcsManager.SetSystem<FSMSystem>(status);
 			EcsManager.SetSystem<ResourceSystem>(status);
 			EcsManager.SetSystem<TransferResourcesSystem>(status);
-			
+
 			EcsManager.SetSystem<VillagerDecisionSystem>(status);
 			EcsManager.SetSystem<ResourceGatherSystem>(status);
 			EcsManager.SetSystem<ResourceReservationSystem<CoordinateType>>(status);
-			
+
 			EcsManager.SetSystem<CaravanDecisionSystem>(status);
 			EcsManager.SetSystem<DeliverySystem>(status);
-			
+
 			EcsManager.SetSystem<BuilderDecisionSystem>(status);
 			EcsManager.SetSystem<ConstructionReservationSystem<CoordinateType>>(status);
 			EcsManager.SetSystem<ConstructionBuildSystem>(status);
 			EcsManager.SetSystem<BuildingSystem>(status);
-			
+
 			EcsManager.SetSystem<AlarmSystem>(status);
-			
+
 			EcsManager.SetSystem<VoronoiBuildSystem<CoordinateType>>(status);
 			EcsManager.SetSystem<VoronoiTargetSystem<CoordinateType>>(status);
 			EcsManager.SetSystem<PathfindingSystem<CoordinateType>>(status);
 			EcsManager.SetSystem<MovementSystem<CoordinateType>>(status);
 			EcsManager.SetSystem<FlockingSystem<CoordinateType>>(status);
-			
+
 			EcsManager.SetSystem<BrainExecutionSystem>(status);
-			
+
 			EcsManager.SetSystem<LionDecisionSystem>(status);
 			EcsManager.SetSystem<LionInputSystem>(status);
-			EcsManager.SetSystem<LionRewardSystem>(status);
-			EcsManager.SetSystem<LionAttackSystem>(status);
 			EcsManager.SetSystem<LionHuntSystem>(status);
-			
+
 			EcsManager.SetSystem<RabbitDecisionSystem>(status);
 			EcsManager.SetSystem<RabbitInputSystem>(status);
-			EcsManager.SetSystem<RabbitRewardSystem>(status);
 			EcsManager.SetSystem<RabbitEatSystem>(status);
 			EcsManager.SetSystem<RabbitEscapeSystem>(status);
+			EcsManager.SetSystem<RabbitEscapeRewardSystem>(status);
 		}
 	}
 }

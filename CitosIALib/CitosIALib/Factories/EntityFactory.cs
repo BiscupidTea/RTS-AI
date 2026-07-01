@@ -21,7 +21,7 @@ namespace CitosIALib.Factories
 		public static uint CreateVillager(ECSManager ecs, uint graphEntity, int x, int y, uint townCenter)
 		{
 			uint entity = ecs.CreateEntity();
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Villager));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Villager));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -30,18 +30,18 @@ namespace CitosIALib.Factories
 
 			AddHumanoidMovement(ecs, entity, 8f);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
+			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Villager));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
+			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Villager));
+			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.None));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			ecs.AddComponent(entity, EcsEntityComponent.Job(townCenter, JobType.None));
+			ecs.AddComponent(entity, EcsEntityComponent.Shelter());
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 15, 15, 15, 15));
+			ecs.AddComponent(entity, EcsEntityComponent.Transfer(entity, townCenter));
+			ecs.AddComponent(entity, EcsEntityComponent.Inventory(0, 0, 15, 15, 15, 15));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateGatherComponent());
+			ecs.AddComponent(entity, EcsEntityComponent.Gather());
 
 			return entity;
 		}
@@ -50,7 +50,7 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Caravan));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Caravan));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -59,18 +59,18 @@ namespace CitosIALib.Factories
 
 			AddHumanoidMovement(ecs, entity, 10f);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
+			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Caravan));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Caravan, VoronoiGroup.None));
+			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Caravan));
+			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Caravan, VoronoiGroup.None));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.DeliverResources));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			ecs.AddComponent(entity, EcsEntityComponent.Job(townCenter, JobType.DeliverResources));
+			ecs.AddComponent(entity, EcsEntityComponent.Shelter());
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(0, 0, 0, 30, 30, 30));
+			ecs.AddComponent(entity, EcsEntityComponent.Transfer(entity, townCenter));
+			ecs.AddComponent(entity, EcsEntityComponent.Inventory(0, 0, 0, 30, 30, 30));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateCaravanComponent());
+			ecs.AddComponent(entity, EcsEntityComponent.Caravan());
 
 			return entity;
 		}
@@ -79,7 +79,7 @@ namespace CitosIALib.Factories
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Builder));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Builder));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{
@@ -88,27 +88,27 @@ namespace CitosIALib.Factories
 
 			AddHumanoidMovement(ecs, entity, 6f);
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
+			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Builder));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Builder, VoronoiGroup.Construction));
+			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Builder));
+			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Builder, VoronoiGroup.Construction));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateJob(townCenter, JobType.Build));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateShelterComponent());
+			ecs.AddComponent(entity, EcsEntityComponent.Job(townCenter, JobType.Build));
+			ecs.AddComponent(entity, EcsEntityComponent.Shelter());
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateTransfer(entity, townCenter));
-			ecs.AddComponent(entity, EcsEntityComponent.CreateInventory(20, 20, 20, 20, 20, 20));
+			ecs.AddComponent(entity, EcsEntityComponent.Transfer(entity, townCenter));
+			ecs.AddComponent(entity, EcsEntityComponent.Inventory(20, 20, 20, 20, 20, 20));
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateBuilderComponent(0.5f));
+			ecs.AddComponent(entity, EcsEntityComponent.Builder(0.5f));
 
 			return entity;
 		}
 
 		private static void AddHumanoidMovement(ECSManager ecs, uint entity, float speed)
 		{
-			ecs.AddComponent(entity, EcsEntityComponent.CreateMovement(speed));
+			ecs.AddComponent(entity, EcsEntityComponent.Movement(speed));
 			ecs.AddComponent(entity,
-				EcsEntityComponent.CreateFlocking(NeighborRadius, MaxOffset, SeparationWeight, CohesionWeight, AlignmentWeight, DirectionWeight));
+				EcsEntityComponent.Flocking(NeighborRadius, MaxOffset, SeparationWeight, CohesionWeight, AlignmentWeight, DirectionWeight));
 		}
 
 		private static bool TryAddPosition(ECSManager ecs, uint graphEntity, uint entity, int x, int y)
@@ -121,7 +121,7 @@ namespace CitosIALib.Factories
 			}
 
 			NodeCoordinateComponent<CoordinateType> nodeCoordinate = ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePosition(nodeCoordinate));
+			ecs.AddComponent(entity, EcsEntityComponent.Position(nodeCoordinate));
 
 			return true;
 		}

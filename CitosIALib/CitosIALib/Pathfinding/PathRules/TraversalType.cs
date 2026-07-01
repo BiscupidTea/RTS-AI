@@ -6,5 +6,6 @@ namespace CitosIALib.Pathfinding
 		Builder,
 		Caravan,
 		Rabbit,
+		Lion
 	}
 }

@@ -1,6 +1,8 @@
+using System;
 using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
+using CitosIALib.Map;
 using CitosIALib.Pathfinding;
 using CitosIALib.Save;
 using CitosIALib.Tools;
@@ -9,41 +11,71 @@ namespace CitosIALib.Factories
 {
 	public static class AnimalFactory
 	{
-		public static uint CreateRabbit(ECSManager ecs, uint graphEntity, SavedAnimal data, int generation)
+		public static uint CreateRabbit(ECSManager ecs, SpeciesGenerationData speciesGenerationData, SavedAnimal data,
+			NodeCoordinateComponent<CoordinateType> position)
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Rabbit));
-			ecs.AddComponent(entity, EcsGeneticComponent.CreateGenerationComponent(generation));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Rabbit));
+			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
+			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Rabbit));
+			ecs.AddComponent(entity, EcsEntityComponent.Position(position));
+			ecs.AddComponent(entity, EcsEntityComponent.Movement(10));
 
-			AddCommonAnimalComponents(ecs, entity, graphEntity);
-			ecs.AddComponent(entity, EcsEntityComponent.CreateVoronoiRequest(TraversalType.Rabbit, VoronoiGroup.DeadTree));
+			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Rabbit, VoronoiGroup.DeadTree));
 
-			GeneticFactory.AttachRabbitBrains(ecs, entity, data);
+			ecs.AddComponent(entity, EcsGeneticComponent.Fitness());
+			ecs.AddComponent(entity, EcsGeneticComponent.AnimalBehavior());
+			ecs.AddComponent(entity, EcsGeneticComponent.EscapeState());
+			ecs.AddComponent(entity, EcsGeneticComponent.Hunger(3));
+
+			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
+				data.Brains[(int)BrainType.FSM]);
+			uint brainEscape = CreateBrain(ecs, BrainType.Escape, speciesGenerationData.BrainArchitectures[(int)BrainType.Escape],
+				data.Brains[(int)BrainType.Escape]);
+
+			ecs.AddComponent(entity, EcsGeneticComponent.EntityThinking(brainFsm, brainEscape));
 
 			return entity;
 		}
 
-		public static uint CreateLion(ECSManager ecs, uint graphEntity, SavedAnimal data, int generation)
+		public static uint CreateLion(ECSManager ecs, SpeciesGenerationData speciesGenerationData, SavedAnimal data,
+			NodeCoordinateComponent<CoordinateType> position)
 		{
 			uint entity = ecs.CreateEntity();
 
-			ecs.AddComponent(entity, EcsEntityComponent.CreateEntityType(EntityType.Lion));
-			ecs.AddComponent(entity, EcsGeneticComponent.CreateGenerationComponent(generation));
+			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Lion));
+			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
+			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Lion));
+			ecs.AddComponent(entity, EcsEntityComponent.Position(position));
+			ecs.AddComponent(entity, EcsEntityComponent.Movement(5));
 
-			AddCommonAnimalComponents(ecs, entity, graphEntity);
+			ecs.AddComponent(entity, EcsGeneticComponent.Fitness());
+			ecs.AddComponent(entity, EcsGeneticComponent.AnimalBehavior());
 
-			GeneticFactory.AttachLionBrains(ecs, entity, data);
+			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
+				data.Brains[(int)BrainType.FSM]);
+
+			ecs.AddComponent(entity, EcsGeneticComponent.EntityThinking(brainFsm));
 
 			return entity;
 		}
-
-		private static void AddCommonAnimalComponents(ECSManager ecs, uint entity, uint graphEntity)
+		
+		private static uint CreateBrain(ECSManager ecs, BrainType brainType, int[] architecture, float[] genes)
 		{
-			ecs.AddComponent(entity, EcsEntityComponent.CreateFSM(Behaviours.Idle));
-			ecs.AddComponent(entity, EcsEntityComponent.CreatePathfinding(TraversalType.Rabbit));
+			uint brainEntity = ecs.CreateEntity();
 
-			ecs
+			float[] inputs = new float[architecture[0]];
+			float[] outputs = new float[architecture[architecture.Length - 1]];
+
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.Brain(brainType));
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.NeuralInput(inputs));
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.NeuralOutput(outputs));
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.NetworkDefinition(architecture));
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.NetworkRuntime(architecture));
+			ecs.AddComponent(brainEntity, EcsGeneticComponent.Genome((float[])genes.Clone()));
+
+			return brainEntity;
 		}
 	}
 }

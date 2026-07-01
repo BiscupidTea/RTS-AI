@@ -31,6 +31,11 @@ namespace CitosIALib.Tools
 				{
 					return RabbitTraversalRules.IsBlocked(nodeType);
 				}
+				
+				case TraversalType.Lion:
+				{
+					return RabbitTraversalRules.IsBlocked(nodeType);
+				}
 			}
 
 			return false;
@@ -63,6 +68,11 @@ namespace CitosIALib.Tools
 				case TraversalType.Rabbit:
 				{
 					return RabbitTraversalRules.GetAdditionalCost(from, to);
+				}
+				
+				case TraversalType.Lion:
+				{
+					return LionTraversalRules.GetAdditionalCost(from, to);
 				}
 			}
 

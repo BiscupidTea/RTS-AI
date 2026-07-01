@@ -54,7 +54,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
+				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
 				{
 					if (fsmBrain.Type != BrainType.FSM)
 					{

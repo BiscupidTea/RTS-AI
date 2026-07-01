@@ -61,7 +61,7 @@ namespace CitosIALib.ECS.Systems
 				uint entity = pair.Key;
 				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				if (brainComponents.TryGetValue(entityThinkingComponent.brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
+				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
 				{
 					if (escapeBrain.Type != BrainType.Escape)
 					{

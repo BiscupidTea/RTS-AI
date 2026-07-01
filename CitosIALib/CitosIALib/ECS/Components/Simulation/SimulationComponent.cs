@@ -14,13 +14,10 @@ namespace CitosIALib.ECS.Components
 
 	public enum SimulationState
 	{
-		NoLoadGenes,
-		LoadGenes,
-		Start,
+		Load,
 		Update,
 		End,
 		Evolve,
-		Save,
 		Delete
 	}
 }

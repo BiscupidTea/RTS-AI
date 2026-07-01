@@ -18,25 +18,24 @@ namespace CitosIALib.Tools
 
 		#region Position
 
-		public static PositionComponent<CoordinateType> CreatePosition(NodeCoordinateComponent<CoordinateType> node)
+		public static PositionComponent<CoordinateType> Position(NodeCoordinateComponent<CoordinateType> node)
 		{
 			PositionComponent<CoordinateType> position = new PositionComponent<CoordinateType>();
 			position.Position = node.Coordinate;
 			return position;
 		}
 
-		public static MovementComponent<CoordinateType> CreateMovement(float speed)
+		public static MovementComponent<CoordinateType> Movement(float speed)
 		{
 			MovementComponent<CoordinateType> movement = new MovementComponent<CoordinateType>();
 			movement.Speed = speed;
 			return movement;
 		}
 
-		public static FlockingComponent<CoordinateType> CreateFlocking(float neighborRadius, float maxOffset, float separationWeight,
+		public static FlockingComponent<CoordinateType> Flocking(float neighborRadius, float maxOffset, float separationWeight,
 			float cohesionWeight, float alignmentWeight, float directionWeight)
 		{
-			FlockingComponent<CoordinateType> flocking =
-				new FlockingComponent<CoordinateType>();
+			FlockingComponent<CoordinateType> flocking = new FlockingComponent<CoordinateType>();
 
 			flocking.NeighborRadius = neighborRadius;
 			flocking.MaxOffset = maxOffset;
@@ -53,14 +52,14 @@ namespace CitosIALib.Tools
 
 		#region Unique
 
-		public static FSMComponent CreateFSM(Behaviours initialBehaviour)
+		public static FSMComponent Fsm(Behaviours initialBehaviour)
 		{
 			FSMComponent fsm = new FSMComponent();
 			fsm.currentBehaviour = initialBehaviour;
 			return fsm;
 		}
 
-		public static EntityTypeComponent CreateEntityType(EntityType entityType)
+		public static EntityTypeComponent EntityType(EntityType entityType)
 		{
 			EntityTypeComponent typeComponent = new EntityTypeComponent();
 			typeComponent.EntityType = entityType;
@@ -71,19 +70,18 @@ namespace CitosIALib.Tools
 
 		#region Pathfinding/Voronoi
 
-		public static PathfindingComponent CreatePathfinding(TraversalType traversalType)
+		public static PathfindingComponent Pathfinding(TraversalType traversalType)
 		{
 			PathfindingComponent path = new PathfindingComponent();
 			path.TraversalType = traversalType;
 			return path;
 		}
 
-		public static VoronoiRequestComponent CreateVoronoiRequest(TraversalType traversalType, VoronoiGroup group)
+		public static VoronoiRequestComponent VoronoiRequest(TraversalType traversalType, VoronoiGroup group)
 		{
 			VoronoiRequestComponent request = new VoronoiRequestComponent();
 			request.TraversalType = traversalType;
 			request.Group = group;
-
 			return request;
 		}
 
@@ -91,7 +89,7 @@ namespace CitosIALib.Tools
 
 		#region Inventory
 
-		public static TransferResourcesComponent CreateTransfer(uint entity, uint townCenter)
+		public static TransferResourcesComponent Transfer(uint entity, uint townCenter)
 		{
 			TransferResourcesComponent transfer = new TransferResourcesComponent();
 			transfer.SourceInventoryEntity = entity;
@@ -101,7 +99,7 @@ namespace CitosIALib.Tools
 			return transfer;
 		}
 
-		public static InventoryComponent CreateInventory(int wood, int gold, int food, int maxWood, int maxGold, int maxFood)
+		public static InventoryComponent Inventory(int wood, int gold, int food, int maxWood, int maxGold, int maxFood)
 		{
 			InventoryComponent inventory = new InventoryComponent();
 			inventory.Wood = wood;
@@ -117,7 +115,7 @@ namespace CitosIALib.Tools
 
 		#region Jobs
 
-		public static JobComponent CreateJob(uint townCenter, JobType profession)
+		public static JobComponent Job(uint townCenter, JobType profession)
 		{
 			JobComponent job = new JobComponent();
 			job.Profession = profession;
@@ -126,7 +124,7 @@ namespace CitosIALib.Tools
 			return job;
 		}
 
-		public static GatherComponent CreateGatherComponent()
+		public static GatherComponent Gather()
 		{
 			GatherComponent gather = new GatherComponent();
 			gather.TargetResourceEntity = 0;
@@ -136,7 +134,7 @@ namespace CitosIALib.Tools
 			return gather;
 		}
 
-		public static CaravanComponent CreateCaravanComponent()
+		public static CaravanComponent Caravan()
 		{
 			CaravanComponent caravan = new CaravanComponent();
 			caravan.CurrentRequestEntity = 0;
@@ -144,7 +142,7 @@ namespace CitosIALib.Tools
 			return caravan;
 		}
 
-		public static BuilderComponent CreateBuilderComponent(float buildingTime)
+		public static BuilderComponent Builder(float buildingTime)
 		{
 			BuilderComponent builderComponent = new BuilderComponent();
 			builderComponent.TargetConstructionSite = 0;
@@ -157,7 +155,7 @@ namespace CitosIALib.Tools
 
 		#region Resources/Buildings
 
-		public static VoronoiSeedComponent CreateSeed(VoronoiGroup group, bool enabled)
+		public static VoronoiSeedComponent Seed(VoronoiGroup group, bool enabled)
 		{
 			VoronoiSeedComponent seed = new VoronoiSeedComponent();
 			seed.Group = group;
@@ -166,7 +164,7 @@ namespace CitosIALib.Tools
 			return seed;
 		}
 
-		public static ResourceAmountComponent CreateResourceAmount(bool infinite, int currentAmount)
+		public static ResourceAmountComponent ResourceAmount(bool infinite, int currentAmount)
 		{
 			ResourceAmountComponent amount = new ResourceAmountComponent();
 			amount.Infinite = infinite;
@@ -174,26 +172,26 @@ namespace CitosIALib.Tools
 			return amount;
 		}
 
-		public static ResourceSourceComponent CreateResourceSource(ReservationSlot[] slots)
+		public static ResourceSourceComponent ResourceSource(ReservationSlot[] slots)
 		{
 			ResourceSourceComponent resource = new ResourceSourceComponent();
 			resource.Slots = slots;
 			return resource;
 		}
 
-		public static ConstructionSiteComponent CreateConstructionSite(ReservationSlot[] slots)
+		public static ConstructionSiteComponent ConstructionSite(ReservationSlot[] slots)
 		{
 			ConstructionSiteComponent component = new ConstructionSiteComponent();
 			component.Slots = slots;
 			return component;
 		}
 
-		public static ReservationSlot[] CreateSlots(List<ReservationSlot> slots)
+		public static ReservationSlot[] Slots(List<ReservationSlot> slots)
 		{
 			return slots.ToArray();
 		}
 
-		public static ConstructionProgressComponent CreateConstructionProgress(int requiredWood, int requiredGold)
+		public static ConstructionProgressComponent ConstructionProgress(int requiredWood, int requiredGold)
 		{
 			ConstructionProgressComponent progress = new ConstructionProgressComponent();
 
@@ -209,12 +207,10 @@ namespace CitosIALib.Tools
 			return progress;
 		}
 
-		public static ShelterComponent CreateShelterComponent()
+		public static ShelterComponent Shelter()
 		{
 			ShelterComponent shelterComponent = new ShelterComponent();
-
 			shelterComponent.IsSheltered = false;
-
 			return shelterComponent;
 		}
 
