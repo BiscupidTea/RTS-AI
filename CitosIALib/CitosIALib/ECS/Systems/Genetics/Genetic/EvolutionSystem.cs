@@ -14,11 +14,9 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
 
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-
-		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
+		
 		private ConcurrentDictionary<uint, GenomeComponent> genomeComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
-		private ConcurrentDictionary<uint, NeuralNetworkDefinitionComponent> definitionComponents;
 
 		public override void Initialize() { }
 
@@ -26,10 +24,8 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			simulationComponents = EcsManager.GetComponents<SimulationComponent>();
-			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			genomeComponents = EcsManager.GetComponents<GenomeComponent>();
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
-			definitionComponents = EcsManager.GetComponents<NeuralNetworkDefinitionComponent>();
 		}
 
 		public override void Execute(float deltaTime)
@@ -43,11 +39,14 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
+				Log.LogMessage("Simulation Evolve");
+
 				Evolve(EntityType.Rabbit, simulation, EvolutionSettings.TotalRabbitPopulation, EvolutionSettings.EliteRabbitCount,
 					EvolutionSettings.StagnationWindow, EvolutionSettings.ExtinctionRollbackPercentage);
 				Evolve(EntityType.Lion, simulation, EvolutionSettings.TotalLionPopulation, EvolutionSettings.EliteLionCount,
 					EvolutionSettings.StagnationWindow, EvolutionSettings.ExtinctionRollbackPercentage);
 
+				simulation.Generation++;
 				simulation.State = SimulationState.Delete;
 			}
 		}
@@ -122,10 +121,8 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = null;
 			simulationComponents = null;
-			brainComponents = null;
 			genomeComponents = null;
 			fitnessComponents = null;
-			definitionComponents = null;
 		}
 
 		public override void Dispose() { }

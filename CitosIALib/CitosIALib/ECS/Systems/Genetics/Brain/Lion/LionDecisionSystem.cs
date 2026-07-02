@@ -14,10 +14,12 @@ namespace CitosIALib.ECS.Systems
 
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
-		
+
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
+
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
+		private ConcurrentDictionary<uint, LionSenseComponent> lionSenseComponents;
 
 		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
@@ -31,10 +33,12 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
-			
+
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
+
 			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
+			lionSenseComponents = EcsManager.GetComponents<LionSenseComponent>();
 
 			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
@@ -50,106 +54,62 @@ namespace CitosIALib.ECS.Systems
 			Parallel.ForEach(entityThinkingComponents, pair =>
 			{
 				uint entity = pair.Key;
-				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				uint brainEntity;
-				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.FSM], out BrainComponent brainComponent))
-				{
-					if (brainComponent.Type != BrainType.FSM)
-					{
-						throw new ArgumentNullException();
-					}
-
-					brainEntity = brainComponent.EntityOwnerID;
-				}
-				else
-				{
-					return;
-				}
-				
-				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
-				{
-					if (entityType.EntityType != EntityType.Lion)
-					{
-						return;
-					}
-				}
-				else
+				if (entityTypesComponents[entity].EntityType != EntityType.Lion)
 				{
 					return;
 				}
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				if (fsmComponents[entity].currentBehaviour != Behaviours.Idle ||
+				    fsmComponents[entity].transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!behaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
-				{
-					return;
-				}
+				AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity];
 
-				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
-				{
-					return;
-				}
-
-				if (fsm.currentBehaviour != Behaviours.Idle)
-				{
-					return;
-				}
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				switch (behaviour.Behaviour)
+				switch (CurrentBehaviour().Behaviour)
 				{
 					case AnimalBehaviourType.HuntRabbit:
-						ProcessRabbitHunt(entity, behaviour, fsm, fitness);
+						ProcessRabbit(entity);
 						break;
 
 					case AnimalBehaviourType.HuntCaravan:
-						ProcessCaravanHunt(entity, behaviour, fsm, fitness);
+						ProcessCaravan(entity);
 						break;
 
 					default:
-						MakeNewDecision(brainEntity, behaviour, fsm);
+						MakeDecision(entity);
 						break;
 				}
 			});
 		}
-		
-		private void ProcessRabbitHunt(uint lionEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm, FitnessComponent fitness)
+
+		private void ProcessRabbit(uint entity)
 		{
-			if (!movementComponents.TryGetValue(lionEntity, out MovementComponent<CoordinateType> movement))
+			AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity];
+			FSMComponent CurrentFsm() => fsmComponents[entity];
+			MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity];
+			LionSenseComponent LionSenseComponent() => lionSenseComponents[entity];
+
+			if (LionSenseComponent().NearestRabbitEntity == 0)
+			{
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+				MovementComponent().TargetId = 0;
+				return;
+			}
+
+			MovementComponent().TargetId = LionSenseComponent().NearestRabbitEntity;
+
+			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> lionPosition))
 			{
 				return;
 			}
 
-			uint rabbitEntity = movement.TargetId;
-
-			if (!fitnessComponents.TryGetValue(rabbitEntity, out FitnessComponent rabbitFitness))
+			if (!positionComponents.TryGetValue(LionSenseComponent().NearestRabbitEntity, out PositionComponent<CoordinateType> rabbitPosition))
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
-				return;
-			}
-
-			if (!rabbitFitness.Alive)
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
-				return;
-			}
-
-			if (!positionComponents.TryGetValue(lionEntity, out PositionComponent<CoordinateType> lionPosition))
-			{
-				return;
-			}
-
-			if (!positionComponents.TryGetValue(rabbitEntity, out PositionComponent<CoordinateType> rabbitPosition))
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+				MovementComponent().TargetId = 0;
 				return;
 			}
 
@@ -157,47 +117,52 @@ namespace CitosIALib.ECS.Systems
 
 			if (distance > ATTACK_DISTANCE)
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+				CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				return;
+			}
+
+			if (!fitnessComponents.TryGetValue(LionSenseComponent().NearestRabbitEntity, out FitnessComponent rabbitFitness))
+			{
+				return;
+			}
+
+			if (!fitnessComponents.TryGetValue(entity, out FitnessComponent lionFitness))
+			{
 				return;
 			}
 
 			rabbitFitness.Alive = false;
-			fitness.Value += FOOD_RABBIT;
+			lionFitness.Value += FOOD_RABBIT;
 
-			behaviour.Behaviour = AnimalBehaviourType.None;
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-			movement.TargetId = 0;
+			CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+			MovementComponent().TargetId = 0;
 		}
 
-		private void ProcessCaravanHunt(uint lionEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm, FitnessComponent fitness)
+		private void ProcessCaravan(uint entity)
 		{
-			if (!movementComponents.TryGetValue(lionEntity, out MovementComponent<CoordinateType> movement))
+			AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity];
+			FSMComponent CurrentFsm() => fsmComponents[entity];
+			MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity];
+			LionSenseComponent LionSenseComponent() => lionSenseComponents[entity];
+
+			if (LionSenseComponent().NearestCaravanEntity == 0)
+			{
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+				MovementComponent().TargetId = 0;
+				return;
+			}
+
+			MovementComponent().TargetId = LionSenseComponent().NearestCaravanEntity;
+
+			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> lionPosition))
 			{
 				return;
 			}
 
-			uint caravanEntity = movement.TargetId;
-
-			if (!inventoryComponents.TryGetValue(caravanEntity, out InventoryComponent inventory))
+			if (!positionComponents.TryGetValue(LionSenseComponent().NearestCaravanEntity, out PositionComponent<CoordinateType> caravanPosition))
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
-				return;
-			}
-
-			if (inventory.Food <= 0)
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
-				return;
-			}
-
-			if (!positionComponents.TryGetValue(lionEntity, out PositionComponent<CoordinateType> lionPosition))
-			{
-				return;
-			}
-
-			if (!positionComponents.TryGetValue(caravanEntity, out PositionComponent<CoordinateType> caravanPosition))
-			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+				MovementComponent().TargetId = 0;
 				return;
 			}
 
@@ -205,40 +170,75 @@ namespace CitosIALib.ECS.Systems
 
 			if (distance > ATTACK_DISTANCE)
 			{
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+				CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
 				return;
 			}
 
-			fitness.Value += inventory.Food;
-			inventory.Food = 0;
-
-			behaviour.Behaviour = AnimalBehaviourType.None;
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-			movement.TargetId = 0;
-		}
-		
-		private void MakeNewDecision(uint brainEntity, AnimalBehaviourComponent behaviour, FSMComponent fsm)
-		{
-			if (!outputComponents.TryGetValue(brainEntity, out NeuralOutputComponent output))
+			if (!inventoryComponents.TryGetValue(LionSenseComponent().NearestCaravanEntity, out InventoryComponent inventory))
 			{
 				return;
 			}
 
-			float decision = output.Values[0];
+			if (!fitnessComponents.TryGetValue(entity, out FitnessComponent lionFitness))
+			{
+				return;
+			}
 
-			behaviour.Behaviour = decision < 0.5f ? AnimalBehaviourType.HuntRabbit : AnimalBehaviourType.HuntCaravan;
+			lionFitness.Value += inventory.Food;
+			inventory.Food = 0;
 
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToHunt;
+			CurrentBehaviour().Behaviour = AnimalBehaviourType.None;
+			MovementComponent().TargetId = 0;
+		}
+
+		private void MakeDecision(uint entity)
+		{
+			AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity];
+			FSMComponent CurrentFsm() => fsmComponents[entity];
+			MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity];
+			LionSenseComponent LionSenseComponent() => lionSenseComponents[entity];
+			BrainComponent BrainComponent() => brainComponents[entityThinkingComponents[entity].Brains[(int)BrainType.FSM]];
+			NeuralOutputComponent NeuralOutput() => outputComponents[BrainComponent().EntityOwnerID];
+
+			if (NeuralOutput().Values[0] < 0.5f)
+			{
+				if (LionSenseComponent().NearestRabbitEntity == 0)
+				{
+					return;
+				}
+
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntRabbit;
+				MovementComponent().TargetId = LionSenseComponent().NearestRabbitEntity;
+			}
+			else
+			{
+				if (LionSenseComponent().NearestCaravanEntity == 0)
+				{
+					return;
+				}
+
+				CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntCaravan;
+				MovementComponent().TargetId = LionSenseComponent().NearestCaravanEntity;
+			}
+
+			CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
 		}
 
 		public override void PostExecute(float deltaTime)
 		{
+			NullComponents();
+		}
+
+		private void NullComponents()
+		{
 			entityThinkingComponents = null;
 			entityTypesComponents = null;
-			
+
 			brainComponents = null;
 			outputComponents = null;
+
 			behaviourComponents = null;
+			lionSenseComponents = null;
 
 			movementComponents = null;
 			positionComponents = null;
@@ -249,6 +249,9 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = null;
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			NullComponents();
+		}
 	}
 }

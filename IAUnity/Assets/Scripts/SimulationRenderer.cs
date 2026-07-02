@@ -18,8 +18,9 @@ public class SimulationRenderer : MonoBehaviour
 	public Mesh caravanMesh;
 	public Material caravanMaterial;
 
-	public Mesh bunnyMesh;
-	public Material bunnyMaterial;
+	public Mesh rabbitMesh;
+	public Material rabbitMaterial;
+	public Material deadBunnyMaterial;
 
 	public Mesh lionMesh;
 	public Material lionMaterial;
@@ -224,7 +225,7 @@ public class SimulationRenderer : MonoBehaviour
 		DrawEntityBatch(EntityType.Builder, builderMesh, builderMaterial, batchSize);
 		DrawEntityBatch(EntityType.Caravan, caravanMesh, caravanMaterial, batchSize);
 
-		DrawEntityBatch(EntityType.Rabbit, bunnyMesh, bunnyMaterial, batchSize);
+		DrawEntityBatch(EntityType.Rabbit, rabbitMesh, rabbitMaterial, batchSize);
 		DrawEntityBatch(EntityType.Lion, lionMesh, lionMaterial, batchSize);
 
 		DrawEntityBatch(EntityType.Tree, treeMesh, treeMaterial, batchSize);
@@ -258,7 +259,7 @@ public class SimulationRenderer : MonoBehaviour
 			Graphics.DrawMeshInstanced(mesh, 0, material, matrices.GetRange(i, count));
 		}
 	}
-
+	
 	private Matrix4x4 BuildMatrix(CoordinateType pos)
 	{
 		return Matrix4x4.TRS(new Vector3(pos.X, 1f, pos.Y), Quaternion.identity, Vector3.one);

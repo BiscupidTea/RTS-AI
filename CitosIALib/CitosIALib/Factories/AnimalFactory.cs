@@ -1,4 +1,3 @@
-using System;
 using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
@@ -28,6 +27,7 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsGeneticComponent.AnimalBehavior());
 			ecs.AddComponent(entity, EcsGeneticComponent.EscapeState());
 			ecs.AddComponent(entity, EcsGeneticComponent.Hunger(3));
+			ecs.AddComponent(entity, EcsGeneticComponent.RabbitSense());
 
 			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
 				data.Brains[(int)BrainType.FSM]);
@@ -52,6 +52,7 @@ namespace CitosIALib.Factories
 
 			ecs.AddComponent(entity, EcsGeneticComponent.Fitness());
 			ecs.AddComponent(entity, EcsGeneticComponent.AnimalBehavior());
+			ecs.AddComponent(entity, EcsGeneticComponent.LionSense());
 
 			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
 				data.Brains[(int)BrainType.FSM]);

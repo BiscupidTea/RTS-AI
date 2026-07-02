@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using CitosIALib.ECS.Components;
 using CitosIALib.Tools;
 
 namespace CitosIALib.Save
@@ -34,42 +35,59 @@ namespace CitosIALib.Save
 			writer.Write(data.Generation);
 
 			writer.Write(data.AverageFitness);
-
 			writer.Write(data.MutationRate);
 			writer.Write(data.MutationStrength);
+			
+			writer.Write(data.BrainArchitectures.Length);
 
 			WriteArchitectures(writer, data.BrainArchitectures);
 			WriteAnimals(writer, data.Animals);
-			
-			Log.LogMessage($"Generation {data.Generation} saved for {data.Species}");
+
+			Log.LogMessage($"[SAVE] Generation {data.Generation} saved for {data.Species}");
 		}
 
 		public SpeciesGenerationData LoadGeneration(EntityType species, int generation)
 		{
 			string path = GetGenerationPath(species, generation);
 
-			using FileStream stream = File.OpenRead(path);
-			using BinaryReader reader = new BinaryReader(stream);
+			if (!File.Exists(path))
+			{
+				Log.LogMessage($"[ERROR] File not found: Generation={generation}");
+				throw new FileNotFoundException($"Generation file not found: {path}");
+			}
+			try
+			{
+				using FileStream stream = File.OpenRead(path);
+				using BinaryReader reader = new BinaryReader(stream);
+				ValidateVersion(reader);
 
-			ValidateVersion(reader);
+				SpeciesGenerationData data = new SpeciesGenerationData();
 
-			SpeciesGenerationData data = new SpeciesGenerationData();
+				data.Species = (EntityType)reader.ReadByte();
+				data.Generation = reader.ReadInt32();
+				data.AverageFitness = reader.ReadSingle();
+				data.MutationRate = reader.ReadSingle();
+				data.MutationStrength = reader.ReadSingle();
+				int brainCount = reader.ReadInt32();
+				data.BrainArchitectures = ReadArchitectures(reader);
+				data.Animals = ReadAnimals(reader, brainCount);
 
-			data.Species = (EntityType)reader.ReadByte();
-			data.Generation = reader.ReadInt32();
-
-			data.AverageFitness = reader.ReadSingle();
-
-			data.MutationRate = reader.ReadSingle();
-			data.MutationStrength = reader.ReadSingle();
-
-			data.BrainArchitectures = ReadArchitectures(reader);
-			data.Animals = ReadAnimals(reader, data.BrainArchitectures.Length);
-			Log.LogMessage($"Generation {generation} loaded for {species}");
-			return data;
+				Log.LogMessage($"[SUCCESS] Generation {generation} loaded for {species}");
+				return data;
+			}
+			catch (EndOfStreamException)
+			{
+				Log.LogMessage($"[ERROR] Corrupted file (unexpected EOF): Generation={generation}");
+				throw;
+			}
+			catch (Exception ex)
+			{
+				Log.LogMessage($"[ERROR] Load failed: {ex.Message}");
+				throw;
+			}
 		}
-		
-		public SpeciesGenerationData LoadRescueGeneration( EntityType species, int currentGeneration, float rollbackPercentage)
+
+		public SpeciesGenerationData LoadRescueGeneration(EntityType species, int currentGeneration, float rollbackPercentage)
 		{
 			if (currentGeneration <= 0)
 			{
@@ -158,7 +176,7 @@ namespace CitosIALib.Save
 				throw new InvalidDataException($"Unsupported save version {version}");
 			}
 		}
-		
+
 		public float[] LoadAverageFitnessHistory(EntityType species, int lastGeneration, int count)
 		{
 			List<float> history = new List<float>(count);
@@ -177,7 +195,7 @@ namespace CitosIALib.Save
 
 			return history.ToArray();
 		}
-		
+
 		private float LoadAverageFitness(EntityType species, int generation)
 		{
 			string path = GetGenerationPath(species, generation);
@@ -187,7 +205,7 @@ namespace CitosIALib.Save
 
 			ValidateVersion(reader);
 
-			reader.ReadByte(); 
+			reader.ReadByte();
 			reader.ReadInt32();
 
 			return reader.ReadSingle();
@@ -195,11 +213,27 @@ namespace CitosIALib.Save
 
 		private void WriteArchitectures(BinaryWriter writer, int[][] architectures)
 		{
-			writer.Write(architectures.Length);
+			int validCount = 0;
 
-			foreach (int[] architecture in architectures)
+			for (int i = 0; i < architectures.Length; i++)
 			{
-				WriteIntArray(writer, architecture);
+				if (architectures[i] != null)
+				{
+					validCount++;
+				}
+			}
+
+			writer.Write(validCount);
+
+			for (int i = 0; i < architectures.Length; i++)
+			{
+				if (architectures[i] == null)
+				{
+					continue;
+				}
+
+				writer.Write(i);
+				WriteIntArray(writer, architectures[i]);
 			}
 		}
 
@@ -207,11 +241,13 @@ namespace CitosIALib.Save
 		{
 			int count = reader.ReadInt32();
 
-			int[][] architectures = new int[count][];
+			int brainSize = Enum.GetValues(typeof(BrainType)).Length;
+			int[][] architectures = new int[brainSize][];
 
 			for (int i = 0; i < count; i++)
 			{
-				architectures[i] = ReadIntArray(reader);
+				int index = reader.ReadInt32();
+				architectures[index] = ReadIntArray(reader);
 			}
 
 			return architectures;
@@ -243,21 +279,45 @@ namespace CitosIALib.Save
 
 		private void WriteAnimal(BinaryWriter writer, SavedAnimal animal)
 		{
-			foreach (float[] animalBrain in animal.Brains)
+			int brainCount = 0;
+
+			foreach (float[] t in animal.Brains)
 			{
-				WriteFloatArray(writer, animalBrain);
+				if (t != null)
+				{
+					brainCount++;
+				}
+			}
+
+			writer.Write(brainCount);
+
+			for (int i = 0; i < animal.Brains.Length; i++)
+			{
+				float[] brain = animal.Brains[i];
+
+				if (brain == null)
+				{
+					continue;
+				}
+
+				writer.Write(i);
+				WriteFloatArray(writer, brain);
 			}
 		}
 
 		private SavedAnimal ReadAnimal(BinaryReader reader, int brainCount)
 		{
 			SavedAnimal animal = new SavedAnimal();
-
 			animal.Brains = new float[brainCount][];
 
-			for (int i = 0; i < brainCount; i++)
+			int savedBrains = reader.ReadInt32();
+
+			for (int i = 0; i < savedBrains; i++)
 			{
-				animal.Brains[i] = ReadFloatArray(reader);
+				int index = reader.ReadInt32();
+				float[] brain = ReadFloatArray(reader);
+
+				animal.Brains[index] = brain;
 			}
 
 			return animal;
@@ -289,6 +349,11 @@ namespace CitosIALib.Save
 
 		private void WriteIntArray(BinaryWriter writer, int[] values)
 		{
+			if (values == null)
+			{
+				throw new InvalidDataException("Attempted to write null architecture array");
+			}
+
 			writer.Write(values.Length);
 
 			for (int i = 0; i < values.Length; i++)

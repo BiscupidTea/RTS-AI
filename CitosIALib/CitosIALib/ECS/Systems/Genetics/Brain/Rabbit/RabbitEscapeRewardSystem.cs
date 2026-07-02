@@ -11,7 +11,8 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
-		
+		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
+
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 		private ConcurrentDictionary<uint, EscapeStateComponent<CoordinateType>> escapeStateComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
@@ -22,6 +23,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+			rabbitSenseComponents =  EcsManager.GetComponents<RabbitSenseComponent>();
 			
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
@@ -61,12 +63,17 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
+				if (!rabbitSenseComponents.TryGetValue(entity, out RabbitSenseComponent sense))
+				{
+					return;
+				}
+
 				if (!state.PendingEvaluation)
 				{
 					return;
 				}
 
-				float currentThreat = GetThreat(position);
+				float currentThreat = sense.NearestDeadTree;
 
 				float reward = 0f;
 
@@ -83,38 +90,11 @@ namespace CitosIALib.ECS.Systems
 			});
 		}
 
-		private float GetThreat(PositionComponent<CoordinateType> position)
-		{
-			float nearest = float.MaxValue;
-
-			foreach (KeyValuePair<uint, EntityTypeComponent> pair in entityTypesComponents)
-			{
-				if (pair.Value.EntityType != EntityType.Lion)
-				{
-					continue;
-				}
-
-				if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> lionPos))
-				{
-					continue;
-				}
-
-				float d = position.Position.DistanceTo(lionPos.Position);
-
-				if (d < nearest)
-				{
-					nearest = d;
-				}
-			}
-
-			const float maxDistance = 50f;
-			return 1f - MathF.Min(nearest / maxDistance, 1f);
-		}
-
 		public override void PostExecute(float deltaTime)
 		{
 			entityThinkingComponents = null;
 			entityTypesComponents = null;
+			rabbitSenseComponents = null;
 			fitnessComponents = null;
 			escapeStateComponents = null;
 			positionComponents = null;

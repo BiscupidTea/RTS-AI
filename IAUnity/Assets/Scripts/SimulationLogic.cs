@@ -191,6 +191,16 @@ public class SimulationLogic : MonoBehaviour
 		{
 			ChangeCategory(EntityType.TownCenter);
 		}
+		
+		if (Input.GetKeyDown(KeyCode.F5))
+		{
+			ChangeCategory(EntityType.Rabbit);
+		}
+
+		if (Input.GetKeyDown(KeyCode.F6))
+		{
+			ChangeCategory(EntityType.Lion);
+		}
 	}
 
 	private void ChangeCategory(EntityType type)

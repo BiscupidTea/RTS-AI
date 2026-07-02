@@ -38,7 +38,7 @@ public class SimulationUnity : MonoBehaviour
 	private void OnGUI()
 	{
 		if (!SimulationInitialized) return;
-		rendererSystem.DrawGUI();
+			rendererSystem.DrawGUI();
 	}
 
 	private void OnDestroy()

@@ -54,8 +54,9 @@ namespace CitosIALib.ECS.Systems
 
 		private void StartSimulation(SimulationComponent simulation)
 		{
+			Log.LogMessage("Simulation started");
 			CreateWorldEntities(simulation.GraphEntity);
-			//CreateAnimals(simulation.GraphEntity, simulation);
+			CreateAnimals(simulation.GraphEntity, simulation);
 
 			SetSimulationSystems(true);
 
@@ -65,14 +66,16 @@ namespace CitosIALib.ECS.Systems
 
 		private void EndSimulation(SimulationComponent simulation)
 		{
-			SetSimulationSystems(false);
+			Log.LogMessage("Simulation ended");
 			simulation.State = SimulationState.Evolve;
+			SetSimulationSystems(false);
 		}
 
 		private void DeleteSimulation(SimulationComponent simulation)
 		{
 			EcsManager.DestroyNonPersistentEntities();
 			simulation.State = SimulationState.Load;
+			Log.LogMessage("Simulation deleted");
 		}
 
 		private SpeciesGenerationData LoadGeneration(EntityType species, int generation)
@@ -113,7 +116,7 @@ namespace CitosIALib.ECS.Systems
 
 			ResourceUtility.CreateForest(EcsManager, graphEntity);
 			ResourceUtility.CreateGoldMines(EcsManager, graphEntity);
-			ResourceUtility.CreateFishInLagoonBorders(EcsManager, graphEntity);
+			ResourceUtility.CreateFish(EcsManager, graphEntity);
 		}
 
 		private void CreateAnimals(uint graphEntity, SimulationComponent simulation)
@@ -121,24 +124,24 @@ namespace CitosIALib.ECS.Systems
 			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
 			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
 			
-			CreateSpecies(graphEntity, rabbitGeneration);
-			CreateSpecies(graphEntity, lionGeneration);
+			//CreateSpecies(graphEntity, rabbitGeneration);
+			//CreateSpecies(graphEntity, lionGeneration);
 		}
 
 		private void CreateSpecies(uint graphEntity, SpeciesGenerationData generation)
 		{
-			for (int i = 0; i < generation.Animals.Length; i++)
+			foreach (SavedAnimal t in generation.Animals)
 			{
 				NodeCoordinateComponent<CoordinateType> position = GetRandomSpawnPosition(graphEntity);
 
 				switch (generation.Species)
 				{
 					case EntityType.Rabbit:
-						AnimalFactory.CreateRabbit(EcsManager, generation, generation.Animals[i], position);
+						AnimalFactory.CreateRabbit(EcsManager, generation, t, position);
 						break;
 
 					case EntityType.Lion:
-						AnimalFactory.CreateLion(EcsManager, generation, generation.Animals[i], position);
+						AnimalFactory.CreateLion(EcsManager, generation, t, position);
 						break;
 				}
 			}
@@ -296,10 +299,10 @@ namespace CitosIALib.ECS.Systems
 			EcsManager.SetSystem<FlockingSystem<CoordinateType>>(status);
 
 			EcsManager.SetSystem<BrainExecutionSystem>(status);
+			EcsManager.SetSystem<WorldSenseSystem>(status);
 
 			EcsManager.SetSystem<LionDecisionSystem>(status);
 			EcsManager.SetSystem<LionInputSystem>(status);
-			EcsManager.SetSystem<LionHuntSystem>(status);
 
 			EcsManager.SetSystem<RabbitDecisionSystem>(status);
 			EcsManager.SetSystem<RabbitInputSystem>(status);

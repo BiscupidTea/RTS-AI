@@ -35,6 +35,7 @@ namespace CitosIALib.Factories
 			uint entity = ecs.CreateEntity();
 
 			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.DeadTree));
+			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.DeadTree, true));
 
 			if (!TryAddPosition(ecs, graphEntity, entity, x, y))
 			{

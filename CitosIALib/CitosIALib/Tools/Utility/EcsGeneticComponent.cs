@@ -1,3 +1,4 @@
+using System;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
 
@@ -10,7 +11,9 @@ namespace CitosIALib.Tools
 		public static EntityThinkingComponent EntityThinking(uint brainFsmEntity = 0, uint brainEscapeEntity = 0)
 		{
 			EntityThinkingComponent entityThinkingComponent = new EntityThinkingComponent();
-
+			
+			entityThinkingComponent.Brains = new uint[Enum.GetValues(typeof(BrainType)).Length];
+			
 			entityThinkingComponent.Brains[(int)BrainType.FSM] = brainFsmEntity;
 			entityThinkingComponent.Brains[(int)BrainType.Escape] = brainEscapeEntity;
 
@@ -103,6 +106,18 @@ namespace CitosIALib.Tools
 			hungerComponent.EatDuration = eatDuration;
 			hungerComponent.EatTimer = 0;
 			return hungerComponent;
+		}
+		
+		public static RabbitSenseComponent RabbitSense()
+		{
+			RabbitSenseComponent rabbitSense = new RabbitSenseComponent();
+			return rabbitSense;
+		}
+		
+		public static LionSenseComponent LionSense()
+		{
+			LionSenseComponent lionSense = new LionSenseComponent();
+			return lionSense;
 		}
 
 		#endregion

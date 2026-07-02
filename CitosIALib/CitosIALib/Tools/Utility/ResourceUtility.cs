@@ -91,48 +91,34 @@ namespace CitosIALib.Tools
 			}
 		}
 
-		public static bool IsLagoonBorder(ECSManager ecs, GridGraphComponent graph, int x, int y)
-		{
-			return IsGround(x + 1, y) ||
-			       IsGround(x - 1, y) ||
-			       IsGround(x, y + 1) ||
-			       IsGround(x, y - 1);
-
-			bool IsGround(int nx, int ny)
-			{
-				if (!GraphUtility.TryGetNode(graph, nx, ny, out uint neighbour))
-				{
-					return false;
-				}
-
-				NodeTypeComponent neighbourType = ecs.GetComponent<NodeTypeComponent>(neighbour);
-
-				return neighbourType.NodeType != NodeType.Lagoon;
-			}
-		}
-
 		public static void CreateForest(ECSManager ecs, uint graphEntity)
 		{
 			Random random = new Random(12345);
+			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			int[,] positions =
+			int left = graph.Width / 10;
+			int right = graph.Width - left;
+
+			int top = graph.Height / 10;
+			int bottom = graph.Height - top;
+
+			int middleX = graph.Width / 2;
+			int middleY = graph.Height / 2;
+
+			CreateCluster(ecs, graph, random, left, top, 260, 15, CreateTree);
+			CreateCluster(ecs, graph, random, right, top, 260, 15, CreateTree);
+			CreateCluster(ecs, graph, random, left, bottom, 260, 15, CreateTree);
+			CreateCluster(ecs, graph, random, right, bottom, 260, 15, CreateTree);
+
+			CreateCluster(ecs, graph, random, middleX, top, 300, 18, CreateTree);
+			CreateCluster(ecs, graph, random, middleX, bottom, 300, 18, CreateTree);
+
+			CreateCluster(ecs, graph, random, left, middleY, 220, 14, CreateTree);
+			CreateCluster(ecs, graph, random, right, middleY, 220, 14, CreateTree);
+
+			void CreateTree(int x, int y)
 			{
-				{22, 92}, {24, 96}, {26, 101}, {28, 105}, {31, 109}, {34, 104}, {36, 99},
-				{33, 94}, {29, 90}, {25, 88}, {38, 108}, {40, 103}, {42, 97}, {39, 92},
-
-				{160, 90}, {163, 94}, {166, 99}, {169, 103}, {172, 107}, {176, 104}, {178, 99},
-				{174, 94}, {170, 89}, {165, 87}, {181, 108}, {184, 103}, {186, 97}, {182, 92},
-
-				{90, 160}, {94, 163}, {99, 166}, {103, 169}, {107, 172}, {104, 176}, {99, 179},
-				{94, 175}, {89, 171}, {87, 166}, {108, 181}, {103, 184}, {97, 186}, {92, 182}
-			};
-
-			for (int i = 0; i < positions.GetLength(0); i++)
-			{
-				int x = positions[i, 0];
-				int y = positions[i, 1];
-
-				if (random.NextDouble() < 0.20)
+				if (random.NextDouble() < 0.15)
 				{
 					ResourceFactory.CreateDeadTree(ecs, graphEntity, x, y);
 				}
@@ -143,23 +129,74 @@ namespace CitosIALib.Tools
 			}
 		}
 
+
 		public static void CreateGoldMines(ECSManager ecs, uint graphEntity)
 		{
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 70, 70);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 74, 73);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 78, 76);
+			Random random = new Random(777);
+			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 140, 120);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 144, 124);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 148, 127);
+			int left = graph.Width / 4;
+			int right = graph.Width - left;
 
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 120, 170);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 124, 173);
-			ResourceFactory.CreateGoldMine(ecs, graphEntity, 128, 176);
+			int top = graph.Height / 4;
+			int bottom = graph.Height - top;
+
+			int middleX = graph.Width / 2;
+
+			CreateCluster(ecs, graph, random, left, top, 9, 4, CreateGoldMine);
+			CreateCluster(ecs, graph, random, right, top, 9, 4, CreateGoldMine);
+			CreateCluster(ecs, graph, random, left, bottom, 9, 4, CreateGoldMine);
+			CreateCluster(ecs, graph, random, right, bottom, 9, 4, CreateGoldMine);
+
+			CreateCluster(ecs, graph, random, middleX, top, 8, 4, CreateGoldMine);
+			CreateCluster(ecs, graph, random, middleX, bottom, 8, 4, CreateGoldMine);
+
+			void CreateGoldMine(int x, int y)
+			{
+				ResourceFactory.CreateGoldMine(ecs, graphEntity, x, y);
+			}
 		}
 
-		public static void CreateFishInLagoonBorders(ECSManager ecs, uint graphEntity)
+		private static void CreateCluster(ECSManager ecs, GridGraphComponent graph, Random random, int centerX, int centerY, int count, int radius,
+			Action<int, int> createEntity)
 		{
+			for (int i = 0; i < count; i++)
+			{
+				for (int attempt = 0; attempt < 25; attempt++)
+				{
+					double angle = random.NextDouble() * Math.PI * 2.0;
+					double distance = Math.Sqrt(random.NextDouble()) * radius;
+
+					int x = centerX + (int)(Math.Cos(angle) * distance);
+					int y = centerY + (int)(Math.Sin(angle) * distance);
+
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+					{
+						continue;
+					}
+
+					NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(node);
+
+					if (nodeType.NodeType == NodeType.Lagoon)
+					{
+						continue;
+					}
+
+					if (HasBlockingEntityAtPosition(ecs, x, y))
+					{
+						continue;
+					}
+
+					createEntity(x, y);
+					break;
+				}
+			}
+		}
+
+		public static void CreateFish(ECSManager ecs, uint graphEntity)
+		{
+			Random random = new Random(456);
+
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
 			for (int y = 0; y < graph.Height; y++)
@@ -178,12 +215,37 @@ namespace CitosIALib.Tools
 						continue;
 					}
 
-					if (!IsLagoonBorder(ecs, graph, x, y))
+					if (!IsLagoonBorder(x, y))
+					{
+						continue;
+					}
+
+					if (random.NextDouble() > 0.35)
 					{
 						continue;
 					}
 
 					ResourceFactory.CreateFish(ecs, graphEntity, nodeEntity);
+				}
+			}
+
+			bool IsLagoonBorder(int x, int y)
+			{
+				return IsGround(x + 1, y) ||
+				       IsGround(x - 1, y) ||
+				       IsGround(x, y + 1) ||
+				       IsGround(x, y - 1);
+
+				bool IsGround(int nx, int ny)
+				{
+					if (!GraphUtility.TryGetNode(graph, nx, ny, out uint neighbour))
+					{
+						return false;
+					}
+
+					NodeTypeComponent neighbourType = ecs.GetComponent<NodeTypeComponent>(neighbour);
+
+					return neighbourType.NodeType != NodeType.Lagoon;
 				}
 			}
 		}
@@ -205,6 +267,7 @@ namespace CitosIALib.Tools
 				switch (type.EntityType)
 				{
 					case EntityType.Tree:
+					case EntityType.DeadTree:
 					case EntityType.GoldMine:
 					case EntityType.TownCenter:
 					case EntityType.Tower:

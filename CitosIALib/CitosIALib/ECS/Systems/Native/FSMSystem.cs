@@ -65,9 +65,6 @@ namespace CitosIALib.ECS.Systems
 					case TransitionsFlags.ToEscape:
 						fsm.currentBehaviour = Behaviours.Escape;
 						break;
-					case TransitionsFlags.ToHunt:
-						fsm.currentBehaviour = Behaviours.Hunt;
-						break;
 					default:
 						throw new ArgumentOutOfRangeException();
 				}

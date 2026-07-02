@@ -11,9 +11,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> animalBehaviourComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -34,12 +32,12 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-				
+
 				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
 				{
 					return;
 				}
-				
+
 				if (fsm.currentBehaviour != Behaviours.Eat || fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
@@ -72,8 +70,6 @@ namespace CitosIALib.ECS.Systems
 			fitnessComponents = null;
 		}
 
-		public override void Dispose()
-		{
-		}
+		public override void Dispose() { }
 	}
 }

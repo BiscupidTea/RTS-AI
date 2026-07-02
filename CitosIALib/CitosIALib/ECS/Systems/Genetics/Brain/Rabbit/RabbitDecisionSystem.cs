@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
+using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -23,7 +24,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
-			
+
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
@@ -49,7 +50,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-				
+
 				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
 				{
 					if (entityType.EntityType != EntityType.Rabbit)
@@ -61,7 +62,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-				
+
 				if (escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
 				{
 					if (state.PendingEvaluation)
@@ -78,12 +79,12 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-				
+
 				if (!behaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
 				{
 					return;
 				}
-				
+
 				if (!outputComponents.TryGetValue(fsmBrain.EntityOwnerID, out NeuralOutputComponent output))
 				{
 					return;
@@ -96,6 +97,12 @@ namespace CitosIALib.ECS.Systems
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
+					return;
+				}
+
+				if (behaviour.Behaviour == AnimalBehaviourType.Eat)
+				{
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToEat;
 					return;
 				}
 

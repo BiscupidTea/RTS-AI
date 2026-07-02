@@ -21,6 +21,7 @@ namespace CitosIALib.Base
 		public ECSManager Ecs => ServiceProvider.Instance.GetService<ECSManager>();
 		private EventBus eventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private uint graphEntity;
+		private uint simulationEntity;
 
 		public Simulation(string savePath)
 		{
@@ -32,7 +33,7 @@ namespace CitosIALib.Base
 
 			Ecs.RegisterSystem(new SimulationUpdateSystem(), true);
 			Ecs.RegisterSystem(new SimulationCreationSystem(), true);
-			Ecs.RegisterSystem(new EvolutionSystem(), false);
+			Ecs.RegisterSystem(new EvolutionSystem(), true);
 			Ecs.RegisterSystem(new DependencySystem(), true);
 			Ecs.RegisterSystem(new DestroySystem(), true);
 
@@ -43,7 +44,7 @@ namespace CitosIALib.Base
 		{
 			CreateWorld();
 
-			uint simulationEntity = Ecs.CreateEntity();
+			simulationEntity = Ecs.CreateEntity();
 			SimulationComponent simulationComponent = new SimulationComponent();
 			simulationComponent.Generation = startGeneration;
 			simulationComponent.State = SimulationState.Load;
@@ -51,6 +52,9 @@ namespace CitosIALib.Base
 			simulationComponent.SimulationDuration = 180.0f;
 			simulationComponent.GraphEntity = graphEntity;
 			Ecs.AddComponent(simulationEntity, simulationComponent);
+			
+			PersistentComponent persistentComponent = new PersistentComponent();
+			Ecs.AddComponent(simulationEntity, persistentComponent);
 		}
 
 		public void Dispose()
@@ -76,6 +80,7 @@ namespace CitosIALib.Base
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Wood);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Gold);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Food);
+			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Rabbit, VoronoiGroup.DeadTree);
 
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Builder, VoronoiGroup.Construction);
 
@@ -90,6 +95,10 @@ namespace CitosIALib.Base
 
 		private void OnEntityDestroyed(in EntityDestroyedEvent data)
 		{
+			if (!Ecs.TryGetComponent(simulationEntity, out SimulationComponent simulationComponent)) return;
+			
+			if (simulationComponent.State != SimulationState.Update) return;
+				
 			switch (data.EntityType)
 			{
 				case EntityType.ConstructionSite:
@@ -358,10 +367,10 @@ namespace CitosIALib.Base
 			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>(), false);
 
 			Ecs.RegisterSystem(new BrainExecutionSystem(), false);
+			Ecs.RegisterSystem(new WorldSenseSystem(), false);
 
 			Ecs.RegisterSystem(new LionDecisionSystem(), false);
 			Ecs.RegisterSystem(new LionInputSystem(), false);
-			Ecs.RegisterSystem(new LionHuntSystem(), false);
 
 			Ecs.RegisterSystem(new RabbitDecisionSystem(), false);
 			Ecs.RegisterSystem(new RabbitInputSystem(), false);

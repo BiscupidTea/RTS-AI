@@ -13,6 +13,7 @@ namespace CitosIALib.ECS.Systems
 	{
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
+		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
 
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
@@ -29,7 +30,8 @@ namespace CitosIALib.ECS.Systems
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
-
+			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
+			
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 
@@ -59,28 +61,18 @@ namespace CitosIALib.ECS.Systems
 			Parallel.ForEach(entityThinkingComponents, pair =>
 			{
 				uint entity = pair.Key;
-				EntityThinkingComponent entityThinkingComponent = pair.Value;
 
-				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
-				{
-					if (escapeBrain.Type != BrainType.Escape)
-					{
-						return;
-					}
-				}
-				else
+				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
 				{
 					return;
 				}
 
-				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
+				if (entityType.EntityType != EntityType.Rabbit)
 				{
-					if (entityType.EntityType != EntityType.Rabbit)
-					{
-						return;
-					}
+					return;
 				}
-				else
+
+				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
 				{
 					return;
 				}
@@ -90,8 +82,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Escape ||
-				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				if (fsm.currentBehaviour != Behaviours.Escape || fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
@@ -112,6 +103,11 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				if (!escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
+				{
+					return;
+				}
+				
+				if (!rabbitSenseComponents.TryGetValue(entity, out RabbitSenseComponent sense))
 				{
 					return;
 				}
@@ -137,7 +133,7 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				state.PreviousPosition = position.Position;
-				state.PreviousThreat = GetThreat(position);
+				state.PreviousThreat = sense.NearestDeadTree;
 				state.PendingEvaluation = true;
 
 				movement.TargetId = targetNode;
@@ -145,38 +141,11 @@ namespace CitosIALib.ECS.Systems
 			});
 		}
 
-		private float GetThreat(PositionComponent<CoordinateType> position)
-		{
-			float nearest = float.MaxValue;
-
-			foreach (KeyValuePair<uint, EntityTypeComponent> pair in entityTypesComponents)
-			{
-				if (pair.Value.EntityType != EntityType.Lion)
-				{
-					continue;
-				}
-
-				if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> lionPos))
-				{
-					continue;
-				}
-
-				float d = position.Position.DistanceTo(lionPos.Position);
-
-				if (d < nearest)
-				{
-					nearest = d;
-				}
-			}
-
-			const float maxDistance = 50f;
-			return 1f - MathF.Min(nearest / maxDistance, 1f);
-		}
-
 		public override void PostExecute(float deltaTime)
 		{
 			entityThinkingComponents = null;
 			entityTypesComponents = null;
+			rabbitSenseComponents = null;
 			brainComponents = null;
 			outputComponents = null;
 			positionComponents = null;
