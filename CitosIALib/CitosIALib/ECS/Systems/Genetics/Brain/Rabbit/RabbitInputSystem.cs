@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 
@@ -13,7 +14,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, NeuralInputComponent> inputComponents;
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -22,55 +28,69 @@ namespace CitosIALib.ECS.Systems
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			inputComponents = EcsManager.GetComponents<NeuralInputComponent>();
 			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
+
+			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			{
+				uint entity = pair.Key;
+
+				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type) ||
+				    type.EntityType != EntityType.Rabbit)
+				{
+					continue;
+				}
+
+				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.FSM], out BrainComponent fsmBrain) ||
+				    fsmBrain.Type != BrainType.FSM)
+				{
+					continue;
+				}
+
+				if (!inputComponents.ContainsKey(fsmBrain.EntityOwnerID))
+				{
+					continue;
+				}
+
+				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain) ||
+				    escapeBrain.Type != BrainType.Escape)
+				{
+					continue;
+				}
+
+				if (!inputComponents.ContainsKey(escapeBrain.EntityOwnerID))
+				{
+					continue;
+				}
+
+				if (!rabbitSenseComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				entityExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityThinkingComponents, pair =>
+			Parallel.ForEach(entityExecute, pair =>
 			{
-				uint entity = pair.Key;
+				uint Entity() => pair;
 
-				if (!entityTypeComponents.TryGetValue(entity, out EntityTypeComponent type))
-				{
-					return;
-				}
+				EntityThinkingComponent Thinking() => entityThinkingComponents[Entity()];
+				RabbitSenseComponent Sense() => rabbitSenseComponents[Entity()];
 
-				if (type.EntityType != EntityType.Rabbit)
-				{
-					return;
-				}
+				BrainComponent FsmBrain() => brainComponents[Thinking().Brains[(int)BrainType.FSM]];
+				BrainComponent EscapeBrain() => brainComponents[Thinking().Brains[(int)BrainType.Escape]];
 
-				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
-				{
-					return;
-				}
+				NeuralInputComponent FsmInput() => inputComponents[FsmBrain().EntityOwnerID];
+				NeuralInputComponent EscapeInput() => inputComponents[EscapeBrain().EntityOwnerID];
 
-				if (!inputComponents.TryGetValue(fsmBrain.EntityOwnerID, out NeuralInputComponent fsmInput))
-				{
-					return;
-				}
+				FsmInput().Values[0] = Sense().NearestDeadTree;
+				FsmInput().Values[1] = Sense().NearestLion;
 
-				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
-				{
-					return;
-				}
-
-				if (!inputComponents.TryGetValue(escapeBrain.EntityOwnerID, out NeuralInputComponent escapeInput))
-				{
-					return;
-				}
-
-				if (!rabbitSenseComponents.TryGetValue(entity, out RabbitSenseComponent sense))
-				{
-					return;
-				}
-
-				fsmInput.Values[0] = sense.NearestDeadTree;
-				fsmInput.Values[1] = sense.NearestLion;
-
-				escapeInput.Values[0] = sense.DirectionX;
-				escapeInput.Values[1] = sense.DirectionY;
-				escapeInput.Values[2] = sense.NearestDeadTree;
+				EscapeInput().Values[0] = Sense().DirectionX;
+				EscapeInput().Values[1] = Sense().DirectionY;
+				EscapeInput().Values[2] = Sense().NearestDeadTree;
 			});
 		}
 
@@ -81,8 +101,19 @@ namespace CitosIALib.ECS.Systems
 			brainComponents = null;
 			inputComponents = null;
 			entityTypeComponents = null;
+
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			entityThinkingComponents = null;
+			rabbitSenseComponents = null;
+			brainComponents = null;
+			inputComponents = null;
+			entityTypeComponents = null;
+
+			entityExecute = null;
+		}
 	}
 }

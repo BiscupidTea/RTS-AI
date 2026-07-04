@@ -560,6 +560,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7cd718d7c320ed4bbd7365ca4ef2be9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationUnity
+  GenerationToLoad: 0
   logic: {fileID: 1570583756}
   rendererSystem: {fileID: 1570583755}
 --- !u!4 &1570583754
@@ -596,8 +597,9 @@ MonoBehaviour:
   builderMaterial: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
   caravanMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
   caravanMaterial: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
-  bunnyMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  bunnyMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
+  rabbitMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  rabbitMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
+  deadBunnyMaterial: {fileID: 2100000, guid: 178cac1aaa01d824b93a3d7312d93301, type: 2}
   lionMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
   lionMaterial: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
   treeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
@@ -633,7 +635,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47853e112fd1496d838aded04a58231f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationLogic
-  seed: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

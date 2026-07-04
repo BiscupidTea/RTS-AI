@@ -58,7 +58,7 @@ namespace CitosIALib.ECS.Systems
 			CreateWorldEntities(simulation.GraphEntity);
 			CreateAnimals(simulation.GraphEntity, simulation);
 
-			SetSimulationSystems(true);
+			SimulationUtility.SetState(EcsManager, true);
 
 			simulation.CurrentTime = 0f;
 			simulation.State = SimulationState.Update;
@@ -68,7 +68,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			Log.LogMessage("Simulation ended");
 			simulation.State = SimulationState.Evolve;
-			SetSimulationSystems(false);
+			SimulationUtility.SetState(EcsManager, false);
 		}
 
 		private void DeleteSimulation(SimulationComponent simulation)
@@ -123,7 +123,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
 			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
-			
+
 			//CreateSpecies(graphEntity, rabbitGeneration);
 			//CreateSpecies(graphEntity, lionGeneration);
 		}
@@ -270,45 +270,6 @@ namespace CitosIALib.ECS.Systems
 
 				return total;
 			}
-		}
-
-		private void SetSimulationSystems(bool status)
-		{
-			EcsManager.SetSystem<FSMSystem>(status);
-			EcsManager.SetSystem<ResourceSystem>(status);
-			EcsManager.SetSystem<TransferResourcesSystem>(status);
-
-			EcsManager.SetSystem<VillagerDecisionSystem>(status);
-			EcsManager.SetSystem<ResourceGatherSystem>(status);
-			EcsManager.SetSystem<ResourceReservationSystem<CoordinateType>>(status);
-
-			EcsManager.SetSystem<CaravanDecisionSystem>(status);
-			EcsManager.SetSystem<DeliverySystem>(status);
-
-			EcsManager.SetSystem<BuilderDecisionSystem>(status);
-			EcsManager.SetSystem<ConstructionReservationSystem<CoordinateType>>(status);
-			EcsManager.SetSystem<ConstructionBuildSystem>(status);
-			EcsManager.SetSystem<BuildingSystem>(status);
-
-			EcsManager.SetSystem<AlarmSystem>(status);
-
-			EcsManager.SetSystem<VoronoiBuildSystem<CoordinateType>>(status);
-			EcsManager.SetSystem<VoronoiTargetSystem<CoordinateType>>(status);
-			EcsManager.SetSystem<PathfindingSystem<CoordinateType>>(status);
-			EcsManager.SetSystem<MovementSystem<CoordinateType>>(status);
-			EcsManager.SetSystem<FlockingSystem<CoordinateType>>(status);
-
-			EcsManager.SetSystem<BrainExecutionSystem>(status);
-			EcsManager.SetSystem<WorldSenseSystem>(status);
-
-			EcsManager.SetSystem<LionDecisionSystem>(status);
-			EcsManager.SetSystem<LionInputSystem>(status);
-
-			EcsManager.SetSystem<RabbitDecisionSystem>(status);
-			EcsManager.SetSystem<RabbitInputSystem>(status);
-			EcsManager.SetSystem<RabbitEatSystem>(status);
-			EcsManager.SetSystem<RabbitEscapeSystem>(status);
-			EcsManager.SetSystem<RabbitEscapeRewardSystem>(status);
 		}
 	}
 }

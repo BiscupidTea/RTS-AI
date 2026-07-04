@@ -1,10 +1,9 @@
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
-using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -18,7 +17,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
 		private ConcurrentDictionary<uint, EscapeStateComponent<CoordinateType>> escapeStateComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -30,93 +34,77 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
+
+			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			{
+				uint entity = pair.Key;
+
+				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType) ||
+				    entityType.EntityType != EntityType.Rabbit)
+				{
+					continue;
+				}
+
+				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.FSM], out BrainComponent brain) ||
+				    brain.Type != BrainType.FSM)
+				{
+					continue;
+				}
+
+				if (!escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state) ||
+				    state.PendingEvaluation)
+				{
+					continue;
+				}
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
+				    fsm.currentBehaviour != Behaviours.Idle ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					continue;
+				}
+
+				if (!behaviourComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				if (!outputComponents.ContainsKey(brain.EntityOwnerID))
+				{
+					continue;
+				}
+
+				entityExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityThinkingComponents, pair =>
+			Parallel.ForEach(entityExecute, pair =>
 			{
-				uint entity = pair.Key;
-				EntityThinkingComponent entityThinkingComponent = pair.Value;
+				uint Entity() => pair;
 
-				if (brainComponents.TryGetValue(entityThinkingComponent.Brains[(int)BrainType.FSM], out BrainComponent fsmBrain))
+				EntityThinkingComponent Thinking() => entityThinkingComponents[Entity()];
+				BrainComponent Brain() => brainComponents[Thinking().Brains[(int)BrainType.FSM]];
+				NeuralOutputComponent Output() => outputComponents[Brain().EntityOwnerID];
+				FSMComponent Fsm() => fsmComponents[Entity()];
+				AnimalBehaviourComponent Behaviour() => behaviourComponents[Entity()];
+
+				if (Behaviour().Behaviour == AnimalBehaviourType.Eat)
 				{
-					if (fsmBrain.Type != BrainType.FSM)
-					{
-						return;
-					}
+					Fsm().transitionTransitionsFlag = TransitionsFlags.ToEat;
+					return;
+				}
+
+				if (Output().Values[0] < 0.5f)
+				{
+					Behaviour().Behaviour = AnimalBehaviourType.Eat;
+					Fsm().transitionTransitionsFlag = TransitionsFlags.ToSearch;
 				}
 				else
 				{
-					return;
-				}
-
-				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
-				{
-					if (entityType.EntityType != EntityType.Rabbit)
-					{
-						return;
-					}
-				}
-				else
-				{
-					return;
-				}
-
-				if (escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
-				{
-					if (state.PendingEvaluation)
-					{
-						return;
-					}
-				}
-				else
-				{
-					return;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (!behaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
-				{
-					return;
-				}
-
-				if (!outputComponents.TryGetValue(fsmBrain.EntityOwnerID, out NeuralOutputComponent output))
-				{
-					return;
-				}
-
-				if (fsm.currentBehaviour != Behaviours.Idle)
-				{
-					return;
-				}
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				if (behaviour.Behaviour == AnimalBehaviourType.Eat)
-				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToEat;
-					return;
-				}
-
-				float decision = output.Values[0];
-
-				if (decision < 0.5f)
-				{
-					behaviour.Behaviour = AnimalBehaviourType.Eat;
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-				}
-				else
-				{
-					behaviour.Behaviour = AnimalBehaviourType.Escape;
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToEscape;
+					Behaviour().Behaviour = AnimalBehaviourType.Escape;
+					Fsm().transitionTransitionsFlag = TransitionsFlags.ToEscape;
 				}
 			});
 		}
@@ -130,8 +118,21 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = null;
 			behaviourComponents = null;
 			escapeStateComponents = null;
+
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			entityThinkingComponents = null;
+			entityTypesComponents = null;
+			brainComponents = null;
+			outputComponents = null;
+			fsmComponents = null;
+			behaviourComponents = null;
+			escapeStateComponents = null;
+
+			entityExecute = null;
+		}
 	}
 }

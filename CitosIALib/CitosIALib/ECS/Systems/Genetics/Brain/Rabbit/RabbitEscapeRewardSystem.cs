@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -17,76 +16,82 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, EscapeStateComponent<CoordinateType>> escapeStateComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
-			rabbitSenseComponents =  EcsManager.GetComponents<RabbitSenseComponent>();
-			
+			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
+
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
+
+			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			{
+				uint entity = pair.Key;
+
+				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent type) ||
+				    type.EntityType != EntityType.Rabbit)
+				{
+					continue;
+				}
+
+				if (!fitnessComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				if (!escapeStateComponents[entity].PendingEvaluation)
+				{
+					continue;
+				}
+
+				if (!positionComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				if (!rabbitSenseComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				entityExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityThinkingComponents, pair =>
+			Parallel.ForEach(entityExecute, pair =>
 			{
-				uint entity = pair.Key;
+				uint Entity() => pair;
 
-				if (entityTypesComponents.TryGetValue(entity, out EntityTypeComponent type))
-				{
-					if (type.EntityType != EntityType.Rabbit)
-					{
-						return;
-					}
-				}
-				else
-				{
-					return;
-				}
+				FitnessComponent Fitness() => fitnessComponents[Entity()];
+				EscapeStateComponent<CoordinateType> EscapeState() => escapeStateComponents[Entity()];
+				PositionComponent<CoordinateType> Position() => positionComponents[Entity()];
+				RabbitSenseComponent Sense() => rabbitSenseComponents[Entity()];
 
-				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
-				{
-					return;
-				}
-
-				if (!escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
-				{
-					return;
-				}
-
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> position))
-				{
-					return;
-				}
-
-				if (!rabbitSenseComponents.TryGetValue(entity, out RabbitSenseComponent sense))
-				{
-					return;
-				}
-
-				if (!state.PendingEvaluation)
-				{
-					return;
-				}
-
-				float currentThreat = sense.NearestDeadTree;
+				float currentThreat = Sense().NearestDeadTree;
 
 				float reward = 0f;
 
 				reward -= currentThreat * 0.2f;
-				reward += (state.PreviousThreat - currentThreat) * 1.0f;
+				reward += (EscapeState().PreviousThreat - currentThreat);
 
-				if (state.PreviousPosition.DistanceTo(position.Position) < 0.01f)
+				if (EscapeState().PreviousPosition.DistanceTo(Position().Position) < 0.01f)
 				{
 					reward -= 0.05f;
 				}
 
-				fitness.Value += reward;
-				state.PendingEvaluation = false;
+				Fitness().Value += reward;
+				EscapeState().PendingEvaluation = false;
 			});
 		}
 
@@ -98,8 +103,20 @@ namespace CitosIALib.ECS.Systems
 			fitnessComponents = null;
 			escapeStateComponents = null;
 			positionComponents = null;
+
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			entityThinkingComponents = null;
+			entityTypesComponents = null;
+			rabbitSenseComponents = null;
+			fitnessComponents = null;
+			escapeStateComponents = null;
+			positionComponents = null;
+
+			entityExecute = null;
+		}
 	}
 }

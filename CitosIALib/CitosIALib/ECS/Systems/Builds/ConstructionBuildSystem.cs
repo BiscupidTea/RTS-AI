@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
-using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
@@ -12,10 +11,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, BuilderComponent> builderComponents;
 		private ConcurrentDictionary<uint, ConstructionProgressComponent> constructionProgressComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
-		private ConcurrentDictionary<uint, DeliveryRequestComponent> deliveryRequests;
+
+		private ConcurrentBag<uint> entityExecute;
 
 		public override void Initialize()
 		{
+			entityExecute = new ConcurrentBag<uint>();
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -25,112 +26,109 @@ namespace CitosIALib.ECS.Systems
 			builderComponents = EcsManager.GetComponents<BuilderComponent>();
 			constructionProgressComponents = EcsManager.GetComponents<ConstructionProgressComponent>();
 			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
-			deliveryRequests = EcsManager.GetComponents<DeliveryRequestComponent>();
-		}
 
-		public override void Execute(float deltaTime)
-		{
-			Parallel.ForEach(builderComponents, pair =>
+			foreach (KeyValuePair<uint, BuilderComponent> pair in builderComponents)
 			{
 				uint entity = pair.Key;
 				BuilderComponent builder = pair.Value;
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
+				    fsm.currentBehaviour != Behaviours.Build ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					return;
+					continue;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Build)
+				if (!inventoryComponents.ContainsKey(entity))
 				{
-					return;
-				}
-				
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
+					continue;
 				}
 
 				if (builder.TargetConstructionSite == 0)
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-					return;
+					continue;
 				}
 
-				if (!constructionProgressComponents.TryGetValue(builder.TargetConstructionSite, out ConstructionProgressComponent progress))
+				if (!constructionProgressComponents.ContainsKey(builder.TargetConstructionSite))
 				{
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+					continue;
+				}
+
+				entityExecute.Add(entity);
+			}
+		}
+
+		public override void Execute(float deltaTime)
+		{
+			Parallel.ForEach(entityExecute, pair =>
+			{
+				uint Entity() => pair;
+
+				BuilderComponent Builder() => builderComponents[Entity()];
+				InventoryComponent Inventory() => inventoryComponents[Entity()];
+				ConstructionProgressComponent Progress() => constructionProgressComponents[Builder().TargetConstructionSite];
+
+				float nextPercent = Progress().ProgressPercent + 1f;
+				int targetWood = (int)(Progress().RequiredWood * (nextPercent / 100f));
+				int targetGold = (int)(Progress().RequiredGold * (nextPercent / 100f));
+				int woodToConsume = targetWood - Progress().ConsumedWood;
+				int goldToConsume = targetGold - Progress().ConsumedGold;
+
+				if (Inventory().Food <= 0)
+				{
+					StartStrike(Entity(), ResourceType.Food, Inventory().MaxFood);
 					return;
 				}
 
-				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+				if (Inventory().Wood < woodToConsume)
+				{
+					StartStrike(Entity(), ResourceType.Wood, Inventory().MaxWood - Inventory().Wood);
+					return;
+				}
+
+				if (Inventory().Gold < goldToConsume)
+				{
+					StartStrike(Entity(), ResourceType.Gold, Inventory().MaxGold - Inventory().Gold);
+					return;
+				}
+
+				Builder().ProgressTimer += deltaTime;
+
+				if (Builder().ProgressTimer < Builder().TimePerPercent)
 				{
 					return;
 				}
 
-				float nextPercent = progress.ProgressPercent + 1f;
-				int targetWood = (int)(progress.RequiredWood * (nextPercent / 100f));
-				int targetGold = (int)(progress.RequiredGold * (nextPercent / 100f));
-				int woodToConsume = targetWood - progress.ConsumedWood;
-				int goldToConsume = targetGold - progress.ConsumedGold;
+				Builder().ProgressTimer -= Builder().TimePerPercent;
 
-				if (inventory.Food <= 0)
+				Inventory().Wood -= woodToConsume;
+				Inventory().Gold -= goldToConsume;
+				Inventory().Food--;
+
+				Progress().ConsumedWood += woodToConsume;
+				Progress().ConsumedGold += goldToConsume;
+				Progress().ProgressPercent = nextPercent;
+
+				if (Progress().ProgressPercent >= 100f)
 				{
-					StartStrike(fsm, entity, ResourceType.Food, inventory.MaxFood);
-					return;
+					Progress().ProgressPercent = 100f;
+					Progress().Completed = true;
 				}
-
-				if (inventory.Wood < woodToConsume)
-				{
-					StartStrike(fsm, entity, ResourceType.Wood, inventory.MaxWood - inventory.Wood);
-					return;
-				}
-
-				if (inventory.Gold < goldToConsume)
-				{
-					StartStrike(fsm, entity, ResourceType.Gold, inventory.MaxGold - inventory.Gold);
-					return;
-				}
-
-				builder.ProgressTimer += deltaTime;
-
-				if (builder.ProgressTimer < builder.TimePerPercent)
-				{
-					return;
-				}
-
-				builder.ProgressTimer -= builder.TimePerPercent;
-
-				inventory.Wood -= woodToConsume;
-				inventory.Gold -= goldToConsume;
-				inventory.Food -= 1;
-
-				progress.ConsumedWood += woodToConsume;
-				progress.ConsumedGold += goldToConsume;
-
-				progress.ProgressPercent = nextPercent;
-
-				if (progress.ProgressPercent < 100f)
-				{
-					return;
-				}
-
-				progress.ProgressPercent = 100f;
-				progress.Completed = true;
 			});
 		}
 
-		private void StartStrike(FSMComponent fsm, uint entity, ResourceType resourceType, int amount)
+		private void StartStrike(uint entity, ResourceType resourceType, int amount)
 		{
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToStrike;
+			fsmComponents[entity].transitionTransitionsFlag = TransitionsFlags.ToStrike;
 
 			uint requestEntity = EcsManager.CreateEntity();
 
 			DeliveryRequestComponent request = new DeliveryRequestComponent();
 			request.RequesterEntity = entity;
-
 			request.ResourceType = resourceType;
 			request.Amount = amount;
-
 			request.Reserved = false;
 			request.Completed = false;
 
@@ -144,11 +142,19 @@ namespace CitosIALib.ECS.Systems
 			builderComponents = null;
 			constructionProgressComponents = null;
 			inventoryComponents = null;
-			deliveryRequests = null;
+
+			entityExecute.Clear();
 		}
 
 		public override void Dispose()
 		{
+			fsmComponents = null;
+
+			builderComponents = null;
+			constructionProgressComponents = null;
+			inventoryComponents = null;
+
+			entityExecute = null;
 		}
 	}
 }

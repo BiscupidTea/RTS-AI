@@ -156,7 +156,7 @@ namespace CitosIALib.ECS
 					position = pos.Position;
 				}
 
-				//Log.LogMessage($"Entity destroyed: {entityId} = {entityType}");
+				Log.LogMessage($"Entity destroyed: {entityId} = {entityType}");
 
 				eventBus.Raise<EntityDestroyedEvent>(entityId, entityType, position);
 

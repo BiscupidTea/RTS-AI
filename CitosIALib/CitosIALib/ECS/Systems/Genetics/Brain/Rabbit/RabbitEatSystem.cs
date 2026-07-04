@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
@@ -11,7 +12,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, AnimalBehaviourComponent> animalBehaviourComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -19,46 +25,55 @@ namespace CitosIALib.ECS.Systems
 			animalBehaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
+
+			foreach (KeyValuePair<uint, HungerComponent> pair in hungerComponents)
+			{
+				uint entity = pair.Key;
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
+				    fsm.currentBehaviour != Behaviours.Eat ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					continue;
+				}
+
+				if (!fitnessComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				if (!animalBehaviourComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				entityExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(hungerComponents, pair =>
+			Parallel.ForEach(entityExecute, pair =>
 			{
-				uint entity = pair.Key;
-				HungerComponent hunger = pair.Value;
+				uint Entity() => pair;
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				HungerComponent Hunger() => hungerComponents[Entity()];
+				FitnessComponent Fitness() => fitnessComponents[Entity()];
+				AnimalBehaviourComponent Behaviour() => animalBehaviourComponents[Entity()];
+				FSMComponent Fsm() => fsmComponents[Entity()];
+
+				Hunger().EatTimer += deltaTime;
+
+				if (Hunger().EatTimer < Hunger().EatDuration)
 				{
 					return;
 				}
 
-				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
-				{
-					return;
-				}
+				Hunger().EatTimer = 0f;
+				Fitness().Value += 10.0f;
 
-				if (fsm.currentBehaviour != Behaviours.Eat || fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				hunger.EatTimer += deltaTime;
-
-				if (hunger.EatTimer < hunger.EatDuration)
-				{
-					return;
-				}
-
-				hunger.EatTimer = 0f;
-				fitness.Value += 10.0f;
-
-				if (animalBehaviourComponents.TryGetValue(entity, out AnimalBehaviourComponent behaviour))
-				{
-					behaviour.Behaviour = AnimalBehaviourType.None;
-				}
-
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+				Behaviour().Behaviour = AnimalBehaviourType.None;
+				Fsm().transitionTransitionsFlag = TransitionsFlags.ToIdle;
 			});
 		}
 
@@ -66,10 +81,20 @@ namespace CitosIALib.ECS.Systems
 		{
 			hungerComponents = null;
 			animalBehaviourComponents = null;
-			fsmComponents = null;
 			fitnessComponents = null;
+			fsmComponents = null;
+
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			hungerComponents = null;
+			animalBehaviourComponents = null;
+			fitnessComponents = null;
+			fsmComponents = null;
+
+			entityExecute = null;
+		}
 	}
 }

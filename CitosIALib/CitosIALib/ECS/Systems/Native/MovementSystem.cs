@@ -15,9 +15,7 @@ namespace CitosIALib.ECS.Systems
 
 		private const float OBJECTIVE_TOLERANCE = 0.5f;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -32,55 +30,45 @@ namespace CitosIALib.ECS.Systems
 			Parallel.ForEach(movementComponents, pair =>
 			{
 				uint entity = pair.Key;
-				MovementComponent<CoordType> move = pair.Value;
 
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
+				MovementComponent<CoordType> move() => movementComponents[entity];
+				PositionComponent<CoordType> position() => positionComponents[entity];
+				FSMComponent fsm() => fsmComponents[entity];
+
+				if (fsm().currentBehaviour != Behaviours.Move || fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				if (move().Path == null || move().Path.Count == 0 || move().CurrentPathIndex >= move().Path.Count)
 				{
+					fsm().transitionTransitionsFlag = TransitionsFlags.ToIdle;
 					return;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Move ||
-				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				if (move.Path == null ||
-				    move.Path.Count == 0 ||
-				    move.CurrentPathIndex >= move.Path.Count)
-				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-					return;
-				}
-
-				CoordType target = move.Path[move.CurrentPathIndex];
+				CoordType target = move().Path[move().CurrentPathIndex];
 
 				if (flockingComponents.TryGetValue(entity, out FlockingComponent<CoordType> flocking))
 				{
 					target = target.Add(flocking.Offset);
 				}
 
-				CoordType direction = target.Subtract(position.Position);
+				CoordType direction = target.Subtract(position().Position);
 
-				float distance = position.Position.DistanceTo(target);
+				float distance = position().Position.DistanceTo(target);
 
 				if (distance <= OBJECTIVE_TOLERANCE)
 				{
-					position.Position = target;
+					position().Position = target;
 
-					move.CurrentPathIndex++;
+					move().CurrentPathIndex++;
 
 					return;
 				}
 
-				CoordType step = direction.Normalize().Multiply(move.Speed * deltaTime);
+				CoordType step = direction.Normalize().Multiply(move().Speed * deltaTime);
 
-				position.Position = position.Position.Add(step);
+				position().Position = position().Position.Add(step);
 			});
 		}
 
@@ -91,9 +79,13 @@ namespace CitosIALib.ECS.Systems
 			flockingComponents = null;
 			fsmComponents = null;
 		}
-		
+
 		public override void Dispose()
 		{
+			positionComponents = null;
+			movementComponents = null;
+			flockingComponents = null;
+			fsmComponents = null;
 		}
 	}
 }

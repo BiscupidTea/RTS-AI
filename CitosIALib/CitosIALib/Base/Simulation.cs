@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
@@ -37,7 +36,7 @@ namespace CitosIALib.Base
 			Ecs.RegisterSystem(new DependencySystem(), true);
 			Ecs.RegisterSystem(new DestroySystem(), true);
 
-			InitEcs();
+			SimulationUtility.Register(Ecs);
 		}
 
 		public void Init(int startGeneration = 0)
@@ -335,50 +334,6 @@ namespace CitosIALib.Base
 		public void Update(float deltaTime)
 		{
 			Ecs.Tick(deltaTime);
-		}
-
-		private void InitEcs()
-		{
-			Log.LogMessage("Register ECS Systems");
-			Ecs.RegisterSystem(new FSMSystem(), false);
-
-			Ecs.RegisterSystem(new ResourceSystem(), false);
-			Ecs.RegisterSystem(new TransferResourcesSystem(), false);
-
-			Ecs.RegisterSystem(new VillagerDecisionSystem(), false);
-			Ecs.RegisterSystem(new ResourceGatherSystem(), false);
-			Ecs.RegisterSystem(new ResourceReservationSystem<CoordinateType>(), false);
-
-			Ecs.RegisterSystem(new CaravanDecisionSystem(), false);
-			Ecs.RegisterSystem(new DeliverySystem(), false);
-
-			Ecs.RegisterSystem(new BuilderDecisionSystem(), false);
-			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>(), false);
-			Ecs.RegisterSystem(new ConstructionBuildSystem(), false);
-			Ecs.RegisterSystem(new BuildingSystem(), false);
-
-			Ecs.RegisterSystem(new AlarmSystem(), false);
-
-			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>(), false);
-			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>(), false);
-
-			Ecs.RegisterSystem(new PathfindingSystem<CoordinateType>(), false);
-			Ecs.RegisterSystem(new MovementSystem<CoordinateType>(), false);
-			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>(), false);
-
-			Ecs.RegisterSystem(new BrainExecutionSystem(), false);
-			Ecs.RegisterSystem(new WorldSenseSystem(), false);
-
-			Ecs.RegisterSystem(new LionDecisionSystem(), false);
-			Ecs.RegisterSystem(new LionInputSystem(), false);
-
-			Ecs.RegisterSystem(new RabbitDecisionSystem(), false);
-			Ecs.RegisterSystem(new RabbitInputSystem(), false);
-			Ecs.RegisterSystem(new RabbitEscapeRewardSystem(), false);
-			Ecs.RegisterSystem(new RabbitEatSystem(), false);
-			Ecs.RegisterSystem(new RabbitEscapeSystem(), false);
-
-			Ecs.Init();
 		}
 	}
 }

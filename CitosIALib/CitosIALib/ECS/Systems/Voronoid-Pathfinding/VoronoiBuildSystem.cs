@@ -86,14 +86,13 @@ namespace CitosIALib.ECS.Systems
 			});
 		}
 
+
 		public override void PostExecute(float deltaTime)
 		{
 			gridGraphComponents = null;
 			voronoiMapComponents = null;
-
 			voronoiSeedComponents = null;
 			positionComponents = null;
-
 			nodeTypeComponents = null;
 			nodeCostComponents = null;
 		}

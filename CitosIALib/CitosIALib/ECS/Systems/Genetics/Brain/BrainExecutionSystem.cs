@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 
@@ -14,7 +15,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
 		private ConcurrentDictionary<uint, NeuralRuntimeComponent> runtimeComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -24,41 +30,47 @@ namespace CitosIALib.ECS.Systems
 			inputComponents = EcsManager.GetComponents<NeuralInputComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 			runtimeComponents = EcsManager.GetComponents<NeuralRuntimeComponent>();
+
+			foreach (KeyValuePair<uint, BrainComponent> pair in brainComponents)
+			{
+				uint brainEntity = pair.Key;
+
+				if (!genomeComponents.ContainsKey(brainEntity))
+				{
+					continue;
+				}
+
+				if (!definitionComponents.ContainsKey(brainEntity))
+				{
+					continue;
+				}
+
+				if (!inputComponents.ContainsKey(brainEntity))
+				{
+					continue;
+				}
+
+				if (!outputComponents.ContainsKey(brainEntity))
+				{
+					continue;
+				}
+
+				if (!runtimeComponents.ContainsKey(brainEntity))
+				{
+					continue;
+				}
+
+				entityExecute.Add(brainEntity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(brainComponents, pair =>
+			Parallel.ForEach(entityExecute, brainEntity =>
 			{
-				uint brainEntity = pair.Key;
-				BrainComponent brain = pair.Value;
-
-				if (!genomeComponents.TryGetValue(brainEntity, out GenomeComponent genome))
-				{
-					return;
-				}
-
-				if (!definitionComponents.TryGetValue(brainEntity, out NeuralNetworkDefinitionComponent def))
-				{
-					return;
-				}
-
-				if (!inputComponents.TryGetValue(brainEntity, out NeuralInputComponent input))
-				{
-					return;
-				}
-
-				if (!outputComponents.TryGetValue(brainEntity, out NeuralOutputComponent output))
-				{
-					return;
-				}
-
-				if (!runtimeComponents.TryGetValue(brainEntity, out NeuralRuntimeComponent runtime))
-				{
-					return;
-				}
-
-				Evaluate(genome, def, input, output, runtime);
+				Evaluate(
+					genomeComponents[brainEntity], definitionComponents[brainEntity],
+					inputComponents[brainEntity], outputComponents[brainEntity], runtimeComponents[brainEntity]);
 			});
 		}
 
@@ -85,11 +97,11 @@ namespace CitosIALib.ECS.Systems
 
 					for (int inputIndex = 0; inputIndex < currentLayer.Length; inputIndex++)
 					{
-						sum += currentLayer[inputIndex] * genome.Genes[geneIndex];
+						sum += inputIndex * genome.Genes[geneIndex];
 						geneIndex++;
 					}
 
-					sum += genome.Genes[geneIndex]; // bias
+					sum += genome.Genes[geneIndex];
 					geneIndex++;
 
 					nextLayer[neuronIndex] = MathF.Tanh(sum);
@@ -112,8 +124,20 @@ namespace CitosIALib.ECS.Systems
 			inputComponents = null;
 			outputComponents = null;
 			runtimeComponents = null;
+
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			brainComponents = null;
+			genomeComponents = null;
+			definitionComponents = null;
+			inputComponents = null;
+			outputComponents = null;
+			runtimeComponents = null;
+			
+			entityExecute = null;
+		}
 	}
 }

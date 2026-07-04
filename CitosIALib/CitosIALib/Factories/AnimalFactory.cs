@@ -29,9 +29,9 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsGeneticComponent.Hunger(3));
 			ecs.AddComponent(entity, EcsGeneticComponent.RabbitSense());
 
-			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
+			uint brainFsm = CreateBrain(ecs, entity, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
 				data.Brains[(int)BrainType.FSM]);
-			uint brainEscape = CreateBrain(ecs, BrainType.Escape, speciesGenerationData.BrainArchitectures[(int)BrainType.Escape],
+			uint brainEscape = CreateBrain(ecs, entity, BrainType.Escape, speciesGenerationData.BrainArchitectures[(int)BrainType.Escape],
 				data.Brains[(int)BrainType.Escape]);
 
 			ecs.AddComponent(entity, EcsGeneticComponent.EntityThinking(brainFsm, brainEscape));
@@ -54,15 +54,15 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsGeneticComponent.AnimalBehavior());
 			ecs.AddComponent(entity, EcsGeneticComponent.LionSense());
 
-			uint brainFsm = CreateBrain(ecs, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
+			uint brainFsm = CreateBrain(ecs, entity, BrainType.FSM, speciesGenerationData.BrainArchitectures[(int)BrainType.FSM],
 				data.Brains[(int)BrainType.FSM]);
 
 			ecs.AddComponent(entity, EcsGeneticComponent.EntityThinking(brainFsm));
 
 			return entity;
 		}
-		
-		private static uint CreateBrain(ECSManager ecs, BrainType brainType, int[] architecture, float[] genes)
+
+		private static uint CreateBrain(ECSManager ecs, uint owner, BrainType brainType, int[] architecture, float[] genes)
 		{
 			uint brainEntity = ecs.CreateEntity();
 
@@ -75,6 +75,8 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(brainEntity, EcsGeneticComponent.NetworkDefinition(architecture));
 			ecs.AddComponent(brainEntity, EcsGeneticComponent.NetworkRuntime(architecture));
 			ecs.AddComponent(brainEntity, EcsGeneticComponent.Genome((float[])genes.Clone()));
+
+			ecs.AddComponent(brainEntity, EcsEntityComponent.CreateDependency(owner, true));
 
 			return brainEntity;
 		}
