@@ -591,31 +591,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe3f2306ac0944ab8246f3e0abe7b0b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationRenderer
-  villagerMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  villagerMaterial: {fileID: 2100000, guid: b1c20a35bd83f5d4daa15575c9475aa4, type: 2}
-  builderMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  builderMaterial: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
-  caravanMesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
-  caravanMaterial: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
-  rabbitMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  rabbitMaterial: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
-  deadBunnyMaterial: {fileID: 2100000, guid: 178cac1aaa01d824b93a3d7312d93301, type: 2}
-  lionMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
-  lionMaterial: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
-  treeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  treeMaterial: {fileID: 2100000, guid: ee3e97f360f9f7d43a96aa3d619e98f3, type: 2}
-  deadTreeMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  deadTreeMaterial: {fileID: 2100000, guid: f929359b468f22c44b3108aa268098c1, type: 2}
-  mineMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  mineMaterial: {fileID: 2100000, guid: cbefa7f6ffb9ed747b84382caccbace5, type: 2}
-  fishMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  fishMaterial: {fileID: 2100000, guid: d4f7056d3b9e0b24db92adb005b355bd, type: 2}
-  townCenterMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  townCenterMaterial: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
-  towerMesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
-  towerMaterial: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
-  constructionSiteMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
-  constructionSiteMaterial: {fileID: 2100000, guid: 160f4e4ae28b40348b25779895fcde05, type: 2}
+  villager:
+    Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: b1c20a35bd83f5d4daa15575c9475aa4, type: 2}
+    Height: 1
+  builder:
+    Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: 1944056655342a54f9663ad5f2b60c59, type: 2}
+    Height: 1
+  caravan:
+    Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: 51a422558bd032e44af09c25da0fbb45, type: 2}
+    Height: 1
+  rabbit:
+    Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: b75d6cfe1dba70c46b20f277eac592ed, type: 2}
+    Height: 0.5
+  lion:
+    Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: 1728b8ae7620d524aba873ed84958307, type: 2}
+    Height: 0.5
+  tree:
+    Mesh: {fileID: -2200989838454010521, guid: ea0069c5006787a4b979db3c2fa0d1d1, type: 3}
+    Material: {fileID: 2100000, guid: 8161a3b09674237439755f913c9bd3d8, type: 2}
+    Height: -0.5
+  deadTree:
+    Mesh: {fileID: 3878445763518438882, guid: 3acf6ea4e11d8f9418d3eacff371360c, type: 3}
+    Material: {fileID: 2100000, guid: 50b506d4c44c3744c963b10d73f50329, type: 2}
+    Height: 0
+  mine:
+    Mesh: {fileID: 3789901297870294542, guid: 8da5992e8b3c5994392dd7aa6630c8f4, type: 3}
+    Material: {fileID: 2100000, guid: 8161a3b09674237439755f913c9bd3d8, type: 2}
+    Height: 0
+  fish:
+    Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: d4f7056d3b9e0b24db92adb005b355bd, type: 2}
+    Height: 0
+  townCenter:
+    Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: c7d7c53d94f0ef940acb03661ee7d05c, type: 2}
+    Height: 1
+  tower:
+    Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: 0e347538fd61caa4797724adca7f73ab, type: 2}
+    Height: 1
+  constructionSite:
+    Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+    Material: {fileID: 2100000, guid: 160f4e4ae28b40348b25779895fcde05, type: 2}
+    Height: 1
   gridMesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
   plainMaterial: {fileID: 2100000, guid: e8c1ed71ba5534942bfacee7e57450e7, type: 2}
   mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}

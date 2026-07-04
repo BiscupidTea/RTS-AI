@@ -9,42 +9,23 @@ using UnityEngine;
 
 public class SimulationRenderer : MonoBehaviour
 {
-	[Header("Agents")] public Mesh villagerMesh;
-	public Material villagerMaterial;
+	[Header("Agents")]
+	[SerializeField] private EntityRenderSettings villager;
+	[SerializeField] private EntityRenderSettings builder;
+	[SerializeField] private EntityRenderSettings caravan;
+	[SerializeField] private EntityRenderSettings rabbit;
+	[SerializeField] private EntityRenderSettings lion;
 
-	public Mesh builderMesh;
-	public Material builderMaterial;
+	[Header("Resources")]
+	[SerializeField] private EntityRenderSettings tree;
+	[SerializeField] private EntityRenderSettings deadTree;
+	[SerializeField] private EntityRenderSettings mine;
+	[SerializeField] private EntityRenderSettings fish;
 
-	public Mesh caravanMesh;
-	public Material caravanMaterial;
-
-	public Mesh rabbitMesh;
-	public Material rabbitMaterial;
-	public Material deadBunnyMaterial;
-
-	public Mesh lionMesh;
-	public Material lionMaterial;
-
-	[Header("Resources")] public Mesh treeMesh;
-	public Material treeMaterial;
-
-	public Mesh deadTreeMesh;
-	public Material deadTreeMaterial;
-
-	public Mesh mineMesh;
-	public Material mineMaterial;
-
-	public Mesh fishMesh;
-	public Material fishMaterial;
-
-	[Header("Buildings")] public Mesh townCenterMesh;
-	public Material townCenterMaterial;
-
-	public Mesh towerMesh;
-	public Material towerMaterial;
-
-	public Mesh constructionSiteMesh;
-	public Material constructionSiteMaterial;
+	[Header("Buildings")]
+	[SerializeField] private EntityRenderSettings townCenter;
+	[SerializeField] private EntityRenderSettings tower;
+	[SerializeField] private EntityRenderSettings constructionSite;
 
 	[Header("Grid")] public Mesh gridMesh;
 
@@ -162,7 +143,7 @@ public class SimulationRenderer : MonoBehaviour
 
 		CoordinateType position = logic.CurrentTowerPreviewPosition;
 		Matrix4x4 matrix = Matrix4x4.TRS(new Vector3(position.X, 1f, position.Y), Quaternion.identity, Vector3.one);
-		Graphics.DrawMesh(towerMesh, matrix, towerGhostMaterial, 0);
+		Graphics.DrawMesh(tower.Mesh, matrix, towerGhostMaterial, 0);
 	}
 
 	private void InitEntityRendering()
@@ -191,7 +172,7 @@ public class SimulationRenderer : MonoBehaviour
 			}
 
 			entityTypesCache[entityId] = type;
-			entityMatrices[type][entityId] = BuildMatrix(kvp.Value.Position);
+			entityMatrices[type][entityId] = BuildMatrix(kvp.Value.Position, GetRenderSettings(type).Height);
 		}
 	}
 
@@ -214,31 +195,53 @@ public class SimulationRenderer : MonoBehaviour
 				continue;
 			}
 
-			matrices[entityId] = BuildMatrix(kvp.Value.Position);
+			EntityRenderSettings settings = GetRenderSettings(type);
+			matrices[entityId] = BuildMatrix(kvp.Value.Position, settings.Height);
 		}
 	}
 
 	private void DrawEntities()
 	{
 		int batchSize = 1023;
-		DrawEntityBatch(EntityType.Villager, villagerMesh, villagerMaterial, batchSize);
-		DrawEntityBatch(EntityType.Builder, builderMesh, builderMaterial, batchSize);
-		DrawEntityBatch(EntityType.Caravan, caravanMesh, caravanMaterial, batchSize);
 
-		DrawEntityBatch(EntityType.Rabbit, rabbitMesh, rabbitMaterial, batchSize);
-		DrawEntityBatch(EntityType.Lion, lionMesh, lionMaterial, batchSize);
+		DrawEntityBatch(EntityType.Villager, villager, batchSize);
+		DrawEntityBatch(EntityType.Builder, builder, batchSize);
+		DrawEntityBatch(EntityType.Caravan, caravan, batchSize);
 
-		DrawEntityBatch(EntityType.Tree, treeMesh, treeMaterial, batchSize);
-		DrawEntityBatch(EntityType.DeadTree, deadTreeMesh, deadTreeMaterial, batchSize);
-		DrawEntityBatch(EntityType.GoldMine, mineMesh, mineMaterial, batchSize);
-		DrawEntityBatch(EntityType.Fish, fishMesh, fishMaterial, batchSize);
+		DrawEntityBatch(EntityType.Rabbit, rabbit, batchSize);
+		DrawEntityBatch(EntityType.Lion, lion, batchSize);
 
-		DrawEntityBatch(EntityType.TownCenter, townCenterMesh, townCenterMaterial, batchSize);
-		DrawEntityBatch(EntityType.Tower, towerMesh, towerMaterial, batchSize);
-		DrawEntityBatch(EntityType.ConstructionSite, constructionSiteMesh, constructionSiteMaterial, batchSize);
+		DrawEntityBatch(EntityType.Tree, tree, batchSize);
+		DrawEntityBatch(EntityType.DeadTree, deadTree, batchSize);
+		DrawEntityBatch(EntityType.GoldMine, mine, batchSize);
+		DrawEntityBatch(EntityType.Fish, fish, batchSize);
+
+		DrawEntityBatch(EntityType.TownCenter, townCenter, batchSize);
+		DrawEntityBatch(EntityType.Tower, tower, batchSize);
+		DrawEntityBatch(EntityType.ConstructionSite, constructionSite, batchSize);
+	}
+	
+	private EntityRenderSettings GetRenderSettings(EntityType type)
+	{
+		switch (type)
+		{
+			case EntityType.Villager: return villager;
+			case EntityType.Builder: return builder;
+			case EntityType.Caravan: return caravan;
+			case EntityType.Rabbit: return rabbit;
+			case EntityType.Lion: return lion;
+			case EntityType.Tree: return tree;
+			case EntityType.DeadTree: return deadTree;
+			case EntityType.GoldMine: return mine;
+			case EntityType.Fish: return fish;
+			case EntityType.TownCenter: return townCenter;
+			case EntityType.Tower: return tower;
+			case EntityType.ConstructionSite: return constructionSite;
+			default: return null;
+		}
 	}
 
-	private void DrawEntityBatch(EntityType type, Mesh mesh, Material material, int batchSize)
+	private void DrawEntityBatch(EntityType type, EntityRenderSettings settings, int batchSize)
 	{
 		if (!entityMatrices.TryGetValue(type, out Dictionary<uint, Matrix4x4> dict))
 		{
@@ -256,13 +259,13 @@ public class SimulationRenderer : MonoBehaviour
 		{
 			int count = Mathf.Min(batchSize, matrices.Count - i);
 
-			Graphics.DrawMeshInstanced(mesh, 0, material, matrices.GetRange(i, count));
+			Graphics.DrawMeshInstanced(settings.Mesh, 0, settings.Material, matrices.GetRange(i, count));
 		}
 	}
 	
-	private Matrix4x4 BuildMatrix(CoordinateType pos)
+	private Matrix4x4 BuildMatrix(CoordinateType pos, float height)
 	{
-		return Matrix4x4.TRS(new Vector3(pos.X, 1f, pos.Y), Quaternion.identity, Vector3.one);
+		return Matrix4x4.TRS(new Vector3(pos.X, height, pos.Y), Quaternion.identity, Vector3.one);
 	}
 
 	private void DrawSelectedEntityArrow()
@@ -480,13 +483,16 @@ public class SimulationRenderer : MonoBehaviour
 		}
 
 		EntityType type = typeComponent.EntityType;
+
 		if (!entityMatrices.ContainsKey(type))
 		{
 			entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
 		}
 
+		EntityRenderSettings settings = GetRenderSettings(type);
+
 		entityTypesCache[entityId] = type;
-		entityMatrices[type][entityId] = BuildMatrix(evt.Component.Position);
+		entityMatrices[type][entityId] = BuildMatrix(evt.Component.Position, settings.Height);
 	}
 
 	private void OnEntityTypeAdded(in ComponentAddedEvent<EntityTypeComponent> evt)
@@ -504,8 +510,10 @@ public class SimulationRenderer : MonoBehaviour
 			entityMatrices[type] = new Dictionary<uint, Matrix4x4>();
 		}
 
+		EntityRenderSettings settings = GetRenderSettings(type);
+
 		entityTypesCache[entityId] = type;
-		entityMatrices[type][entityId] = BuildMatrix(position.Position);
+		entityMatrices[type][entityId] = BuildMatrix(position.Position, settings.Height);
 	}
 
 	private void OnDestroy()

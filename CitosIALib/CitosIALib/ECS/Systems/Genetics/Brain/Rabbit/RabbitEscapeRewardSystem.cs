@@ -37,28 +37,12 @@ namespace CitosIALib.ECS.Systems
 			{
 				uint entity = pair.Key;
 
-				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent type) ||
-				    type.EntityType != EntityType.Rabbit)
+				if (entityTypesComponents[entity].EntityType != EntityType.Rabbit)
 				{
 					continue;
 				}
-
-				if (!fitnessComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
+				
 				if (!escapeStateComponents[entity].PendingEvaluation)
-				{
-					continue;
-				}
-
-				if (!positionComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!rabbitSenseComponents.ContainsKey(entity))
 				{
 					continue;
 				}

@@ -39,37 +39,18 @@ namespace CitosIALib.ECS.Systems
 			{
 				uint entity = pair.Key;
 
-				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType) ||
-				    entityType.EntityType != EntityType.Rabbit)
+				if (entityTypesComponents[entity].EntityType != EntityType.Rabbit)
 				{
 					continue;
 				}
 
-				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.FSM], out BrainComponent brain) ||
-				    brain.Type != BrainType.FSM)
+				if (escapeStateComponents[entity].PendingEvaluation)
 				{
 					continue;
 				}
 
-				if (!escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state) ||
-				    state.PendingEvaluation)
-				{
-					continue;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
-				    fsm.currentBehaviour != Behaviours.Idle ||
-				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					continue;
-				}
-
-				if (!behaviourComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!outputComponents.ContainsKey(brain.EntityOwnerID))
+				if (fsmComponents[entity].currentBehaviour != Behaviours.Idle ||
+				    fsmComponents[entity].transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}

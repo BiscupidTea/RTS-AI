@@ -36,7 +36,7 @@ namespace CitosIALib.Base
 			Ecs.RegisterSystem(new DependencySystem(), true);
 			Ecs.RegisterSystem(new DestroySystem(), true);
 
-			SimulationUtility.Register(Ecs);
+			SystemsUtility.Register(Ecs);
 		}
 
 		public void Init(int startGeneration = 0)

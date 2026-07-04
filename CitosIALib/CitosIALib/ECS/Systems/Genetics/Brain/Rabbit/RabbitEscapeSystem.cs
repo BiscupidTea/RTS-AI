@@ -24,14 +24,19 @@ namespace CitosIALib.ECS.Systems
 
 		private ConcurrentDictionary<uint, EscapeStateComponent<CoordinateType>> escapeStateComponents;
 
-		public override void Initialize() { }
+		private ConcurrentBag<uint> entityExecute;
+
+		public override void Initialize()
+		{
+			entityExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
-			
+
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
 
@@ -41,6 +46,26 @@ namespace CitosIALib.ECS.Systems
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
+
+			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			{
+				uint entity = pair.Key;
+
+				EntityTypeComponent entityType() => entityTypesComponents[entity];
+				FSMComponent fsm() => fsmComponents[entity];
+
+				if (entityType().EntityType != EntityType.Rabbit)
+				{
+					return;
+				}
+
+				if (fsm().currentBehaviour != Behaviours.Escape || fsm().transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+				
+				entityExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
@@ -58,68 +83,27 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
-			Parallel.ForEach(entityThinkingComponents, pair =>
+			Parallel.ForEach(entityExecute, pair =>
 			{
-				uint entity = pair.Key;
+				uint Entity() => pair;
 
-				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent entityType))
-				{
-					return;
-				}
-
-				if (entityType.EntityType != EntityType.Rabbit)
-				{
-					return;
-				}
-
-				if (!brainComponents.TryGetValue(pair.Value.Brains[(int)BrainType.Escape], out BrainComponent escapeBrain))
-				{
-					return;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (fsm.currentBehaviour != Behaviours.Escape || fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				if (!outputComponents.TryGetValue(escapeBrain.EntityOwnerID, out NeuralOutputComponent outputs))
-				{
-					return;
-				}
-
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> position))
-				{
-					return;
-				}
-
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
-				{
-					return;
-				}
-
-				if (!escapeStateComponents.TryGetValue(entity, out EscapeStateComponent<CoordinateType> state))
-				{
-					return;
-				}
-				
-				if (!rabbitSenseComponents.TryGetValue(entity, out RabbitSenseComponent sense))
-				{
-					return;
-				}
+				EntityThinkingComponent EntityThink() => entityThinkingComponents[Entity()];
+				BrainComponent escapeBrain() => brainComponents[EntityThink().Brains[(int)BrainType.Escape]];
+				FSMComponent fsm() => fsmComponents[Entity()];
+				NeuralOutputComponent outputs() => outputComponents[escapeBrain().EntityOwnerID];
+				PositionComponent<CoordinateType> position() => positionComponents[Entity()];
+				MovementComponent<CoordinateType> movement() => movementComponents[Entity()];
+				EscapeStateComponent<CoordinateType> state() => escapeStateComponents[Entity()];
+				RabbitSenseComponent sense() => rabbitSenseComponents[Entity()];
 
 				CoordinateType direction = new CoordinateType();
-				direction.Set(outputs.Values[0], outputs.Values[1]);
+				direction.Set(outputs().Values[0], outputs().Values[1]);
 				direction = direction.Normalize();
 
-				float distance = ((outputs.Values[2] + 1f) * 0.5f) * 20f;
+				float distance = ((outputs().Values[2] + 1f) * 0.5f) * 20f;
 
-				float targetX = position.Position.X + direction.X * distance;
-				float targetY = position.Position.Y + direction.Y * distance;
+				float targetX = position().Position.X + direction.X * distance;
+				float targetY = position().Position.Y + direction.Y * distance;
 
 				int gridX = (int)(targetX / graph.NodeGap);
 				int gridY = (int)(targetY / graph.NodeGap);
@@ -132,12 +116,12 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				state.PreviousPosition = position.Position;
-				state.PreviousThreat = sense.NearestDeadTree;
-				state.PendingEvaluation = true;
+				state().PreviousPosition = position().Position;
+				state().PreviousThreat = sense().NearestDeadTree;
+				state().PendingEvaluation = true;
 
-				movement.TargetId = targetNode;
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				movement().TargetId = targetNode;
+				fsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
 			});
 		}
 
@@ -153,8 +137,22 @@ namespace CitosIALib.ECS.Systems
 			graphComponents = null;
 			fsmComponents = null;
 			escapeStateComponents = null;
+			entityExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			entityThinkingComponents = null;
+			entityTypesComponents = null;
+			rabbitSenseComponents = null;
+			brainComponents = null;
+			outputComponents = null;
+			positionComponents = null;
+			movementComponents = null;
+			graphComponents = null;
+			fsmComponents = null;
+			escapeStateComponents = null;
+			entityExecute = null;
+		}
 	}
 }

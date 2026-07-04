@@ -30,19 +30,8 @@ namespace CitosIALib.ECS.Systems
 			{
 				uint entity = pair.Key;
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
-				    fsm.currentBehaviour != Behaviours.Eat ||
-				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					continue;
-				}
-
-				if (!fitnessComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!animalBehaviourComponents.ContainsKey(entity))
+				if (fsmComponents[entity].currentBehaviour != Behaviours.Eat ||
+				    fsmComponents[entity].transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					continue;
 				}

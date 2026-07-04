@@ -4,7 +4,7 @@ using CitosIALib.Map;
 
 namespace CitosIALib.Tools
 {
-	public static class SimulationUtility
+	public static class SystemsUtility
 	{
 		public static void Register(ECSManager Ecs)
 		{

@@ -58,7 +58,7 @@ namespace CitosIALib.ECS.Systems
 			CreateWorldEntities(simulation.GraphEntity);
 			CreateAnimals(simulation.GraphEntity, simulation);
 
-			SimulationUtility.SetState(EcsManager, true);
+			SystemsUtility.SetState(EcsManager, true);
 
 			simulation.CurrentTime = 0f;
 			simulation.State = SimulationState.Update;
@@ -68,7 +68,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			Log.LogMessage("Simulation ended");
 			simulation.State = SimulationState.Evolve;
-			SimulationUtility.SetState(EcsManager, false);
+			SystemsUtility.SetState(EcsManager, false);
 		}
 
 		private void DeleteSimulation(SimulationComponent simulation)
@@ -124,8 +124,8 @@ namespace CitosIALib.ECS.Systems
 			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
 			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
 
-			//CreateSpecies(graphEntity, rabbitGeneration);
-			//CreateSpecies(graphEntity, lionGeneration);
+			CreateSpecies(graphEntity, rabbitGeneration);
+			CreateSpecies(graphEntity, lionGeneration);
 		}
 
 		private void CreateSpecies(uint graphEntity, SpeciesGenerationData generation)
