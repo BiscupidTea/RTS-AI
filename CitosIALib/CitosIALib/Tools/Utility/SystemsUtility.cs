@@ -27,7 +27,9 @@ namespace CitosIALib.Tools
 			Ecs.RegisterSystem(new ConstructionReservationSystem<CoordinateType>(), false);
 			Ecs.RegisterSystem(new ConstructionAvailabilitySystem(), false);
 
+			Ecs.RegisterSystem(new AlarmRequestSystem(), false);
 			Ecs.RegisterSystem(new AlarmSystem(), false);
+			Ecs.RegisterSystem(new ShelterSystem(), false);
 
 			Ecs.RegisterSystem(new VoronoiBuildSystem<CoordinateType>(), false);
 			Ecs.RegisterSystem(new VoronoiTargetSystem<CoordinateType>(), false);
@@ -72,7 +74,9 @@ namespace CitosIALib.Tools
 			Ecs.SetSystem<BuildingSystem>(state);
 			Ecs.SetSystem<ConstructionReservationSystem<CoordinateType>>(state);
 
+			Ecs.SetSystem<AlarmRequestSystem>(state);
 			Ecs.SetSystem<AlarmSystem>(state);
+			Ecs.SetSystem<ShelterSystem>(state);
 
 			Ecs.SetSystem<VoronoiBuildSystem<CoordinateType>>(state);
 			Ecs.SetSystem<VoronoiTargetSystem<CoordinateType>>(state);

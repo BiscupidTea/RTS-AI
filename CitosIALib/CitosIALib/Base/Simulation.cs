@@ -289,18 +289,18 @@ namespace CitosIALib.Base
 			return 0;
 		}
 
-		public void SetAlarm(bool enabled)
+		public void TriggerAlarm()
 		{
 			ConcurrentDictionary<uint, AlarmComponent> alarms = Ecs.GetComponents<AlarmComponent>();
 
 			foreach (KeyValuePair<uint, AlarmComponent> pair in alarms)
 			{
-				AlarmComponent alarm = pair.Value;
+				if (Ecs.HasComponent<AlarmTriggerComponent>(pair.Key))
+				{
+					continue;
+				}
 
-				alarm.Active = enabled;
-				alarm.CurrentShelteredTimer = 0f;
-				alarm.TotalUnits = 0;
-				alarm.ShelteredUnits = 0;
+				Ecs.AddComponent(pair.Key, new AlarmTriggerComponent());
 			}
 		}
 

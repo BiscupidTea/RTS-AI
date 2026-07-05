@@ -64,31 +64,6 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!behaviourComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!lionSenseComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!movementComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!positionComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
-				if (!fitnessComponents.ContainsKey(entity))
-				{
-					continue;
-				}
-
 				entityExecute.Add(entity);
 			}
 		}
@@ -106,23 +81,36 @@ namespace CitosIALib.ECS.Systems
 				PositionComponent<CoordinateType> LionPosition() => positionComponents[Entity()];
 				FitnessComponent LionFitness() => fitnessComponents[Entity()];
 
-				if (Sense().NearestRabbitEntity == 0)
+				uint targetEntity;
+
+				switch (Behaviour().Behaviour)
+				{
+					case AnimalBehaviourType.HuntRabbit:
+						targetEntity = Sense().NearestRabbitEntity;
+						break;
+
+					case AnimalBehaviourType.HuntCaravan:
+						targetEntity = Sense().NearestCaravanEntity;
+						break;
+
+					default:
+						Behaviour().Behaviour = AnimalBehaviourType.None;
+						Movement().TargetId = 0;
+						return;
+				}
+
+				if (targetEntity == 0)
 				{
 					Behaviour().Behaviour = AnimalBehaviourType.None;
 					Movement().TargetId = 0;
 					return;
 				}
 
-				Movement().TargetId = Sense().NearestRabbitEntity;
+				Movement().TargetId = targetEntity;
 
-				if (!positionComponents.TryGetValue(Sense().NearestRabbitEntity, out PositionComponent<CoordinateType> rabbitPosition))
-				{
-					Behaviour().Behaviour = AnimalBehaviourType.None;
-					Movement().TargetId = 0;
-					return;
-				}
+				PositionComponent<CoordinateType> targetPosition = positionComponents[targetEntity];
 
-				float distance = LionPosition().Position.DistanceTo(rabbitPosition.Position);
+				float distance = LionPosition().Position.DistanceTo(targetPosition.Position);
 
 				if (distance > ATTACK_DISTANCE)
 				{
@@ -130,21 +118,29 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (Behaviour().Behaviour == AnimalBehaviourType.HuntCaravan)
+				switch (Behaviour().Behaviour)
 				{
-					if (inventoryComponents.TryGetValue(Sense().NearestCaravanEntity, out InventoryComponent inventory))
-					{
+					case AnimalBehaviourType.HuntRabbit:
+
+						FitnessComponent rabbitFitness = fitnessComponents[targetEntity];
+						rabbitFitness.Alive = false;
+
+						LionFitness().Value += FOOD_RABBIT;
+						break;
+
+					case AnimalBehaviourType.HuntCaravan:
+
+						InventoryComponent inventory = inventoryComponents[targetEntity];
+
 						LionFitness().Value += inventory.Food;
 						inventory.Food = 0;
-					}
-				}
-				else if (Behaviour().Behaviour == AnimalBehaviourType.HuntRabbit)
-				{
-					if (fitnessComponents.TryGetValue(Sense().NearestRabbitEntity, out FitnessComponent rabbitFitness))
-					{
-						rabbitFitness.Alive = false;
-						LionFitness().Value += FOOD_RABBIT;
-					}
+
+						if (!EcsManager.HasComponent<AlarmTriggerComponent>(targetEntity))
+						{
+							EcsManager.AddComponent(targetEntity, new AlarmTriggerComponent());
+						}
+
+						break;
 				}
 
 				Behaviour().Behaviour = AnimalBehaviourType.None;

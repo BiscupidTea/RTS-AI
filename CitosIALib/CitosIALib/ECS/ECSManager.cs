@@ -180,6 +180,21 @@ namespace CitosIALib.ECS
 
 			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
 		}
+		
+		public bool RemoveComponent<ComponentType>(uint entityID)
+			where ComponentType : ECSComponent
+		{
+			Type type = typeof(ComponentType);
+
+			if (!components.TryGetValue(type, out object dictObj))
+			{
+				return false;
+			}
+
+			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
+
+			return dict.TryRemove(entityID, out _);
+		}
 
 		public bool HasComponent<ComponentType>(uint entityID)
 			where ComponentType : ECSComponent

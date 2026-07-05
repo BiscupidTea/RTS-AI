@@ -95,28 +95,34 @@ namespace CitosIALib.ECS.Systems
 
 		private void CreateWorldEntities(uint graphEntity)
 		{
-			int centerX = 100;
-			int centerY = 100;
-
 			BuildingFactory.CreateAlarm(EcsManager, 3);
 
+			CreateTown(graphEntity, 100, 100);
+			CreateTown(graphEntity, 20, 20);  
+			CreateTown(graphEntity, 180, 180);
+
+			ResourceUtility.CreateForest(EcsManager, graphEntity);
+			ResourceUtility.CreateGoldMines(EcsManager, graphEntity);
+			ResourceUtility.CreateFish(EcsManager, graphEntity);
+		}
+
+		private void CreateTown(uint graphEntity, int centerX, int centerY)
+		{
 			uint townCenterId = BuildingFactory.CreateTownCenter(EcsManager, graphEntity, centerX, centerY);
 
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY, townCenterId);
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY - 1, townCenterId);
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY + 1, townCenterId);
+
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY, townCenterId);
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY - 1, townCenterId);
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY + 1, townCenterId);
+
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY + 1, townCenterId);
 			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY - 1, townCenterId);
 
 			EntityFactory.CreateCaravan(EcsManager, graphEntity, centerX, centerY - 2, townCenterId);
 			EntityFactory.CreateBuilder(EcsManager, graphEntity, centerX, centerY + 2, townCenterId);
-
-			ResourceUtility.CreateForest(EcsManager, graphEntity);
-			ResourceUtility.CreateGoldMines(EcsManager, graphEntity);
-			ResourceUtility.CreateFish(EcsManager, graphEntity);
 		}
 
 		private void CreateAnimals(uint graphEntity, SimulationComponent simulation)
@@ -124,7 +130,7 @@ namespace CitosIALib.ECS.Systems
 			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
 			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
 
-			CreateSpecies(graphEntity, rabbitGeneration);
+			//CreateSpecies(graphEntity, rabbitGeneration);
 			CreateSpecies(graphEntity, lionGeneration);
 		}
 

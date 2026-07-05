@@ -110,7 +110,7 @@ namespace CitosIALib.ECS.Systems
 					{
 						totalMaps++;
 					}
-
+					
 					Log.LogMessage("Map not found. Group: " + key.Group + " | TraversalType: " + key.TraversalType + " | Available maps: " + totalMaps);
 
 					return;

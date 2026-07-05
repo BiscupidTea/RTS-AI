@@ -98,7 +98,7 @@ public class SimulationLogic : MonoBehaviour
 	public void SetAlarm()
 	{
 		AlarmState = !AlarmState;
-		simulation.SetAlarm(AlarmState);
+		simulation.TriggerAlarm();
 	}
 	
 	private void HandleInput()

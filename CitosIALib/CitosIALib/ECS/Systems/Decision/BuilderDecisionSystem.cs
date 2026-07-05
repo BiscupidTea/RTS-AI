@@ -79,7 +79,14 @@ namespace CitosIALib.ECS.Systems
 				{
 					return;
 				}
-
+				
+				HandleNoJob(fsm, job, request);
+				
+				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+				
 				HandleSearchConstruction(fsm, builder);
 
 				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
@@ -102,13 +109,6 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				HandleMoveToConstruction(entity, fsm, builder);
-				
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				HandleNoJob(fsm, job, request);
 			});
 		}
 		
@@ -122,6 +122,7 @@ namespace CitosIALib.ECS.Systems
 			if (job.CurrentAction == JobType.None)
 			{
 				job.CurrentAction = JobType.Build;
+				job.Profession = JobType.Build;
 				request.Group = VoronoiGroup.Construction;
 
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;

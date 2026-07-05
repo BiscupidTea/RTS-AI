@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
@@ -13,9 +12,10 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, AlarmComponent> alarmComponents;
 
 		private ConcurrentDictionary<uint, ShelterComponent> shelterComponents;
-		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
-		private ConcurrentDictionary<uint, JobComponent> jobComponents;
+
 		private ConcurrentDictionary<uint, CaravanComponent> caravanComponents;
+		private ConcurrentDictionary<uint, JobComponent> jobComponents;
+		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
 
 		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
@@ -29,9 +29,10 @@ namespace CitosIALib.ECS.Systems
 			alarmComponents = EcsManager.GetComponents<AlarmComponent>();
 
 			shelterComponents = EcsManager.GetComponents<ShelterComponent>();
-			voronoiRequestComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
-			jobComponents = EcsManager.GetComponents<JobComponent>();
+
 			caravanComponents = EcsManager.GetComponents<CaravanComponent>();
+			jobComponents = EcsManager.GetComponents<JobComponent>();
+			voronoiRequestComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
 
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 
@@ -59,60 +60,16 @@ namespace CitosIALib.ECS.Systems
 					Log.LogMessage($"Alarm started. Units: {alarm.TotalUnits}");
 				}
 
-				SendUnitsToShelter();
 				UpdateShelteredUnits(alarm);
 				UpdateAlarmTimer(alarm, deltaTime);
 			}
-		}
-
-		private void SendUnitsToShelter()
-		{
-			Parallel.ForEach(shelterComponents, pair =>
-			{
-				uint entity = pair.Key;
-				ShelterComponent shelter = pair.Value;
-
-				if (shelter.IsSheltered)
-				{
-					return;
-				}
-
-				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
-				{
-					return;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (!jobComponents.TryGetValue(entity, out JobComponent job))
-				{
-					return;
-				}
-				
-				if (job.CurrentAction == JobType.Refuge)
-				{
-					return;
-				}
-				
-				if (caravanComponents.TryGetValue(entity, out CaravanComponent caravan))
-				{
-					caravan.PreviousJob = job.CurrentAction;
-				}
-
-				request.Group = VoronoiGroup.Shelter;
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-				job.CurrentAction = JobType.Refuge;
-				Log.LogMessage($"Entity: {entity} going to shelter");
-			});
 		}
 
 		private void UpdateShelteredUnits(AlarmComponent alarm)
 		{
 			foreach (KeyValuePair<uint, ShelterComponent> pair in shelterComponents)
 			{
+				uint entity = pair.Key;
 				ShelterComponent shelter = pair.Value;
 
 				if (shelter.IsSheltered)
@@ -120,30 +77,20 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint entity = pair.Key;
+				MovementComponent<CoordinateType> movement() => movementComponents[entity];
+				PositionComponent<CoordinateType> entityPosition() => positionComponents[entity];
 
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordinateType> movement))
+				if (!positionComponents.TryGetValue(movement().TargetId, out PositionComponent<CoordinateType> shelterPosition))
 				{
 					continue;
 				}
-
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
-				{
-					continue;
-				}
-
-				if (!positionComponents.TryGetValue(movement.TargetId, out PositionComponent<CoordinateType> shelterPosition))
-				{
-					continue;
-				}
-
-				if (entityPosition.Position.DistanceTo(shelterPosition.Position) > 1f)
+				
+				if (entityPosition().Position.DistanceTo(shelterPosition.Position) > 1f)
 				{
 					continue;
 				}
 
 				shelter.IsSheltered = true;
-
 				alarm.ShelteredUnits++;
 
 				Log.LogMessage($"Sheltered: {alarm.ShelteredUnits}/{alarm.TotalUnits}");
@@ -180,7 +127,6 @@ namespace CitosIALib.ECS.Systems
 
 			alarm.Active = false;
 			alarm.CurrentShelteredTimer = 0f;
-
 			alarm.TotalUnits = 0;
 			alarm.ShelteredUnits = 0;
 			alarm.UnitsCollected = false;
@@ -188,34 +134,24 @@ namespace CitosIALib.ECS.Systems
 			foreach (KeyValuePair<uint, ShelterComponent> pair in shelterComponents)
 			{
 				uint entity = pair.Key;
+
 				pair.Value.IsSheltered = false;
 
-				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
-				{
-					continue;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					continue;
-				}
-
-				if (!jobComponents.TryGetValue(entity, out JobComponent job))
-				{
-					continue;
-				}
+				VoronoiRequestComponent request() => voronoiRequestComponents[entity];
+				FSMComponent fsm() => fsmComponents[entity];
+				JobComponent job() => jobComponents[entity];
 
 				if (caravanComponents.TryGetValue(entity, out CaravanComponent caravan))
 				{
-					job.CurrentAction = caravan.CurrentRequestEntity != 0 ? caravan.PreviousJob : JobType.None;
+					job().CurrentAction = caravan.CurrentRequestEntity != 0 ? caravan.PreviousJob : JobType.None;
 				}
 				else
 				{
-					job.CurrentAction = JobType.None;
+					job().CurrentAction = JobType.None;
 				}
 
-				request.Group = VoronoiGroup.None;
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+				request().Group = VoronoiGroup.None;
+				fsm().transitionTransitionsFlag = TransitionsFlags.ToIdle;
 			}
 		}
 
@@ -224,9 +160,10 @@ namespace CitosIALib.ECS.Systems
 			alarmComponents = null;
 
 			shelterComponents = null;
-			voronoiRequestComponents = null;
+
+			caravanComponents = null;
 			jobComponents = null;
-			caravanComponents =  null;
+			voronoiRequestComponents = null;
 
 			fsmComponents = null;
 
