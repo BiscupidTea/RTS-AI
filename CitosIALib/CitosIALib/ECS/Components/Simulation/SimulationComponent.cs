@@ -9,7 +9,8 @@ namespace CitosIALib.ECS.Components
 		
 		public uint GraphEntity;
 
-		public int Generation;
+		public int RabbitGeneration;
+		public int LionGeneration;
 	}
 
 	public enum SimulationState

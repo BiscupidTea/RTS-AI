@@ -31,7 +31,7 @@ namespace CitosIALib.ECS.Systems
 				switch (simulation.State)
 				{
 					case SimulationState.Load:
-						StartSimulation(simulation);
+						StartSimulation(pair.Key, simulation);
 						break;
 
 					case SimulationState.End:
@@ -52,10 +52,14 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Dispose() { }
 
-		private void StartSimulation(SimulationComponent simulation)
+		private void StartSimulation(uint simulationEntity, SimulationComponent simulation)
 		{
 			Log.LogMessage("Simulation started");
-			CreateWorldEntities(simulation.GraphEntity);
+
+			SimulationSettingsComponent settings =
+				EcsManager.GetComponent<SimulationSettingsComponent>(simulationEntity);
+
+			CreateWorldEntities(simulation.GraphEntity, settings);
 			CreateAnimals(simulation.GraphEntity, simulation);
 
 			SystemsUtility.SetState(EcsManager, true);
@@ -93,17 +97,22 @@ namespace CitosIALib.ECS.Systems
 			return data;
 		}
 
-		private void CreateWorldEntities(uint graphEntity)
+		private void CreateWorldEntities(uint graphEntity, SimulationSettingsComponent settings)
 		{
 			BuildingFactory.CreateAlarm(EcsManager, 3);
 
-			CreateTown(graphEntity, 100, 100);
-			CreateTown(graphEntity, 20, 20);  
-			CreateTown(graphEntity, 180, 180);
+			const int TOWN_MARGIN = 20;
 
-			ResourceUtility.CreateForest(EcsManager, graphEntity);
-			ResourceUtility.CreateGoldMines(EcsManager, graphEntity);
-			ResourceUtility.CreateFish(EcsManager, graphEntity);
+			int centerX = settings.MapWidth / 2;
+			int centerY = settings.MapHeight / 2;
+
+			CreateTown(graphEntity, centerX, centerY);
+			CreateTown(graphEntity, TOWN_MARGIN, TOWN_MARGIN);
+			CreateTown(graphEntity, settings.MapWidth - TOWN_MARGIN, settings.MapHeight - TOWN_MARGIN);
+
+			ResourceUtility.CreateForest(EcsManager, graphEntity, settings.TreeCount, settings.TreeResources);
+			ResourceUtility.CreateGoldMines(EcsManager, graphEntity, settings.GoldMineCount, settings.GoldMineResources);
+			ResourceUtility.CreateFish(EcsManager, graphEntity, settings.FishCount);
 		}
 
 		private void CreateTown(uint graphEntity, int centerX, int centerY)
@@ -127,10 +136,10 @@ namespace CitosIALib.ECS.Systems
 
 		private void CreateAnimals(uint graphEntity, SimulationComponent simulation)
 		{
-			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.Generation);
-			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.Generation);
+			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.RabbitGeneration);
+			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.LionGeneration);
 
-			//CreateSpecies(graphEntity, rabbitGeneration);
+			CreateSpecies(graphEntity, rabbitGeneration);
 			CreateSpecies(graphEntity, lionGeneration);
 		}
 

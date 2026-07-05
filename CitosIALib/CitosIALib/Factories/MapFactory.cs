@@ -10,12 +10,14 @@ namespace CitosIALib.Factories
 {
 	public static class MapFactory
 	{
+		#region Data
+
 		public static uint CreateGraph(ECSManager ecs, int width, int height, float nodeGap)
 		{
 			uint graphEntity = ecs.CreateEntity();
 
 			ecs.AddComponent(graphEntity, new PersistentComponent());
-			
+
 			GridGraphComponent graph = new GridGraphComponent();
 
 			graph.Width = width;
@@ -97,27 +99,111 @@ namespace CitosIALib.Factories
 			}
 		}
 
-		public static void CreateDefaultTerrain(ECSManager ecs, uint graphEntity)
+		public static uint CreateVoronoiMap(ECSManager ecs, TraversalType traversalType, VoronoiGroup group)
+		{
+			uint entity = ecs.CreateEntity();
+			ecs.AddComponent(entity, new PersistentComponent());
+			VoronoiMapComponent map = new VoronoiMapComponent();
+
+			map.Key = new VoronoiKey
+			{
+				TraversalType = traversalType,
+				Group = group
+			};
+
+			map.IsDirty = true;
+
+			ecs.AddComponent(entity, map);
+
+			return entity;
+		}
+
+		#endregion
+
+		public static void CreateTerrain(ECSManager ecs, uint graphEntity)
 		{
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
+			ResetTerrain(ecs, graph);
+
+			int mountainRadius = Math.Min(graph.Width, graph.Height) * 15 / 100;
+			int lagoonRadius = Math.Min(graph.Width, graph.Height) * 10 / 100;
+			int desertRadius = Math.Min(graph.Width, graph.Height) * 18 / 100;
+
+			int riverWidth = Math.Max(5, Math.Min(graph.Width, graph.Height) * 3 / 100);
+			int bridgeWidth = Math.Max(4, graph.Width * 2 / 100);
+
+			CreateMountains(ecs, graph, mountainRadius);
+			CreateLagoons(ecs, graph, lagoonRadius);
+			CreateRiver(ecs, graph, riverWidth);
+			CreateBridges(ecs, graph, riverWidth, bridgeWidth);
+			CreateDesert(ecs, graph, desertRadius);
+		}
+
+		private static void CreateMountains(ECSManager ecs, GridGraphComponent graph, int radius)
+		{
+			ApplyRadialTerrain(ecs, graph, graph.Width * 20 / 100, graph.Height * 25 / 100, radius, NodeType.Mountain);
+			ApplyRadialTerrain(ecs, graph, graph.Width * 80 / 100, graph.Height * 25 / 100, radius, NodeType.Mountain);
+		}
+
+		private static void CreateLagoons(ECSManager ecs, GridGraphComponent graph, int radius)
+		{
+			ApplyRadialTerrain(ecs, graph, graph.Width * 25 / 100, graph.Height * 75 / 100, radius, NodeType.Lagoon);
+			ApplyRadialTerrain(ecs, graph, graph.Width * 75 / 100, graph.Height * 75 / 100, radius, NodeType.Lagoon);
+		}
+
+		private static void CreateDesert(ECSManager ecs, GridGraphComponent graph, int radius)
+		{
+			ApplyRadialTerrain(ecs, graph, graph.Width * 50 / 100, graph.Height * 20 / 100, radius, NodeType.Sand);
+		}
+
+		private static void CreateRiver(ECSManager ecs, GridGraphComponent graph, int riverWidth)
+		{
+			int centerY = graph.Height / 2;
+
+			for (int x = 0; x < graph.Width; x++)
+			{
+				for (int offset = -riverWidth / 2; offset <= riverWidth / 2; offset++)
+				{
+					int y = centerY + offset;
+
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+					{
+						continue;
+					}
+
+					NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(node);
+					NodeBlockedComponent blocked = ecs.GetComponent<NodeBlockedComponent>(node);
+					NodeCostComponent cost = ecs.GetComponent<NodeCostComponent>(node);
+
+					NodeUtility.SetNodeType(nodeType, blocked, cost, NodeType.Lagoon);
+				}
+			}
+		}
+
+		private static void CreateBridges(ECSManager ecs, GridGraphComponent graph, int riverWidth, int bridgeWidth)
+		{
+			int riverCenterY = graph.Height / 2;
+
+			CreateBridge(ecs, graph, graph.Width * 25 / 100, riverCenterY, bridgeWidth, riverWidth);
+			CreateBridge(ecs, graph, graph.Width * 50 / 100, riverCenterY, bridgeWidth, riverWidth);
+			CreateBridge(ecs, graph, graph.Width * 75 / 100, riverCenterY, bridgeWidth, riverWidth);
+		}
+
+		private static void ResetTerrain(ECSManager ecs, GridGraphComponent graph)
+		{
 			foreach (uint nodeEntity in graph.Nodes)
 			{
 				NodeTypeComponent type = ecs.GetComponent<NodeTypeComponent>(nodeEntity);
 				NodeBlockedComponent blocked = ecs.GetComponent<NodeBlockedComponent>(nodeEntity);
 				NodeCostComponent cost = ecs.GetComponent<NodeCostComponent>(nodeEntity);
+
 				NodeUtility.SetNodeType(type, blocked, cost, NodeType.Plain);
 			}
-
-			ApplyRadialTerrain(ecs, graphEntity, 40, 100, 30f, NodeType.Mountain);
-			ApplyRadialTerrain(ecs, graphEntity, 100, 40, 20f, NodeType.Lagoon);
-			ApplyRadialTerrain(ecs, graphEntity, 100, 160, 30f, NodeType.Sand);
 		}
 
-		private static void ApplyRadialTerrain(ECSManager ecs, uint graphEntity, int centerX, int centerY, float radius, NodeType type)
+		private static void ApplyRadialTerrain(ECSManager ecs, GridGraphComponent graph, int centerX, int centerY, float radius, NodeType type)
 		{
-			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
-
 			foreach (uint nodeEntity in graph.Nodes)
 			{
 				NodeCoordinateComponent<CoordinateType> coordinate = ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(nodeEntity);
@@ -142,23 +228,24 @@ namespace CitosIALib.Factories
 			}
 		}
 
-		public static uint CreateVoronoiMap(ECSManager ecs, TraversalType traversalType, VoronoiGroup group)
+		private static void CreateBridge(ECSManager ecs, GridGraphComponent graph, int centerX, int riverCenterY, int width, int height)
 		{
-			uint entity = ecs.CreateEntity();
-			ecs.AddComponent(entity, new PersistentComponent());
-			VoronoiMapComponent map = new VoronoiMapComponent();
-
-			map.Key = new VoronoiKey
+			for (int x = centerX - width / 2; x <= centerX + width / 2; x++)
 			{
-				TraversalType = traversalType,
-				Group = group
-			};
+				for (int y = riverCenterY - height / 2; y <= riverCenterY + height / 2; y++)
+				{
+					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
+					{
+						continue;
+					}
 
-			map.IsDirty = true;
+					NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(node);
+					NodeBlockedComponent blocked = ecs.GetComponent<NodeBlockedComponent>(node);
+					NodeCostComponent cost = ecs.GetComponent<NodeCostComponent>(node);
 
-			ecs.AddComponent(entity, map);
-
-			return entity;
+					NodeUtility.SetNodeType(nodeType, blocked, cost, NodeType.Plain);
+				}
+			}
 		}
 	}
 }

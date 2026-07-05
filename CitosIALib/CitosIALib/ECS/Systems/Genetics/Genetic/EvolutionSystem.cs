@@ -41,26 +41,27 @@ namespace CitosIALib.ECS.Systems
 
 				Log.LogMessage("Simulation Evolve");
 
-				Evolve(EntityType.Rabbit, simulation, EvolutionSettings.TotalRabbitPopulation, EvolutionSettings.EliteRabbitCount,
+				Evolve(EntityType.Rabbit, simulation.RabbitGeneration, EvolutionSettings.TotalRabbitPopulation, EvolutionSettings.EliteRabbitCount,
 					EvolutionSettings.StagnationWindow, EvolutionSettings.ExtinctionRollbackPercentage);
-				Evolve(EntityType.Lion, simulation, EvolutionSettings.TotalLionPopulation, EvolutionSettings.EliteLionCount,
+				Evolve(EntityType.Lion, simulation.LionGeneration, EvolutionSettings.TotalLionPopulation, EvolutionSettings.EliteLionCount,
 					EvolutionSettings.StagnationWindow, EvolutionSettings.ExtinctionRollbackPercentage);
 
-				simulation.Generation++;
+				simulation.RabbitGeneration++;
+				simulation.LionGeneration++;
 				simulation.State = SimulationState.Delete;
 			}
 		}
 
-		private void Evolve(EntityType species, SimulationComponent simulation, int totalPopulation, int eliteCount, int stagnationWindow,
+		private void Evolve(EntityType species, int currentGeneration, int totalPopulation, int eliteCount, int stagnationWindow,
 			float extinctionRollbackPercentage)
 		{
 			List<AnimalCandidate> population = CollectPopulation(species);
 
-			SpeciesGenerationData previousGeneration = saveSystem.LoadGeneration(species, simulation.Generation);
+			SpeciesGenerationData previousGeneration = saveSystem.LoadGeneration(species, currentGeneration);
 
-			SpeciesGenerationData rescueGeneration = saveSystem.LoadRescueGeneration(species, simulation.Generation, extinctionRollbackPercentage);
+			SpeciesGenerationData rescueGeneration = saveSystem.LoadRescueGeneration(species, currentGeneration, extinctionRollbackPercentage);
 
-			float[] fitnessHistory = saveSystem.LoadAverageFitnessHistory(species, simulation.Generation, stagnationWindow);
+			float[] fitnessHistory = saveSystem.LoadAverageFitnessHistory(species, currentGeneration, stagnationWindow);
 
 			SpeciesGenerationData nextGeneration =
 				EvolutionUtility.Evolve(population, previousGeneration, rescueGeneration, fitnessHistory, totalPopulation, eliteCount);

@@ -22,11 +22,12 @@ namespace CitosIALib.Base
 		private uint graphEntity;
 		private uint simulationEntity;
 
-		public Simulation(string savePath)
+		public Simulation(string savePath, int seed = 12345)
 		{
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
 			ServiceProvider.Instance.AddService<SaveSystem>(new SaveSystem(savePath));
+			ServiceProvider.Instance.AddService<RandomService>(new RandomService(seed));
 
 			eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 
@@ -39,21 +40,23 @@ namespace CitosIALib.Base
 			SystemsUtility.Register(Ecs);
 		}
 
-		public void Init(int startGeneration = 0)
+		public void Init(SimulationSettingsComponent settings)
 		{
-			CreateWorld();
+			CreateWorld(settings);
 
 			simulationEntity = Ecs.CreateEntity();
+
 			SimulationComponent simulationComponent = new SimulationComponent();
-			simulationComponent.Generation = startGeneration;
+			simulationComponent.RabbitGeneration = settings.RabbitGeneration;
+			simulationComponent.LionGeneration = settings.LionGeneration;
 			simulationComponent.State = SimulationState.Load;
 			simulationComponent.CurrentTime = 0;
 			simulationComponent.SimulationDuration = 180.0f;
 			simulationComponent.GraphEntity = graphEntity;
+
 			Ecs.AddComponent(simulationEntity, simulationComponent);
-			
-			PersistentComponent persistentComponent = new PersistentComponent();
-			Ecs.AddComponent(simulationEntity, persistentComponent);
+			Ecs.AddComponent(simulationEntity, settings);
+			Ecs.AddComponent(simulationEntity, new PersistentComponent());
 		}
 
 		public void Dispose()
@@ -62,18 +65,21 @@ namespace CitosIALib.Base
 
 			ServiceProvider.Instance.RemoveService<ECSManager>();
 			ServiceProvider.Instance.RemoveService<EventBus>();
+			ServiceProvider.Instance.RemoveService<RandomService>();
+			ServiceProvider.Instance.RemoveService<SaveSystem>();
 		}
 
 		#region Creation
 
-		private void CreateWorld()
+		private void CreateWorld(SimulationSettingsComponent settings)
 		{
 			Log.LogMessage("Create Graph");
-			graphEntity = MapFactory.CreateGraph(Ecs, 200, 200, 1f);
+			graphEntity = MapFactory.CreateGraph(Ecs, settings.MapWidth, settings.MapHeight, settings.NodeGap);
+
 			MapFactory.BuildNeighbours(Ecs, graphEntity);
 
 			Log.LogMessage("Create Terrain");
-			MapFactory.CreateDefaultTerrain(Ecs, graphEntity);
+			MapFactory.CreateTerrain(Ecs, graphEntity);
 
 			Log.LogMessage("Create Voronoi Maps");
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Wood);

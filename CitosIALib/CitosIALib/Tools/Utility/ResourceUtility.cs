@@ -37,7 +37,6 @@ namespace CitosIALib.Tools
 				}
 
 				ReservationSlot slot = new ReservationSlot();
-
 				slot.NodeId = node;
 				slot.WorkerId = 0;
 
@@ -50,7 +49,6 @@ namespace CitosIALib.Tools
 			List<ReservationSlot> slots = new List<ReservationSlot>(4);
 
 			NodeCoordinateComponent<CoordinateType> coord = ecs.GetComponent<NodeCoordinateComponent<CoordinateType>>(lagoonNode);
-
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
 			int x = (int)coord.Coordinate.X;
@@ -83,7 +81,6 @@ namespace CitosIALib.Tools
 				}
 
 				ReservationSlot slot = new ReservationSlot();
-
 				slot.NodeId = node;
 				slot.WorkerId = 0;
 
@@ -91,32 +88,11 @@ namespace CitosIALib.Tools
 			}
 		}
 
-		public static void CreateForest(ECSManager ecs, uint graphEntity)
+		public static void CreateForest(ECSManager ecs, uint graphEntity, int treeCount, int resourcesPerTree)
 		{
-			Random random = new Random(12345);
-			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
+			Random random = ServiceProvider.Instance.GetService<RandomService>().Random;
 
-			int left = graph.Width / 10;
-			int right = graph.Width - left;
-
-			int top = graph.Height / 10;
-			int bottom = graph.Height - top;
-
-			int middleX = graph.Width / 2;
-			int middleY = graph.Height / 2;
-
-			CreateCluster(ecs, graph, random, left, top, 260, 15, CreateTree);
-			CreateCluster(ecs, graph, random, right, top, 260, 15, CreateTree);
-			CreateCluster(ecs, graph, random, left, bottom, 260, 15, CreateTree);
-			CreateCluster(ecs, graph, random, right, bottom, 260, 15, CreateTree);
-
-			CreateCluster(ecs, graph, random, middleX, top, 300, 18, CreateTree);
-			CreateCluster(ecs, graph, random, middleX, bottom, 300, 18, CreateTree);
-
-			CreateCluster(ecs, graph, random, left, middleY, 220, 14, CreateTree);
-			CreateCluster(ecs, graph, random, right, middleY, 220, 14, CreateTree);
-
-			void CreateTree(int x, int y)
+			SpawnResources(ecs, graphEntity, random, treeCount, NodeType.Plain, 8, (x, y) =>
 			{
 				if (random.NextDouble() < 0.15)
 				{
@@ -124,129 +100,122 @@ namespace CitosIALib.Tools
 				}
 				else
 				{
-					ResourceFactory.CreateTree(ecs, graphEntity, x, y);
+					ResourceFactory.CreateTree(ecs, graphEntity, x, y, resourcesPerTree);
 				}
-			}
+			});
 		}
 
-
-		public static void CreateGoldMines(ECSManager ecs, uint graphEntity)
+		public static void CreateGoldMines(ECSManager ecs, uint graphEntity, int mineCount, int resourcesPerMine)
 		{
-			Random random = new Random(777);
+			Random random = ServiceProvider.Instance.GetService<RandomService>().Random;
+
+			SpawnResources(ecs, graphEntity, random, mineCount, NodeType.Mountain, 15,
+				(x, y) => { ResourceFactory.CreateGoldMine(ecs, graphEntity, x, y, resourcesPerMine); });
+		}
+
+		private static void SpawnResources(ECSManager ecs, uint graphEntity, Random random, int total, NodeType terrain, int minDistanceToTown,
+			Action<int, int> create)
+		{
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			int left = graph.Width / 4;
-			int right = graph.Width - left;
+			int created = 0;
+			int attempts = 0;
+			int maxAttempts = total * 100;
 
-			int top = graph.Height / 4;
-			int bottom = graph.Height - top;
-
-			int middleX = graph.Width / 2;
-
-			CreateCluster(ecs, graph, random, left, top, 9, 4, CreateGoldMine);
-			CreateCluster(ecs, graph, random, right, top, 9, 4, CreateGoldMine);
-			CreateCluster(ecs, graph, random, left, bottom, 9, 4, CreateGoldMine);
-			CreateCluster(ecs, graph, random, right, bottom, 9, 4, CreateGoldMine);
-
-			CreateCluster(ecs, graph, random, middleX, top, 8, 4, CreateGoldMine);
-			CreateCluster(ecs, graph, random, middleX, bottom, 8, 4, CreateGoldMine);
-
-			void CreateGoldMine(int x, int y)
+			while (created < total && attempts < maxAttempts)
 			{
-				ResourceFactory.CreateGoldMine(ecs, graphEntity, x, y);
-			}
-		}
+				attempts++;
 
-		private static void CreateCluster(ECSManager ecs, GridGraphComponent graph, Random random, int centerX, int centerY, int count, int radius,
-			Action<int, int> createEntity)
-		{
-			for (int i = 0; i < count; i++)
-			{
-				for (int attempt = 0; attempt < 25; attempt++)
+				int x = random.Next(graph.Width);
+				int y = random.Next(graph.Height);
+
+				if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
 				{
-					double angle = random.NextDouble() * Math.PI * 2.0;
-					double distance = Math.Sqrt(random.NextDouble()) * radius;
-
-					int x = centerX + (int)(Math.Cos(angle) * distance);
-					int y = centerY + (int)(Math.Sin(angle) * distance);
-
-					if (!GraphUtility.TryGetNode(graph, x, y, out uint node))
-					{
-						continue;
-					}
-
-					NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(node);
-
-					if (nodeType.NodeType == NodeType.Lagoon)
-					{
-						continue;
-					}
-
-					if (HasBlockingEntityAtPosition(ecs, x, y))
-					{
-						continue;
-					}
-
-					createEntity(x, y);
-					break;
+					continue;
 				}
+
+				NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(node);
+
+				if (nodeType.NodeType != terrain)
+				{
+					continue;
+				}
+
+				if (HasBlockingEntityAtPosition(ecs, x, y))
+				{
+					continue;
+				}
+
+				if (IsNearTown(ecs, x, y, minDistanceToTown))
+				{
+					continue;
+				}
+
+				create(x, y);
+				created++;
 			}
 		}
 
-		public static void CreateFish(ECSManager ecs, uint graphEntity)
+		public static void CreateFish(ECSManager ecs, uint graphEntity, int fishCount)
 		{
 			Random random = new Random(456);
 
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			for (int y = 0; y < graph.Height; y++)
+			int created = 0;
+			int attempts = 0;
+			int maxAttempts = fishCount * 50;
+
+			while (created < fishCount && attempts < maxAttempts)
 			{
-				for (int x = 0; x < graph.Width; x++)
+				attempts++;
+
+				int x = random.Next(graph.Width);
+				int y = random.Next(graph.Height);
+
+				if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
 				{
-					if (!GraphUtility.TryGetNode(graph, x, y, out uint nodeEntity))
-					{
-						continue;
-					}
-
-					NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(nodeEntity);
-
-					if (nodeType.NodeType != NodeType.Lagoon)
-					{
-						continue;
-					}
-
-					if (!IsLagoonBorder(x, y))
-					{
-						continue;
-					}
-
-					if (random.NextDouble() > 0.35)
-					{
-						continue;
-					}
-
-					ResourceFactory.CreateFish(ecs, graphEntity, nodeEntity);
+					continue;
 				}
+
+				NodeTypeComponent nodeType = ecs.GetComponent<NodeTypeComponent>(nodeEntity);
+
+				if (nodeType.NodeType != NodeType.Lagoon)
+				{
+					continue;
+				}
+
+				if (!IsLagoonBorder(ecs, graph, x, y))
+				{
+					continue;
+				}
+
+				if (random.NextDouble() > 0.35)
+				{
+					continue;
+				}
+
+				ResourceFactory.CreateFish(ecs, graphEntity, nodeEntity);
+				created++;
 			}
+		}
 
-			bool IsLagoonBorder(int x, int y)
+		private static bool IsLagoonBorder(ECSManager ecs, GridGraphComponent graph, int x, int y)
+		{
+			return IsGround(x + 1, y) ||
+			       IsGround(x - 1, y) ||
+			       IsGround(x, y + 1) ||
+			       IsGround(x, y - 1);
+
+			bool IsGround(int nx, int ny)
 			{
-				return IsGround(x + 1, y) ||
-				       IsGround(x - 1, y) ||
-				       IsGround(x, y + 1) ||
-				       IsGround(x, y - 1);
-
-				bool IsGround(int nx, int ny)
+				if (!GraphUtility.TryGetNode(graph, nx, ny, out uint node))
 				{
-					if (!GraphUtility.TryGetNode(graph, nx, ny, out uint neighbour))
-					{
-						return false;
-					}
-
-					NodeTypeComponent neighbourType = ecs.GetComponent<NodeTypeComponent>(neighbour);
-
-					return neighbourType.NodeType != NodeType.Lagoon;
+					return false;
 				}
+
+				NodeTypeComponent type = ecs.GetComponent<NodeTypeComponent>(node);
+				return type.NodeType != NodeType.Lagoon;
 			}
 		}
 
@@ -280,12 +249,41 @@ namespace CitosIALib.Tools
 
 				CoordinateType position = pair.Value.Position;
 
-				if ((int)position.X != x || (int)position.Y != y)
+				if ((int)position.X == x && (int)position.Y == y)
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		private static bool IsNearTown(ECSManager ecs, int x, int y, int minDistance)
+		{
+			ConcurrentDictionary<uint, EntityTypeComponent> types = ecs.GetComponents<EntityTypeComponent>();
+			ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positions = ecs.GetComponents<PositionComponent<CoordinateType>>();
+
+			foreach (KeyValuePair<uint, EntityTypeComponent> pair in types)
+			{
+				if (pair.Value.EntityType != EntityType.TownCenter)
 				{
 					continue;
 				}
 
-				return true;
+				if (!positions.TryGetValue(pair.Key, out PositionComponent<CoordinateType> pos))
+				{
+					continue;
+				}
+
+				int dx = (int)pos.Position.X - x;
+				int dy = (int)pos.Position.Y - y;
+
+				int dist = dx * dx + dy * dy;
+
+				if (dist < minDistance * minDistance)
+				{
+					return true;
+				}
 			}
 
 			return false;

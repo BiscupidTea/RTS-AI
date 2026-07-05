@@ -541,6 +541,7 @@ GameObject:
   - component: {fileID: 1570583753}
   - component: {fileID: 1570583756}
   - component: {fileID: 1570583755}
+  - component: {fileID: 1570583757}
   m_Layer: 0
   m_Name: Simulation
   m_TagString: Untagged
@@ -560,9 +561,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7cd718d7c320ed4bbd7365ca4ef2be9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationUnity
-  GenerationToLoad: 0
   logic: {fileID: 1570583756}
   rendererSystem: {fileID: 1570583755}
+  ui: {fileID: 1570583757}
 --- !u!4 &1570583754
 Transform:
   m_ObjectHideFlags: 0
@@ -644,8 +645,6 @@ MonoBehaviour:
   mountainMaterial: {fileID: 2100000, guid: b8f4a5a03c34ebc4596160938d7467fb, type: 2}
   sandMaterial: {fileID: 2100000, guid: b224121d4bbb01d498b5df2c30c20f53, type: 2}
   lagoonMaterial: {fileID: 2100000, guid: b34f6d664e8920d4b967791d2e985bb1, type: 2}
-  towerGhostMaterial: {fileID: 2100000, guid: cfdfce0515174a945a0c8516272563ff, type: 2}
-  groundCollider: {fileID: 1170885724}
 --- !u!114 &1570583756
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -658,6 +657,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47853e112fd1496d838aded04a58231f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SimulationLogic
+--- !u!114 &1570583757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570583752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7952050236e249d28918a0121b254dd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulationUI
+  logic: {fileID: 1570583756}
+  simulation: {fileID: 1570583753}
 --- !u!1 &1932075487
 GameObject:
   m_ObjectHideFlags: 0

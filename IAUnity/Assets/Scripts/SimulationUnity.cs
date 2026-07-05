@@ -1,5 +1,6 @@
 using System.IO;
 using CitosIALib.Base;
+using CitosIALib.Tools;
 using UnityEngine;
 
 public class SimulationUnity : MonoBehaviour
@@ -7,10 +8,9 @@ public class SimulationUnity : MonoBehaviour
 	private Simulation simulation;
 	private bool SimulationInitialized = false;
 
-	[SerializeField] private int GenerationToLoad;
-
 	[SerializeField] private SimulationLogic logic;
 	[SerializeField] private SimulationRenderer rendererSystem;
+	[SerializeField] private SimulationUI ui;
 
 	private void Start()
 	{
@@ -20,25 +20,27 @@ public class SimulationUnity : MonoBehaviour
 
 	private void Update()
 	{
-		if (!SimulationInitialized) return;
+		if (!SimulationInitialized)
+		{
+			return;
+		}
 
 		logic.Tick(Time.deltaTime);
 		rendererSystem.Render();
 	}
-
-	[ContextMenu("StartSimulation")]
-	private void StartSimulation()
+	
+	public void StartSimulation(SimulationSettingsComponent settings)
 	{
-		simulation.Init(GenerationToLoad);
+		simulation.Init(settings);
 		logic.Init(simulation);
 		rendererSystem.Init(logic);
+		
 		SimulationInitialized = true;
 	}
 
 	private void OnGUI()
 	{
-		if (!SimulationInitialized) return;
-			rendererSystem.DrawGUI();
+		ui.Draw();
 	}
 
 	private void OnDestroy()

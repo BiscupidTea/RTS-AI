@@ -8,33 +8,31 @@ namespace CitosIALib.Tools
 {
 	public static class EvolutionUtility
 	{
-		private static readonly Random random = new Random();
-
-		public static SpeciesGenerationData Evolve(
-			List<AnimalCandidate> population, SpeciesGenerationData previousGeneration, SpeciesGenerationData rescueGeneration,
-			float[] fitnessHistory, int populationSize, int eliteCount)
+		public static SpeciesGenerationData Evolve( List<AnimalCandidate> population, SpeciesGenerationData previousGeneration, SpeciesGenerationData rescueGeneration, float[] fitnessHistory, int populationSize, int eliteCount)
 		{
+			Random random = ServiceProvider.Instance.GetService<RandomService>().Random;
+
 			if (population.Count == 0)
 			{
-				return HandleExtinction(rescueGeneration, populationSize, previousGeneration.Generation + 1);
+				return HandleExtinction(random, rescueGeneration, populationSize, previousGeneration.Generation + 1);
 			}
 
 			population.Sort((a, b) => b.Fitness.CompareTo(a.Fitness));
 
 			if (IsStagnated(fitnessHistory))
 			{
-				previousGeneration = GrowArchitectures(previousGeneration);
+				previousGeneration = GrowArchitectures(random, previousGeneration);
 			}
 
 			List<SavedAnimal> animals = new List<SavedAnimal>(populationSize);
 
 			AddElites(animals, population, eliteCount);
-			CreateChildren(animals, population, populationSize, previousGeneration.MutationRate, previousGeneration.MutationStrength);
+			CreateChildren(random, animals, population, populationSize, previousGeneration.MutationRate, previousGeneration.MutationStrength);
 
 			return BuildGeneration(previousGeneration, population, animals);
 		}
 
-		private static SpeciesGenerationData HandleExtinction(SpeciesGenerationData rescueGeneration, int populationSize, int currentGeneration)
+		private static SpeciesGenerationData HandleExtinction(Random random,SpeciesGenerationData rescueGeneration, int populationSize, int currentGeneration)
 		{
 			SpeciesGenerationData newGeneration = new SpeciesGenerationData();
 
@@ -56,9 +54,9 @@ namespace CitosIALib.Tools
 
 				SavedAnimal parentB = rescueGeneration.Animals[random.Next(rescueGeneration.Animals.Length)];
 
-				SavedAnimal child = Crossover(parentA, parentB);
+				SavedAnimal child = Crossover(random,parentA, parentB);
 
-				Mutate(child, newGeneration.MutationRate, newGeneration.MutationStrength);
+				Mutate(random,child, newGeneration.MutationRate, newGeneration.MutationStrength);
 
 				animals.Add(child);
 			}
@@ -96,7 +94,7 @@ namespace CitosIALib.Tools
 			return maxFitness - minFitness <= stagnationThreshold;
 		}
 
-		private static SpeciesGenerationData GrowArchitectures(SpeciesGenerationData generation)
+		private static SpeciesGenerationData GrowArchitectures(Random random,SpeciesGenerationData generation)
 		{
 			SpeciesGenerationData newGeneration = new SpeciesGenerationData();
 
@@ -110,13 +108,13 @@ namespace CitosIALib.Tools
 
 			ArchitectureGrowth growth;
 
-			newGeneration.BrainArchitectures = ApplyArchitectureGrowth(generation.BrainArchitectures, out growth);
-			newGeneration.Animals = GrowAnimalGenomes(generation.Animals, generation.BrainArchitectures, newGeneration.BrainArchitectures, growth);
+			newGeneration.BrainArchitectures = ApplyArchitectureGrowth(random,generation.BrainArchitectures, out growth);
+			newGeneration.Animals = GrowAnimalGenomes(random, generation.Animals, generation.BrainArchitectures, newGeneration.BrainArchitectures, growth);
 
 			return newGeneration;
 		}
 
-		private static int[][] ApplyArchitectureGrowth(int[][] architectures, out ArchitectureGrowth growth)
+		private static int[][] ApplyArchitectureGrowth(Random random,int[][] architectures, out ArchitectureGrowth growth)
 		{
 			int[][] newArchitectures = new int[architectures.Length][];
 
@@ -164,7 +162,7 @@ namespace CitosIALib.Tools
 			return newArchitectures;
 		}
 
-		private static SavedAnimal[] GrowAnimalGenomes(SavedAnimal[] animals, int[][] oldArchitectures, int[][] newArchitectures,
+		private static SavedAnimal[] GrowAnimalGenomes(Random random, SavedAnimal[] animals, int[][] oldArchitectures, int[][] newArchitectures,
 			ArchitectureGrowth growth)
 		{
 			SavedAnimal[] newAnimals = new SavedAnimal[animals.Length];
@@ -195,7 +193,7 @@ namespace CitosIALib.Tools
 
 					for (int i = copyCount; i < newGenes.Length; i++)
 					{
-						newGenes[i] = RandomRange(-1f, 1f);
+						newGenes[i] = RandomRange(random,-1f, 1f);
 					}
 
 					animal.Brains[brainIndex] = newGenes;
@@ -207,7 +205,7 @@ namespace CitosIALib.Tools
 			return newAnimals;
 		}
 		
-		private static float RandomRange(float min, float max)
+		private static float RandomRange(Random random,float min, float max)
 		{
 			return (float)(random.NextDouble() * (max - min) + min);
 		}
@@ -285,23 +283,23 @@ namespace CitosIALib.Tools
 			return savedAnimal;
 		}
 
-		private static void CreateChildren(List<SavedAnimal> animals, List<AnimalCandidate> population, int populationSize, float mutationRate,
+		private static void CreateChildren(Random random,List<SavedAnimal> animals, List<AnimalCandidate> population, int populationSize, float mutationRate,
 			float mutationStrength)
 		{
 			while (animals.Count < populationSize)
 			{
-				AnimalCandidate parentA = SelectParent(population);
-				AnimalCandidate parentB = SelectParent(population);
+				AnimalCandidate parentA = SelectParent(random,population);
+				AnimalCandidate parentB = SelectParent(random,population);
 
-				SavedAnimal child = Crossover(parentA, parentB);
+				SavedAnimal child = Crossover(random,parentA, parentB);
 
-				Mutate(child, mutationRate, mutationStrength);
+				Mutate(random,child, mutationRate, mutationStrength);
 
 				animals.Add(child);
 			}
 		}
 
-		private static AnimalCandidate SelectParent(List<AnimalCandidate> population)
+		private static AnimalCandidate SelectParent(Random random,List<AnimalCandidate> population)
 		{
 			float totalFitness = 0f;
 
@@ -332,7 +330,7 @@ namespace CitosIALib.Tools
 			return population[population.Count - 1];
 		}
 
-		private static SavedAnimal Crossover(AnimalCandidate parentA, AnimalCandidate parentB)
+		private static SavedAnimal Crossover(Random random,AnimalCandidate parentA, AnimalCandidate parentB)
 		{
 			SavedAnimal child = new SavedAnimal();
 
@@ -366,7 +364,7 @@ namespace CitosIALib.Tools
 			return child;
 		}
 
-		private static SavedAnimal Crossover(SavedAnimal parentA, SavedAnimal parentB)
+		private static SavedAnimal Crossover(Random random,SavedAnimal parentA, SavedAnimal parentB)
 		{
 			SavedAnimal child = new SavedAnimal();
 
@@ -404,7 +402,7 @@ namespace CitosIALib.Tools
 			return child;
 		}
 
-		private static void Mutate(SavedAnimal animal, float mutationRate, float mutationStrength)
+		private static void Mutate(Random random,SavedAnimal animal, float mutationRate, float mutationStrength)
 		{
 			for (int brainIndex = 0; brainIndex < animal.Brains.Length; brainIndex++)
 			{
