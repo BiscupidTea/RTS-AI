@@ -116,21 +116,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
-
-				if (nodeEntity == 0)
-				{
-					Log.LogMessage("SearchNearNode returned 0 for entity: " + entity);
-					return;
-				}
-
-				if (!EcsManager.TryGetComponent(nodeEntity, out NodeIndexComponent nodeIndex))
-				{
-					Log.LogMessage("Missing NodeIndexComponent: " + nodeEntity);
-					return;
-				}
-
-				int index = nodeIndex.Index;
+				int index = GraphUtility.SearchNearNodeIndex(gridGraphComponent, position.Position.X, position.Position.Y);
 
 				if (index < 0 || index >= map.Owners.Length)
 				{

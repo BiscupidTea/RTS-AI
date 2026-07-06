@@ -68,18 +68,16 @@ namespace CitosIALib.ECS.Systems
 					BuildMap(map);
 
 					map.IsDirty = false;
-					map.DirtySeeds.Clear();
+					map.DirtySeedCount = 0;
 
 					return;
 				}
 
-				if (map.DirtySeeds.Count > 0)
+				if (map.DirtySeedCount > 0)
 				{
-					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeeds.Count}");
-
+					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeedCount}");
 					PartialRebuild(map);
-
-					map.DirtySeeds.Clear();
+					map.DirtySeedCount = 0;
 				}
 
 				MarkDisabledSeedsAsDestroyable(map);
@@ -193,10 +191,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = GraphUtility.SearchNearNode(gridGraphComponent, position.Position.X, position.Position.Y);
-				NodeIndexComponent nodeIndex = EcsManager.GetComponent<NodeIndexComponent>(nodeEntity);
-
-				int index = nodeIndex.Index;
+				int index = GraphUtility.SearchNearNodeIndex(gridGraphComponent, position.Position.X, position.Position.Y);
 
 				map.Owners[index] = entity;
 				map.Costs[index] = 0;
@@ -209,8 +204,9 @@ namespace CitosIALib.ECS.Systems
 		{
 			Queue<int> invalidatedNodes = new Queue<int>();
 
-			foreach (uint seedEntity in map.DirtySeeds)
+			for (int i = 0; i < map.DirtySeedCount; i++)
 			{
+				uint seedEntity = map.DirtySeeds[i];
 				InvalidateSeedRegion(map, seedEntity, invalidatedNodes);
 			}
 
@@ -249,17 +245,14 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint nodeEntity = gridGraphComponent.Nodes[index];
+				Span<int> neighbours = stackalloc int[4];
 
-				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(nodeEntity);
-
-				for (int i = 0; i < neighbours.Neighbours.Length; i++)
+				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, index, neighbours);
+				
+				for (int i = 0; i < neighbourCount; i++)
 				{
-					uint neighbourEntity = neighbours.Neighbours[i];
+					int nextIndex = neighbours[i];
 
-					NodeIndexComponent neighbourIndex = EcsManager.GetComponent<NodeIndexComponent>(neighbourEntity);
-
-					int nextIndex = neighbourIndex.Index;
 					uint owner = map.Owners[nextIndex];
 
 					if (owner == uint.MaxValue)
@@ -287,14 +280,16 @@ namespace CitosIALib.ECS.Systems
 				uint currentNodeEntity = gridGraphComponent.Nodes[current.Index];
 
 				NodeTypeComponent currentType = nodeTypeComponents[currentNodeEntity];
-				NodeNeighboursComponent neighbours = EcsManager.GetComponent<NodeNeighboursComponent>(currentNodeEntity);
 
-				for (int i = 0; i < neighbours.Neighbours.Length; i++)
+				Span<int> neighbours = stackalloc int[4];
+				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, current.Index, neighbours);
+
+				for (int i = 0; i < neighbourCount; i++)
 				{
-					uint neighbourEntity = neighbours.Neighbours[i];
+					int nextIndex = neighbours[i];
 
-					NodeIndexComponent neighbourIndex = EcsManager.GetComponent<NodeIndexComponent>(neighbourEntity);
-					int nextIndex = neighbourIndex.Index;
+					uint neighbourEntity = gridGraphComponent.Nodes[nextIndex];
+
 					NodeTypeComponent nextType = nodeTypeComponents[neighbourEntity];
 					if (TraversalRulesUtility.IsBlocked(map.Key.TraversalType, nextType.NodeType))
 					{

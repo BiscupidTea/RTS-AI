@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using CitosIALib.Pathfinding;
 
 namespace CitosIALib.ECS.Components
@@ -12,6 +12,7 @@ namespace CitosIALib.ECS.Components
 		public uint[] Owners;
 		public int[] Costs;
 		
-		public HashSet<uint> DirtySeeds = new HashSet<uint>();
+		public uint[] DirtySeeds = Array.Empty<uint>();
+		public int DirtySeedCount;
 	}
 }

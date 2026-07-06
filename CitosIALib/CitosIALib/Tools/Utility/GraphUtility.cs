@@ -22,18 +22,6 @@ namespace CitosIALib.Tools
 			return true;
 		}
 
-		public static bool TryGetNode(GridGraphComponent graph, uint id, out uint nodeEntity)
-		{
-			if (id >= graph.Nodes.Length)
-			{
-				nodeEntity = 0;
-				return false;
-			}
-
-			nodeEntity = graph.Nodes[id];
-			return true;
-		}
-
 		public static uint SearchNearNode(GridGraphComponent graph, float x, float y)
 		{
 			int gridX = (int)(x / graph.NodeGap);
@@ -61,29 +49,64 @@ namespace CitosIALib.Tools
 
 			return graph.Nodes[gridY * graph.Width + gridX];
 		}
-
-		public static int GetNodeIndex(GridGraphComponent graph, uint nodeEntity)
+		
+		public static int SearchNearNodeIndex(GridGraphComponent graph, float x, float y)
 		{
-			for (int i = 0; i < graph.Nodes.Length; i++)
+			int gridX = (int)(x / graph.NodeGap);
+			int gridY = (int)(y / graph.NodeGap);
+
+			if (gridX < 0)
 			{
-				if (graph.Nodes[i] == nodeEntity)
-				{
-					return i;
-				}
+				gridX = 0;
+			}
+			else if (gridX >= graph.Width)
+			{
+				gridX = graph.Width - 1;
 			}
 
-			return -1;
+			if (gridY < 0)
+			{
+				gridY = 0;
+			}
+			else if (gridY >= graph.Height)
+			{
+				gridY = graph.Height - 1;
+			}
+
+			return gridY * graph.Width + gridX;
 		}
 
-		public static float GetDistanceBetweenNodes<CoordType>(NodeCoordinateComponent<CoordType> nodeA, NodeCoordinateComponent<CoordType> nodeB)
-			where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>
+		public static int GetNeighbourIndices(GridGraphComponent graph, int index, Span<int> neighbours)
 		{
-			return nodeA.Coordinate.DistanceTo(nodeB.Coordinate);
-		}
+			int width = graph.Width;
+			int height = graph.Height;
 
-		public static uint[] GetNeighbors(NodeNeighboursComponent neighboursComponent)
-		{
-			return neighboursComponent.Neighbours;
+			int x = index % width;
+			int y = index / width;
+
+			int count = 0;
+
+			if (x > 0)
+			{
+				neighbours[count++] = index - 1;
+			}
+
+			if (x < width - 1)
+			{
+				neighbours[count++] = index + 1;
+			}
+
+			if (y > 0)
+			{
+				neighbours[count++] = index - width;
+			}
+
+			if (y < height - 1)
+			{
+				neighbours[count++] = index + width;
+			}
+
+			return count;
 		}
 	}
 }
