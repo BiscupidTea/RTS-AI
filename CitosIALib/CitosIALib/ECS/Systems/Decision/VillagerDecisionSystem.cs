@@ -118,7 +118,7 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
-			if (job.CurrentAction == JobType.None)
+			if (job.CurrentAction == JobType.None && job.Profession != JobType.None)
 			{
 				job.CurrentAction = job.Profession;
 

@@ -13,6 +13,7 @@ namespace CitosIALib.Tools
 
 			Ecs.RegisterSystem(new ResourceSystem(), false);
 			Ecs.RegisterSystem(new TransferResourcesSystem(), false);
+			Ecs.RegisterSystem(new CivilizationDecisionSystem(), false);
 			
 			Ecs.RegisterSystem(new VillagerDecisionSystem(), false);
 			Ecs.RegisterSystem(new ResourceGatherSystem(), false);
@@ -60,6 +61,7 @@ namespace CitosIALib.Tools
 
 			Ecs.SetSystem<ResourceSystem>(state);
 			Ecs.SetSystem<TransferResourcesSystem>(state);
+			Ecs.SetSystem<CivilizationDecisionSystem>(state);
 			
 			Ecs.SetSystem<VillagerDecisionSystem>(state);
 			Ecs.SetSystem<ResourceGatherSystem>(state);

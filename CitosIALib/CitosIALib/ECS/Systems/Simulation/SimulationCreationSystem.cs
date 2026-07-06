@@ -119,16 +119,16 @@ namespace CitosIALib.ECS.Systems
 		{
 			uint townCenterId = BuildingFactory.CreateTownCenter(EcsManager, graphEntity, centerX, centerY);
 
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY, townCenterId);
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY - 1, townCenterId);
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY + 1, townCenterId);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY, townCenterId, JobType.ChopWood, VoronoiGroup.Wood);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY - 1, townCenterId, JobType.ChopWood, VoronoiGroup.Wood);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX + 1, centerY + 1, townCenterId, JobType.ChopWood, VoronoiGroup.Wood);
 
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY, townCenterId);
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY - 1, townCenterId);
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY + 1, townCenterId);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY, townCenterId, JobType.MineGold, VoronoiGroup.Gold);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY - 1, townCenterId, JobType.MineGold, VoronoiGroup.Gold);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX - 1, centerY + 1, townCenterId, JobType.MineGold, VoronoiGroup.Gold);
 
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY + 1, townCenterId);
-			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY - 1, townCenterId);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY + 1, townCenterId, JobType.Fish, VoronoiGroup.Food);
+			EntityFactory.CreateVillager(EcsManager, graphEntity, centerX, centerY - 1, townCenterId, JobType.Fish, VoronoiGroup.Food);
 
 			EntityFactory.CreateCaravan(EcsManager, graphEntity, centerX, centerY - 2, townCenterId);
 			EntityFactory.CreateBuilder(EcsManager, graphEntity, centerX, centerY + 2, townCenterId);

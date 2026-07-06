@@ -29,6 +29,12 @@ namespace CitosIALib.Tools
 					value.food = 5;
 					value.canCreate = true;
 					break;
+				case EntityType.ConstructionSite:
+					value.wood = 200;
+					value.gold = 200;
+					value.food = 0;
+					value.canCreate = true;
+					break;
 				default:
 					Log.LogMessage("Unit dont have value" + entityType);
 					break;

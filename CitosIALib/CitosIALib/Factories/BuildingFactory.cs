@@ -22,7 +22,15 @@ namespace CitosIALib.Factories
 
 			ecs.AddComponent(entity, EcsEntityComponent.Inventory(200, 200, 200, int.MaxValue, int.MaxValue, int.MaxValue));
 			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Shelter, true));
-
+			ecs.AddComponent(entity, new TownCenterComponent
+			{
+				CreatedVillagers = 0,
+				CreatedBuilders = 0,
+				CreatedCaravans = 0,
+				CreatedTowers = 0,
+				AssignedVillagers = 0
+			});
+			
 			return entity;
 		}
 

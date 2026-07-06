@@ -251,13 +251,18 @@ public class SimulationRenderer : MonoBehaviour
 			case EntityType.Villager: return villager;
 			case EntityType.Builder: return builder;
 			case EntityType.Caravan: return caravan;
+
 			case EntityType.Rabbit: return rabbit;
 			case EntityType.Lion: return lion;
+
 			case EntityType.Tree: return tree;
 			case EntityType.DeadTree: return deadTree;
 			case EntityType.GoldMine: return mine;
 			case EntityType.Fish: return fish;
+
 			case EntityType.TownCenter: return townCenter;
+			case EntityType.Tower: return tower;
+			case EntityType.ConstructionSite: return constructionSite;
 			default: return null;
 		}
 	}

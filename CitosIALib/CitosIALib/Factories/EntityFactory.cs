@@ -18,7 +18,7 @@ namespace CitosIALib.Factories
 		private const float AlignmentWeight = 0.25f;
 		private const float DirectionWeight = 1.0f;
 
-		public static uint CreateVillager(ECSManager ecs, uint graphEntity, int x, int y, uint townCenter)
+		public static uint CreateVillager(ECSManager ecs, uint graphEntity, int x, int y, uint townCenter, JobType jobType, VoronoiGroup group)
 		{
 			uint entity = ecs.CreateEntity();
 			ecs.AddComponent(entity, EcsEntityComponent.EntityType(EntityType.Villager));
@@ -33,15 +33,18 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
 			ecs.AddComponent(entity, EcsEntityComponent.Pathfinding(TraversalType.Villager));
-			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Villager, VoronoiGroup.None));
+			ecs.AddComponent(entity, EcsEntityComponent.VoronoiRequest(TraversalType.Villager, group));
 
-			ecs.AddComponent(entity, EcsEntityComponent.Job(townCenter, JobType.None));
+			ecs.AddComponent(entity, EcsEntityComponent.Job(townCenter, jobType));
 			ecs.AddComponent(entity, EcsEntityComponent.Shelter());
 
 			ecs.AddComponent(entity, EcsEntityComponent.Transfer(entity, townCenter));
 			ecs.AddComponent(entity, EcsEntityComponent.Inventory(0, 0, 15, 15, 15, 15));
 
 			ecs.AddComponent(entity, EcsEntityComponent.Gather());
+
+			TownCenterComponent townCenterOwner = ecs.GetComponent<TownCenterComponent>(townCenter);
+			townCenterOwner.CreatedVillagers++;
 
 			return entity;
 		}
@@ -72,6 +75,9 @@ namespace CitosIALib.Factories
 
 			ecs.AddComponent(entity, EcsEntityComponent.Caravan());
 
+			TownCenterComponent townCenterOwner = ecs.GetComponent<TownCenterComponent>(townCenter);
+			townCenterOwner.CreatedCaravans++;
+
 			return entity;
 		}
 
@@ -100,6 +106,9 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsEntityComponent.Inventory(20, 20, 20, 20, 20, 20));
 
 			ecs.AddComponent(entity, EcsEntityComponent.Builder(0.5f));
+
+			TownCenterComponent townCenterOwner = ecs.GetComponent<TownCenterComponent>(townCenter);
+			townCenterOwner.CreatedBuilders++;
 
 			return entity;
 		}

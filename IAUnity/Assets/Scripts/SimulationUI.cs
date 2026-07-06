@@ -28,7 +28,7 @@ public class SimulationUI : MonoBehaviour
 		GoldMineCount = 100,
 		GoldMineResources = 1200,
 
-		FishCount = 50,
+		FishCount = 200,
 
 		RabbitGeneration = 0,
 		LionGeneration = 0
