@@ -9,7 +9,7 @@ namespace CitosIALib.ECS.Systems
 {
 	public sealed class LionHuntSystem : ECSSystem
 	{
-		private const float ATTACK_DISTANCE = 1f;
+		private const float ATTACK_DISTANCE = 0.1f;
 		private const int FOOD_RABBIT = 10;
 
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
@@ -126,6 +126,7 @@ namespace CitosIALib.ECS.Systems
 						rabbitFitness.Alive = false;
 
 						LionFitness().Value += FOOD_RABBIT;
+						EcsManager.AddComponent(targetEntity, new DestroyComponent());
 						break;
 
 					case AnimalBehaviourType.HuntCaravan:
