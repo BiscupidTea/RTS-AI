@@ -23,7 +23,13 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, NodeCostComponent> nodeCostComponents;
 		private ConcurrentDictionary<uint, NodeNeighboursComponent> nodeNeighboursComponents;
 
-		public override void Initialize() { }
+		private List<uint> entitiesExecute;
+		private GridGraphComponent graph;
+
+		public override void Initialize()
+		{
+			entitiesExecute = new List<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -34,69 +40,70 @@ namespace CitosIALib.ECS.Systems
 
 			graphComponents = EcsManager.GetComponents<GridGraphComponent>();
 
+			if (graph == null)
+			{
+				foreach (KeyValuePair<uint, GridGraphComponent> pair in graphComponents)
+				{
+					graph = pair.Value;
+					break;
+				}
+			}
+
 			nodeCoordinateComponents = EcsManager.GetComponents<NodeCoordinateComponent<CoordType>>();
 			nodeTypeComponents = EcsManager.GetComponents<NodeTypeComponent>();
 			nodeCostComponents = EcsManager.GetComponents<NodeCostComponent>();
 			nodeNeighboursComponents = EcsManager.GetComponents<NodeNeighboursComponent>();
+
+			entitiesExecute.Clear();
+
+			foreach (KeyValuePair<uint, PathfindingComponent> pair in pathfindingComponents)
+			{
+				uint entity = pair.Key;
+
+				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				{
+					continue;
+				}
+
+				if (fsm.currentBehaviour != Behaviours.Pathing ||
+				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					continue;
+				}
+
+				if (!movementComponents.ContainsKey(entity) ||
+				    !positionComponents.ContainsKey(entity))
+				{
+					continue;
+				}
+
+				entitiesExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			GridGraphComponent graph = null;
-
-			foreach (KeyValuePair<uint, GridGraphComponent> graphPair in graphComponents)
+			Parallel.ForEach(entitiesExecute, entity =>
 			{
-				graph = graphPair.Value;
-				break;
-			}
+				PathfindingComponent pathComp = pathfindingComponents[entity];
+				MovementComponent<CoordType> move = movementComponents[entity];
+				PositionComponent<CoordType> position = positionComponents[entity];
+				FSMComponent fsm = fsmComponents[entity];
 
-			if (graph == null)
-			{
-				return;
-			}
-
-			Parallel.ForEach(pathfindingComponents, pathfindingPair =>
-			{
-				uint entity = pathfindingPair.Key;
-				PathfindingComponent pathComp = pathfindingPair.Value;
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (fsm.currentBehaviour != Behaviours.Pathing || fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> move))
-				{
-					return;
-				}
-
-				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
-				{
-					return;
-				}
-
-				uint startNode = GraphUtility.SearchNearNode( graph, position.Position.X, position.Position.Y);
+				uint startNode = GraphUtility.SearchNearNode(graph, position.Position.X, position.Position.Y);
 				uint targetNode;
 
 				if (positionComponents.TryGetValue(move.TargetId, out PositionComponent<CoordType> targetPosition))
 				{
 					targetNode = GraphUtility.SearchNearNode(graph, targetPosition.Position.X, targetPosition.Position.Y);
 				}
-				else if (nodeCoordinateComponents.TryGetValue(move.TargetId, out NodeCoordinateComponent<CoordType> nodeCoordinate))
+				else if (nodeCoordinateComponents.ContainsKey(move.TargetId))
 				{
 					targetNode = move.TargetId;
 				}
 				else
 				{
-					//Log.LogMessage("Target not found: " + move.TargetId);
-
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-
 					return;
 				}
 
@@ -105,9 +112,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (nodePath == null || nodePath.Count == 0)
 				{
-					//Log.LogMessage("path not finded");
 					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
-
 					return;
 				}
 
@@ -115,8 +120,7 @@ namespace CitosIALib.ECS.Systems
 
 				foreach (uint nodeEntity in nodePath)
 				{
-					NodeCoordinateComponent<CoordType> coordinate = nodeCoordinateComponents[nodeEntity];
-					path.Add(coordinate.Coordinate);
+					path.Add(nodeCoordinateComponents[nodeEntity].Coordinate);
 				}
 
 				move.Path = path;
@@ -140,8 +144,26 @@ namespace CitosIALib.ECS.Systems
 			nodeTypeComponents = null;
 			nodeCostComponents = null;
 			nodeNeighboursComponents = null;
+
+			entitiesExecute.Clear();
 		}
 
-		public override void Dispose() { }
+		public override void Dispose()
+		{
+			fsmComponents = null;
+
+			movementComponents = null;
+			positionComponents = null;
+			pathfindingComponents = null;
+
+			graphComponents = null;
+
+			nodeCoordinateComponents = null;
+			nodeTypeComponents = null;
+			nodeCostComponents = null;
+			nodeNeighboursComponents = null;
+
+			entitiesExecute = null;
+		}
 	}
 }

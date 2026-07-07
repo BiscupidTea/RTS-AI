@@ -61,26 +61,16 @@ namespace CitosIALib.ECS.Systems
 			{
 				VoronoiMapComponent map = pair.Value;
 
-				if (map.IsDirty)
+				if (!map.IsDirty)
 				{
-					Log.LogMessage($"Full rebuild voronoi: {map.Key.Group}");
-
-					BuildMap(map);
-
-					map.IsDirty = false;
-					map.DirtySeedCount = 0;
-
 					return;
 				}
 
-				if (map.DirtySeedCount > 0)
-				{
-					Log.LogMessage($"Partial rebuild seeds: {map.DirtySeedCount}");
-					PartialRebuild(map);
-					map.DirtySeedCount = 0;
-				}
+				Log.LogMessage($"Rebuild voronoi: {map.Key.Group}");
 
-				MarkDisabledSeedsAsDestroyable(map);
+				BuildMap(map);
+
+				map.IsDirty = false;
 			});
 		}
 
@@ -99,48 +89,6 @@ namespace CitosIALib.ECS.Systems
 		{
 			eventBus.Unsubscribe<ComponentAddedEvent<VoronoiSeedComponent>>(OnSeedAdded);
 			eventBus.Unsubscribe<EntityDestroyedEvent>(OnEntityDestroyed);
-		}
-
-		private void MarkDisabledSeedsAsDestroyable(VoronoiMapComponent map)
-		{
-			foreach (KeyValuePair<uint, VoronoiSeedComponent> pair in voronoiSeedComponents)
-			{
-				uint entity = pair.Key;
-				VoronoiSeedComponent seed = pair.Value;
-
-				if (seed.Enabled)
-				{
-					continue;
-				}
-
-				if (seed.CanBeDestroyed)
-				{
-					continue;
-				}
-
-				if (seed.Group != map.Key.Group)
-				{
-					continue;
-				}
-
-				bool stillReferenced = false;
-
-				foreach (uint t in map.Owners)
-				{
-					if (t == entity)
-					{
-						stillReferenced = true;
-						break;
-					}
-				}
-
-				if (stillReferenced)
-				{
-					continue;
-				}
-
-				seed.CanBeDestroyed = true;
-			}
 		}
 
 		private void BuildMap(VoronoiMapComponent map)
@@ -166,6 +114,7 @@ namespace CitosIALib.ECS.Systems
 			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
 
 			AddEntitySeeds(map, open);
+
 			ExpandVoronoi(map, open);
 		}
 
@@ -200,71 +149,6 @@ namespace CitosIALib.ECS.Systems
 			}
 		}
 
-		private void PartialRebuild(VoronoiMapComponent map)
-		{
-			Queue<int> invalidatedNodes = new Queue<int>();
-
-			for (int i = 0; i < map.DirtySeedCount; i++)
-			{
-				uint seedEntity = map.DirtySeeds[i];
-				InvalidateSeedRegion(map, seedEntity, invalidatedNodes);
-			}
-
-			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
-
-			CollectBorderNodes(map, invalidatedNodes, open);
-			ExpandVoronoi(map, open);
-		}
-
-		private void InvalidateSeedRegion(VoronoiMapComponent map, uint seedEntity, Queue<int> invalidatedNodes)
-		{
-			for (int i = 0; i < map.Owners.Length; i++)
-			{
-				if (map.Owners[i] != seedEntity)
-				{
-					continue;
-				}
-
-				map.Owners[i] = uint.MaxValue;
-				map.Costs[i] = int.MaxValue;
-
-				invalidatedNodes.Enqueue(i);
-			}
-		}
-
-		private void CollectBorderNodes(VoronoiMapComponent map, Queue<int> invalidatedNodes, PriorityQueue<VoronoiNode, int> open)
-		{
-			HashSet<int> visited = new HashSet<int>();
-
-			while (invalidatedNodes.Count > 0)
-			{
-				int index = invalidatedNodes.Dequeue();
-
-				if (!visited.Add(index))
-				{
-					continue;
-				}
-
-				Span<int> neighbours = stackalloc int[4];
-
-				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, index, neighbours);
-				
-				for (int i = 0; i < neighbourCount; i++)
-				{
-					int nextIndex = neighbours[i];
-
-					uint owner = map.Owners[nextIndex];
-
-					if (owner == uint.MaxValue)
-					{
-						continue;
-					}
-
-					open.Enqueue(new VoronoiNode { Index = nextIndex, Cost = map.Costs[nextIndex] }, map.Costs[nextIndex]);
-				}
-			}
-		}
-
 		private void ExpandVoronoi(VoronoiMapComponent map, PriorityQueue<VoronoiNode, int> open)
 		{
 			while (open.Count > 0)
@@ -276,10 +160,9 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				uint owner = map.Owners[current.Index];
-				uint currentNodeEntity = gridGraphComponent.Nodes[current.Index];
-
-				NodeTypeComponent currentType = nodeTypeComponents[currentNodeEntity];
+				uint owner() => map.Owners[current.Index];
+				uint currentNodeEntity() => gridGraphComponent.Nodes[current.Index];
+				NodeTypeComponent currentType() => nodeTypeComponents[currentNodeEntity()];
 
 				Span<int> neighbours = stackalloc int[4];
 				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, current.Index, neighbours);
@@ -288,21 +171,19 @@ namespace CitosIALib.ECS.Systems
 				{
 					int nextIndex = neighbours[i];
 
-					uint neighbourEntity = gridGraphComponent.Nodes[nextIndex];
+					uint neighbourEntity() => gridGraphComponent.Nodes[nextIndex];
 
-					NodeTypeComponent nextType = nodeTypeComponents[neighbourEntity];
-					if (TraversalRulesUtility.IsBlocked(map.Key.TraversalType, nextType.NodeType))
+					NodeTypeComponent nextType() => nodeTypeComponents[neighbourEntity()];
+					if (TraversalRulesUtility.IsBlocked(map.Key.TraversalType, nextType().NodeType))
 					{
 						continue;
 					}
 
-					NodeCostComponent nodeCost = nodeCostComponents[neighbourEntity];
+					NodeCostComponent nodeCost() => nodeCostComponents[neighbourEntity()];
 
-					int traversalCost = TraversalRulesUtility.GetAdditionalCost(map.Key.TraversalType, currentType.NodeType, nextType.NodeType);
+					int traversalCost = TraversalRulesUtility.GetAdditionalCost(map.Key.TraversalType, currentType().NodeType, nextType().NodeType);
 
-					int terrainCost = nodeCost.Cost;
-
-					int newCost = current.Cost + terrainCost + traversalCost;
+					int newCost = current.Cost +  nodeCost().Cost + traversalCost;
 
 					if (newCost >= map.Costs[nextIndex])
 					{
@@ -310,7 +191,7 @@ namespace CitosIALib.ECS.Systems
 					}
 
 					map.Costs[nextIndex] = newCost;
-					map.Owners[nextIndex] = owner;
+					map.Owners[nextIndex] = owner();
 
 					open.Enqueue(new VoronoiNode { Index = nextIndex, Cost = newCost }, newCost);
 				}
@@ -335,8 +216,7 @@ namespace CitosIALib.ECS.Systems
 			}
 
 			ConcurrentDictionary<uint, VoronoiMapComponent> maps = EcsManager.GetComponents<VoronoiMapComponent>();
-
-			VoronoiUtility.MarkSeedDirty(maps, seed.Group, data.EntityId);
+			VoronoiUtility.MarkDirtyByGroup(maps, seed.Group);
 		}
 
 		private void MarkMapsDirty(VoronoiGroup group)

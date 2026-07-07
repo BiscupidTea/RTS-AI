@@ -11,8 +11,5 @@ namespace CitosIALib.ECS.Components
 		
 		public uint[] Owners;
 		public int[] Costs;
-		
-		public uint[] DirtySeeds = Array.Empty<uint>();
-		public int DirtySeedCount;
 	}
 }

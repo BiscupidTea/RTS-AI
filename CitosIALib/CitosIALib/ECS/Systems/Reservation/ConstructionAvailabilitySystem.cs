@@ -51,8 +51,7 @@ namespace CitosIALib.ECS.Systems
 				seed.Enabled = hasFreeSlot;
 
 				ConcurrentDictionary<uint, VoronoiMapComponent> maps = EcsManager.GetComponents<VoronoiMapComponent>();
-
-				VoronoiUtility.MarkSeedDirty(maps, seed.Group, entity);
+				VoronoiUtility.MarkDirtyByGroup(maps, seed.Group);
 			}
 		}
 

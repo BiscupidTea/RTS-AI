@@ -119,19 +119,9 @@ namespace CitosIALib.ECS.Systems
 			{
 				return;
 			}
-
-			bool wasEnabled = seed.Enabled;
-
+			
 			seed.Enabled = hasFreeSlot;
-
-			if (!wasEnabled && hasFreeSlot)
-			{
-				VoronoiUtility.MarkDirtyByGroup(voronoiMapComponents, seed.Group);
-			}
-			else
-			{
-				VoronoiUtility.MarkSeedDirty(voronoiMapComponents, seed.Group, resourceEntity);
-			}
+			VoronoiUtility.MarkDirtyByGroup(voronoiMapComponents, seed.Group);
 		}
 
 		private void DisableSeed(uint resourceEntity)
@@ -148,7 +138,7 @@ namespace CitosIALib.ECS.Systems
 
 			seed.Enabled = false;
 
-			VoronoiUtility.MarkSeedDirty(voronoiMapComponents, seed.Group, resourceEntity);
+			VoronoiUtility.MarkDirtyByGroup(voronoiMapComponents, seed.Group);
 		}
 
 		public override void PostExecute(float deltaTime)

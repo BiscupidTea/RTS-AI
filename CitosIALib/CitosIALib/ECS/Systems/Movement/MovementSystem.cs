@@ -14,8 +14,12 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, FlockingComponent<CoordType>> flockingComponents;
 
 		private const float OBJECTIVE_TOLERANCE = 0.5f;
+		private ConcurrentBag<uint> entitiesExecute;
 
-		public override void Initialize() { }
+		public override void Initialize()
+		{
+			entitiesExecute = new ConcurrentBag<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -23,28 +27,36 @@ namespace CitosIALib.ECS.Systems
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
 			flockingComponents = EcsManager.GetComponents<FlockingComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+
+			entitiesExecute = new ConcurrentBag<uint>();
+
+			foreach (KeyValuePair<uint, MovementComponent<CoordType>> pair in movementComponents)
+			{
+				uint entity = pair.Key;
+				FSMComponent fsm = fsmComponents[entity];
+
+				if (fsm.currentBehaviour != Behaviours.Move || fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					continue;
+				}
+
+				MovementComponent<CoordType> movement = pair.Value;
+
+				if (movement.Path == null || movement.Path.Count == 0 || movement.CurrentPathIndex >= movement.Path.Count)
+				{
+					continue;
+				}
+
+				entitiesExecute.Add(entity);
+			}
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(movementComponents, pair =>
+			Parallel.ForEach(entitiesExecute, entity =>
 			{
-				uint entity = pair.Key;
-
 				MovementComponent<CoordType> move() => movementComponents[entity];
 				PositionComponent<CoordType> position() => positionComponents[entity];
-				FSMComponent fsm() => fsmComponents[entity];
-
-				if (fsm().currentBehaviour != Behaviours.Move || fsm().transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				if (move().Path == null || move().Path.Count == 0 || move().CurrentPathIndex >= move().Path.Count)
-				{
-					fsm().transitionTransitionsFlag = TransitionsFlags.ToIdle;
-					return;
-				}
 
 				CoordType target = move().Path[move().CurrentPathIndex];
 
@@ -60,9 +72,7 @@ namespace CitosIALib.ECS.Systems
 				if (distance <= OBJECTIVE_TOLERANCE)
 				{
 					position().Position = target;
-
 					move().CurrentPathIndex++;
-
 					return;
 				}
 
@@ -78,6 +88,7 @@ namespace CitosIALib.ECS.Systems
 			movementComponents = null;
 			flockingComponents = null;
 			fsmComponents = null;
+			entitiesExecute.Clear();
 		}
 
 		public override void Dispose()
@@ -86,6 +97,7 @@ namespace CitosIALib.ECS.Systems
 			movementComponents = null;
 			flockingComponents = null;
 			fsmComponents = null;
+			entitiesExecute = null;
 		}
 	}
 }
