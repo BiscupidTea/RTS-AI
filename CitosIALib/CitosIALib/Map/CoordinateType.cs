@@ -49,12 +49,14 @@ namespace CitosIALib.Map
 
 			if (length <= 0.0001f)
 			{
-				return this;
+				CoordinateType result = default;
+				result.Set(1f, 0f);
+				return result;
 			}
 
-			CoordinateType result;
-			result.coordinate = coordinate / length;
-			return result;
+			CoordinateType normalized = default;
+			normalized.coordinate = coordinate / length;
+			return normalized;
 		}
 
 		public bool Equals(CoordinateType other)

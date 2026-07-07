@@ -98,6 +98,16 @@ namespace CitosIALib.ECS.Systems
 
 				CoordinateType direction = new CoordinateType();
 				direction.Set(outputs().Values[0], outputs().Values[1]);
+
+				float lengthSquared = direction.X * direction.X + direction.Y * direction.Y;
+
+				if (lengthSquared < 0.0001f)
+				{
+					direction.Set(1f, 0f);
+				}
+
+				direction = direction.Normalize();
+
 				direction = direction.Normalize();
 
 				float distance = ((outputs().Values[2] + 1f) * 0.5f) * 20f;
