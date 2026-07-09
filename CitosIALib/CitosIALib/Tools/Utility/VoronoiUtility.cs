@@ -4,10 +4,8 @@ using CitosIALib.ECS.Components;
 
 public static class VoronoiUtility
 {
-	public static bool MarkDirtyByGroup(ConcurrentDictionary<uint, VoronoiMapComponent> maps, VoronoiGroup group)
+	public static void MarkDirtyByGroup(ConcurrentDictionary<uint, VoronoiMapComponent> maps, VoronoiGroup group)
 	{
-		bool found = false;
-
 		foreach (KeyValuePair<uint, VoronoiMapComponent> pair in maps)
 		{
 			VoronoiMapComponent map = pair.Value;
@@ -18,9 +16,6 @@ public static class VoronoiUtility
 			}
 
 			map.IsDirty = true;
-			found = true;
 		}
-
-		return found;
 	}
 }

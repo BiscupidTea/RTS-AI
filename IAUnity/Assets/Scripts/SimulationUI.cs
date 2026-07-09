@@ -121,7 +121,7 @@ public class SimulationUI : MonoBehaviour
 		}
 
 		GUILayout.Label($"ID: {entity}");
-
+		GUILayout.Space(-5);
 		if (logic.Simulation.Ecs.TryGetComponent(entity, out EntityTypeComponent type))
 		{
 			GUILayout.Label($"Type: {type.EntityType}");
@@ -135,14 +135,16 @@ public class SimulationUI : MonoBehaviour
 		if (logic.Simulation.Ecs.TryGetComponent(entity, out JobComponent job))
 		{
 			GUILayout.Label($"Job: {job.Profession}");
+			GUILayout.Space(-5);
 			GUILayout.Label($"Action: {job.CurrentAction}");
 		}
 
 		if (logic.Simulation.Ecs.TryGetComponent(entity, out InventoryComponent inv))
 		{
-			GUILayout.Space(5);
 			GUILayout.Label($"Wood: {inv.Wood}/{inv.MaxWood}");
+			GUILayout.Space(-5);
 			GUILayout.Label($"Gold: {inv.Gold}/{inv.MaxGold}");
+			GUILayout.Space(-5);
 			GUILayout.Label($"Food: {inv.Food}/{inv.MaxFood}");
 		}
 

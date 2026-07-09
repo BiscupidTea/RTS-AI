@@ -10,11 +10,11 @@ namespace CitosIALib.ECS.Systems
 {
 	public sealed class CivilizationDecisionSystem : ECSSystem
 	{
-		private const int MAX_VILLAGERS = 30;
-		private const int MAX_BUILDERS = 20;
-		private const int MAX_CARAVANS = 35;
-		private const int MAX_CONSTRUCTION_SITES = 10;
-		private const float DECISION_TIME = 3f;
+		private const int MAX_VILLAGERS = 10;
+		private const int MAX_BUILDERS = 2;
+		private const int MAX_CARAVANS = 2;
+		private const int MAX_CONSTRUCTION_SITES = 5;
+		private const float DECISION_TIME = 5f;
 
 		private RandomService random => ServiceProvider.Instance.GetService<RandomService>();
 
@@ -77,6 +77,15 @@ namespace CitosIALib.ECS.Systems
 						return;
 					}
 				}
+				
+				if (townCenter.CreatedTowers < MAX_CONSTRUCTION_SITES)
+				{
+					if (UnitCreationValue.TryConsumeResources(EntityType.ConstructionSite, inventory))
+					{
+						CreateConstructionSites();
+						townCenter.CreatedTowers++;
+					}
+				}
 
 				if (townCenter.CreatedBuilders < MAX_BUILDERS)
 				{
@@ -93,15 +102,6 @@ namespace CitosIALib.ECS.Systems
 					{
 						EntityFactory.CreateCaravan(EcsManager, graphEntity, positionX, positionY, townCenterEntity);
 						return;
-					}
-				}
-
-				if (townCenter.CreatedTowers < MAX_CONSTRUCTION_SITES)
-				{
-					if (UnitCreationValue.TryConsumeResources(EntityType.ConstructionSite, inventory))
-					{
-						CreateConstructionSites();
-						townCenter.CreatedTowers++;
 					}
 				}
 			}

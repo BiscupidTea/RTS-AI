@@ -56,12 +56,12 @@ namespace CitosIALib.ECS.Systems
 
 				if (entityType().EntityType != EntityType.Rabbit)
 				{
-					return;
+					continue;
 				}
 
 				if (fsm().currentBehaviour != Behaviours.Escape || fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
-					return;
+					continue;
 				}
 				
 				entityExecute.Add(entity);
@@ -108,9 +108,7 @@ namespace CitosIALib.ECS.Systems
 
 				direction = direction.Normalize();
 
-				direction = direction.Normalize();
-
-				float distance = ((outputs().Values[2] + 1f) * 0.5f) * 20f;
+				float distance = 1f + ((outputs().Values[2] + 1f) * 0.5f) * 19f;
 
 				float targetX = position().Position.X + direction.X * distance;
 				float targetY = position().Position.Y + direction.Y * distance;
@@ -127,7 +125,7 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				state().PreviousPosition = position().Position;
-				state().PreviousThreat = sense().NearestDeadTree;
+				state().PreviousThreat = sense().NearestLion;
 				state().PendingEvaluation = true;
 
 				movement().TargetId = targetNode;

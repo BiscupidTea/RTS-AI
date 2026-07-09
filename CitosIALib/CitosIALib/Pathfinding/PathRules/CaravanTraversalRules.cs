@@ -5,7 +5,6 @@ namespace CitosIALib.Pathfinding
 		public static bool IsBlocked(NodeType nodeType)
 		{
 			if (nodeType == NodeType.Lagoon) return true;
-			if (nodeType == NodeType.Mountain) return true;
 			
 			return false;
 		}
