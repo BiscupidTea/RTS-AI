@@ -12,7 +12,8 @@ namespace CitosIALib.ECS.Systems
 		private SaveSystem saveSystem => ServiceProvider.Instance.GetService<SaveSystem>();
 
 		private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
-
+		
+		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
 		
 		private ConcurrentDictionary<uint, GenomeComponent> genomeComponents;
@@ -22,6 +23,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PreExecute(float deltaTime)
 		{
+			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
 			simulationComponents = EcsManager.GetComponents<SimulationComponent>();
 			genomeComponents = EcsManager.GetComponents<GenomeComponent>();
@@ -73,24 +75,28 @@ namespace CitosIALib.ECS.Systems
 		{
 			List<AnimalCandidate> animals = new List<AnimalCandidate>();
 
-			foreach (uint entity in EcsManager.GetEntitiesByType(species))
+			IEnumerable<uint> entities = EcsManager.GetEntitiesWithComponents(
+				typeof(EntityTypeComponent),
+				typeof(EntityThinkingComponent),
+				typeof(FitnessComponent));
+
+			foreach (uint entity in entities)
 			{
-				if (!entityThinkingComponents.TryGetValue(entity, out EntityThinkingComponent entityThinking))
+				EntityTypeComponent entityType = entityTypeComponents[entity];
+
+				if (entityType.EntityType != species)
 				{
 					continue;
 				}
 
-				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
+				FitnessComponent fitness = fitnessComponents[entity];
+
+				if (!fitness.Alive)
 				{
 					continue;
 				}
-				else
-				{
-					if (!fitness.Alive)
-					{
-						continue;
-					}
-				}
+
+				EntityThinkingComponent entityThinking = entityThinkingComponents[entity];
 
 				AnimalCandidate candidate = new AnimalCandidate();
 				candidate.Fitness = fitness.Value;
@@ -120,6 +126,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void PostExecute(float deltaTime)
 		{
+			entityTypeComponents = null;
 			entityThinkingComponents = null;
 			simulationComponents = null;
 			genomeComponents = null;

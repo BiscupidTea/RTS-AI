@@ -2,6 +2,7 @@ namespace CitosIALib.ECS
 {
 	public abstract class ECSComponent
 	{
-		public uint EntityOwnerID;
+		private uint entityOwnerID = 0;
+		public uint EntityOwnerId { get => entityOwnerID; set => entityOwnerID = value; }
 	}
 }

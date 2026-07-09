@@ -45,7 +45,7 @@ namespace CitosIALib.ECS.Systems
 			Parallel.ForEach(entityExecute, pair =>
 			{
 				uint Entity() => pair;
-
+				
 				HungerComponent Hunger() => hungerComponents[Entity()];
 				FitnessComponent Fitness() => fitnessComponents[Entity()];
 				AnimalBehaviourComponent Behaviour() => animalBehaviourComponents[Entity()];
@@ -72,7 +72,6 @@ namespace CitosIALib.ECS.Systems
 			animalBehaviourComponents = null;
 			fitnessComponents = null;
 			fsmComponents = null;
-
 			entityExecute.Clear();
 		}
 
@@ -82,7 +81,6 @@ namespace CitosIALib.ECS.Systems
 			animalBehaviourComponents = null;
 			fitnessComponents = null;
 			fsmComponents = null;
-
 			entityExecute = null;
 		}
 	}

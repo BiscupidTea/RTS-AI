@@ -40,17 +40,17 @@ namespace CitosIALib.Tools
 			Ecs.RegisterSystem(new FlockingSystem<CoordinateType>(), false);
 
 			Ecs.RegisterSystem(new BrainExecutionSystem(), false);
-			Ecs.RegisterSystem(new WorldSenseSystem(), false);
 
 			Ecs.RegisterSystem(new LionDecisionSystem(), false);
 			Ecs.RegisterSystem(new LionInputSystem(), false);
 			Ecs.RegisterSystem(new LionHuntSystem(), false);
+			Ecs.RegisterSystem(new LionSenseSystem(), false);
 
 			Ecs.RegisterSystem(new RabbitDecisionSystem(), false);
 			Ecs.RegisterSystem(new RabbitInputSystem(), false);
-			Ecs.RegisterSystem(new RabbitEscapeRewardSystem(), false);
 			Ecs.RegisterSystem(new RabbitEatSystem(), false);
 			Ecs.RegisterSystem(new RabbitEscapeSystem(), false);
+			Ecs.RegisterSystem(new RabbitSenseSystem(), false);
 
 			Ecs.Init();
 		}
@@ -88,17 +88,17 @@ namespace CitosIALib.Tools
 			Ecs.SetSystem<FlockingSystem<CoordinateType>>(state);
 
 			Ecs.SetSystem<BrainExecutionSystem>(state);
-			Ecs.SetSystem<WorldSenseSystem>(state);
 
 			Ecs.SetSystem<LionDecisionSystem>(state);
 			Ecs.SetSystem<LionInputSystem>(state);
 			Ecs.SetSystem<LionHuntSystem>(state);
+			Ecs.SetSystem<LionSenseSystem>(state);
 
 			Ecs.SetSystem<RabbitDecisionSystem>(state);
 			Ecs.SetSystem<RabbitInputSystem>(state);
-			Ecs.SetSystem<RabbitEscapeRewardSystem>(state);
 			Ecs.SetSystem<RabbitEatSystem>(state);
 			Ecs.SetSystem<RabbitEscapeSystem>(state);
+			Ecs.SetSystem<RabbitSenseSystem>(state);
 		}
 	}
 }

@@ -42,59 +42,59 @@ namespace CitosIALib.ECS.Systems
 
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 
-			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
-			{
-				if (entityTypesComponents[pair.Key].EntityType != EntityType.Lion)
-				{
-					continue;
-				}
-
-				if (fsmComponents[pair.Key].currentBehaviour != Behaviours.Idle ||
-				    fsmComponents[pair.Key].transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					continue;
-				}
-				
-				entityExecute.Add(pair.Key);
-			}
+			// foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			// {
+			// 	if (entityTypesComponents[pair.Key].EntityType != EntityType.Lion)
+			// 	{
+			// 		continue;
+			// 	}
+			//
+			// 	if (fsmComponents[pair.Key].currentBehaviour != Behaviours.Idle ||
+			// 	    fsmComponents[pair.Key].transitionTransitionsFlag != TransitionsFlags.None)
+			// 	{
+			// 		continue;
+			// 	}
+			// 	
+			// 	entityExecute.Add(pair.Key);
+			// }
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityExecute, pair =>
-			{
-				uint entity() => pair;
-
-				AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity()];
-				FSMComponent CurrentFsm() => fsmComponents[entity()];
-				MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity()];
-				LionSenseComponent LionSenseComponent() => lionSenseComponents[entity()];
-				BrainComponent BrainComponent() => brainComponents[entityThinkingComponents[entity()].Brains[(int)BrainType.FSM]];
-				NeuralOutputComponent NeuralOutput() => outputComponents[BrainComponent().EntityOwnerID];
-
-				if (NeuralOutput().Values[0] < 0.5f)
-				{
-					if (LionSenseComponent().NearestRabbitEntity == 0)
-					{
-						return;
-					}
-
-					CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntRabbit;
-					MovementComponent().TargetId = LionSenseComponent().NearestRabbitEntity;
-				}
-				else
-				{
-					if (LionSenseComponent().NearestCaravanEntity == 0)
-					{
-						return;
-					}
-
-					CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntCaravan;
-					MovementComponent().TargetId = LionSenseComponent().NearestCaravanEntity;
-				}
-
-				CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
-			});
+			// Parallel.ForEach(entityExecute, pair =>
+			// {
+			// 	uint entity() => pair;
+			//
+			// 	AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity()];
+			// 	FSMComponent CurrentFsm() => fsmComponents[entity()];
+			// 	MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity()];
+			// 	LionSenseComponent LionSenseComponent() => lionSenseComponents[entity()];
+			// 	BrainComponent BrainComponent() => brainComponents[entityThinkingComponents[entity()].Brains[(int)BrainType.FSM]];
+			// 	NeuralOutputComponent NeuralOutput() => outputComponents[BrainComponent().EntityOwnerId];
+			//
+			// 	if (NeuralOutput().Values[0] < 0.5f)
+			// 	{
+			// 		if (LionSenseComponent().NearestRabbitEntity == 0)
+			// 		{
+			// 			return;
+			// 		}
+			//
+			// 		CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntRabbit;
+			// 		MovementComponent().TargetId = LionSenseComponent().NearestRabbitEntity;
+			// 	}
+			// 	else
+			// 	{
+			// 		if (LionSenseComponent().NearestCaravanEntity == 0)
+			// 		{
+			// 			return;
+			// 		}
+			//
+			// 		CurrentBehaviour().Behaviour = AnimalBehaviourType.HuntCaravan;
+			// 		MovementComponent().TargetId = LionSenseComponent().NearestCaravanEntity;
+			// 	}
+			//
+			// 	CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
+			// });
 		}
 
 		public override void PostExecute(float deltaTime)

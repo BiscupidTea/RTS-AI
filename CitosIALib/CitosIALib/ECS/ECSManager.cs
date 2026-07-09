@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,13 +15,19 @@ namespace CitosIALib.ECS
 
 		private readonly ParallelOptions parallelOptions;
 
-		private readonly ConcurrentDictionary<uint, ECSEntity> entities;
+		private uint nextEntityId;
+
+		private readonly List<uint> entityIds;
+		private readonly ConcurrentDictionary<uint, List<Type>> entityComponents;
+
 		private readonly ConcurrentDictionary<Type, object> components;
+		private readonly ConcurrentDictionary<Type, List<uint>> componentEntities;
+
 		private readonly ConcurrentDictionary<Type, (bool IsActive, ECSSystem System)> systems;
 
 		private readonly EventBus eventBus;
+		private readonly ConcurrentQueue<uint> pendingEntitiesToDestroy;
 
-		private readonly ConcurrentQueue<uint> pendingDestroy;
 
 		public ECSManager(int maxThreads)
 		{
@@ -31,11 +36,14 @@ namespace CitosIALib.ECS
 				MaxDegreeOfParallelism = maxThreads
 			};
 
-			entities = new ConcurrentDictionary<uint, ECSEntity>();
+			entityIds = new List<uint>();
+			entityComponents = new ConcurrentDictionary<uint, List<Type>>();
 			components = new ConcurrentDictionary<Type, object>();
+			componentEntities = new ConcurrentDictionary<Type, List<uint>>();
+
 			systems = new ConcurrentDictionary<Type, (bool, ECSSystem)>();
 
-			pendingDestroy = new ConcurrentQueue<uint>();
+			pendingEntitiesToDestroy = new ConcurrentQueue<uint>();
 			eventBus = ServiceProvider.Instance.GetService<EventBus>();
 		}
 
@@ -53,36 +61,6 @@ namespace CitosIALib.ECS
 			{
 				system.System.Dispose();
 			}
-		}
-
-		public void RegisterSystem(ECSSystem system, bool isActive)
-		{
-			Type systemType = system.GetType();
-			systems.TryAdd(systemType, (isActive, system));
-		}
-
-		public void SetSystem<SystemType>(bool state)
-			where SystemType : ECSSystem
-		{
-			Type systemType = typeof(SystemType);
-
-			if (!systems.TryGetValue(systemType, out (bool IsActive, ECSSystem System) system))
-			{
-				return;
-			}
-
-			systems[systemType] = (state, system.System);
-		}
-		
-		public bool IsSystemActive<SystemType>()
-			where SystemType : ECSSystem
-		{
-			if (!systems.TryGetValue(typeof(SystemType), out (bool IsActive, ECSSystem System) system))
-			{
-				return false;
-			}
-
-			return system.IsActive;
 		}
 
 		public void Tick(float deltaTime)
@@ -114,30 +92,11 @@ namespace CitosIALib.ECS
 			ProcessPendingDestroy();
 		}
 
-		public uint CreateEntity()
-		{
-			ECSEntity entity = new ECSEntity();
-
-			entities.TryAdd(entity.GetID(), entity);
-			eventBus.Raise<EntityCreatedEvent>(entity.GetID());
-			return entity.GetID();
-		}
-
-		public bool EntityExists(uint entityId)
-		{
-			return entities.ContainsKey(entityId);
-		}
-
-		public void DestroyEntity(uint entityId)
-		{
-			pendingDestroy.Enqueue(entityId);
-		}
-
 		private void ProcessPendingDestroy()
 		{
-			while (pendingDestroy.TryDequeue(out uint entityId))
+			while (pendingEntitiesToDestroy.TryDequeue(out uint entityId))
 			{
-				if (!entities.TryRemove(entityId, out _))
+				if (!entityComponents.TryGetValue(entityId, out List<Type> componentTypes))
 				{
 					continue;
 				}
@@ -160,132 +119,204 @@ namespace CitosIALib.ECS
 
 				eventBus.Raise<EntityDestroyedEvent>(entityId, entityType, position);
 
-				foreach (KeyValuePair<Type, object> pair in components)
+				for (int i = componentTypes.Count - 1; i >= 0; i--)
 				{
-					IDictionary dictionary = (IDictionary)pair.Value;
-					dictionary.Remove(entityId);
+					Type componentType = componentTypes[i];
+
+					if (!components.TryGetValue(componentType, out object value))
+					{
+						continue;
+					}
+
+					value.GetType().GetMethod("TryRemove").Invoke(value, new object[] { entityId, null });
+
+					if (componentEntities.TryGetValue(componentType, out List<uint> entities))
+					{
+						entities.Remove(entityId);
+					}
 				}
+
+				entityComponents.Remove(entityId, out _);
+				entityIds.Remove(entityId);
 			}
 		}
 
+		public uint CreateEntity()
+		{
+			uint entityId = nextEntityId++;
+			entityIds.Add(entityId);
+			eventBus.Raise<EntityCreatedEvent>(entityId);
+			return entityId;
+		}
 
-		public void AddComponent<ComponentType>(uint entityID, ComponentType component)
-			where ComponentType : ECSComponent
+		public void RegisterSystem(ECSSystem system, bool isActive)
+		{
+			Type systemType = system.GetType();
+			systems.TryAdd(systemType, (isActive, system));
+		}
+
+		public void SetSystem<SystemType>(bool state) where SystemType : ECSSystem
+		{
+			Type systemType = typeof(SystemType);
+
+			if (!systems.TryGetValue(systemType, out (bool IsActive, ECSSystem System) system))
+			{
+				return;
+			}
+
+			systems[systemType] = (state, system.System);
+		}
+
+		public void AddComponent<ComponentType>(uint entityID, ComponentType component) where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);
-			object dictObj = components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
-			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
-			component.EntityOwnerID = entityID;
-			dict[entityID] = component;
 
+			ConcurrentDictionary<uint, ComponentType> dictionary =
+				(ConcurrentDictionary<uint, ComponentType>)components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
+
+			dictionary[entityID] = component;
+
+			if (!componentEntities.TryGetValue(type, out List<uint> entities))
+			{
+				entities = new List<uint>();
+				componentEntities[type] = entities;
+			}
+
+			entities.Add(entityID);
+
+			if (!entityComponents.TryGetValue(entityID, out List<Type> componentTypes))
+			{
+				componentTypes = new List<Type>();
+				entityComponents[entityID] = componentTypes;
+			}
+
+			componentTypes.Add(type);
 			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
 		}
-		
-		public bool RemoveComponent<ComponentType>(uint entityID)
-			where ComponentType : ECSComponent
+
+		public bool RemoveComponent<ComponentType>(uint entityId) where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);
 
-			if (!components.TryGetValue(type, out object dictObj))
+			if (!components.TryGetValue(type, out object value))
 			{
 				return false;
 			}
 
-			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
+			ConcurrentDictionary<uint, ComponentType> dictionary = (ConcurrentDictionary<uint, ComponentType>)value;
 
-			return dict.TryRemove(entityID, out _);
-		}
+			bool removed = dictionary.TryRemove(entityId, out _);
 
-		public bool HasComponent<ComponentType>(uint entityID)
-			where ComponentType : ECSComponent
-		{
-			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
-			return dict.ContainsKey(entityID);
-		}
-
-		public ComponentType GetComponent<ComponentType>(uint entityID)
-			where ComponentType : ECSComponent
-		{
-			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
-			return dict[entityID];
-		}
-
-		public ConcurrentDictionary<uint, ComponentType> GetComponents<ComponentType>()
-		{
-			Type type = typeof(ComponentType);
-
-			if (!components.TryGetValue(type, out object componentDict))
+			if (!removed)
 			{
-				ConcurrentDictionary<uint, ComponentType> newDictionary = new ConcurrentDictionary<uint, ComponentType>();
-				components[type] = newDictionary;
-				return newDictionary;
-			}
-
-			return (ConcurrentDictionary<uint, ComponentType>)componentDict;
-		}
-
-		public bool TryGetComponent<ComponentType>(uint entityID, out ComponentType component)
-			where ComponentType : ECSComponent
-		{
-			Type type = typeof(ComponentType);
-
-			if (!components.TryGetValue(type, out object dictObj))
-			{
-				component = null;
 				return false;
 			}
 
-			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
-			if (!dict.TryGetValue(entityID, out component))
+			if (componentEntities.TryGetValue(type, out List<uint> entities))
 			{
-				return false;
+				entities.Remove(entityId);
+			}
+
+			if (entityComponents.TryGetValue(entityId, out List<Type> componentTypes))
+			{
+				componentTypes.Remove(type);
 			}
 
 			return true;
 		}
 
-		public List<uint> GetEntitiesByType(EntityType entityType)
+		public bool HasComponent<ComponentType>(uint entityId) where ComponentType : ECSComponent
 		{
-			List<uint> entitiesFound = new List<uint>();
-
-			if (!components.TryGetValue(typeof(EntityTypeComponent), out object dictObj))
+			if (!components.TryGetValue(typeof(ComponentType), out object value))
 			{
-				return entitiesFound;
+				return false;
 			}
 
-			ConcurrentDictionary<uint, EntityTypeComponent> dict = (ConcurrentDictionary<uint, EntityTypeComponent>)dictObj;
-
-			foreach (KeyValuePair<uint, EntityTypeComponent> pair in dict)
-			{
-				if (pair.Value.EntityType == entityType)
-				{
-					entitiesFound.Add(pair.Key);
-				}
-			}
-
-			return entitiesFound;
+			ConcurrentDictionary<uint, ComponentType> dictionary = (ConcurrentDictionary<uint, ComponentType>)value;
+			return dictionary.ContainsKey(entityId);
 		}
 
-		public void DestroyNonPersistentEntities()
+		public ComponentType GetComponent<ComponentType>(uint entityID) where ComponentType : ECSComponent
 		{
-			List<uint> entitiesToDestroy = new List<uint>();
+			ConcurrentDictionary<uint, ComponentType> dictionary = (ConcurrentDictionary<uint, ComponentType>)components[typeof(ComponentType)];
+			return dictionary[entityID];
+		}
 
-			foreach (KeyValuePair<uint, ECSEntity> pair in entities)
+		public bool TryGetComponent<ComponentType>(uint entityId, out ComponentType component) where ComponentType : ECSComponent
+		{
+			component = default;
+
+			if (!components.TryGetValue(typeof(ComponentType), out object value))
 			{
-				uint entityId = pair.Key;
+				return false;
+			}
 
-				if (HasComponent<PersistentComponent>(entityId))
+			ConcurrentDictionary<uint, ComponentType> dictionary =
+				(ConcurrentDictionary<uint, ComponentType>)value;
+
+			return dictionary.TryGetValue(entityId, out component);
+		}
+
+
+		public ConcurrentDictionary<uint, ComponentType> GetComponents<ComponentType>() where ComponentType : ECSComponent
+		{
+			Type type = typeof(ComponentType);
+			return (ConcurrentDictionary<uint, ComponentType>)components.GetOrAdd(type, t => new ConcurrentDictionary<uint, ComponentType>());
+		}
+
+		public bool EntityExists(uint entityId)
+		{
+			return entityIds.Contains(entityId);
+		}
+
+		public IEnumerable<uint> GetEntitiesWithComponents(params Type[] componentTypes)
+		{
+			if (componentTypes == null || componentTypes.Length == 0)
+			{
+				return Array.Empty<uint>();
+			}
+
+			List<IEnumerable<uint>> collections = new List<IEnumerable<uint>>();
+
+			foreach (Type componentType in componentTypes)
+			{
+				if (!componentEntities.TryGetValue(componentType, out List<uint> entities))
 				{
-					continue;
+					return Array.Empty<uint>();
 				}
 
-				entitiesToDestroy.Add(entityId);
+				collections.Add(entities);
 			}
 
-			for (int i = 0; i < entitiesToDestroy.Count; i++)
+			return GetCommonElements(collections.ToArray());
+		}
+		
+		public IEnumerable<uint> GetEntitiesWithoutComponent<ComponentType>() where ComponentType : ECSComponent
+		{
+			Type type = typeof(ComponentType);
+
+			foreach (uint entityId in entityIds)
 			{
-				DestroyEntity(entitiesToDestroy[i]);
+				if (!HasComponent<ComponentType>(entityId))
+				{
+					yield return entityId;
+				}
 			}
+		}
+
+		private IEnumerable<T> GetCommonElements<T>(params IEnumerable<T>[] collections)
+		{
+			if (collections == null || collections.Length == 0)
+				return new HashSet<T>();
+
+			HashSet<T> result = new HashSet<T>(collections[0]);
+
+			for (int i = 1; i < collections.Length; i++)
+			{
+				result.IntersectWith(collections[i]);
+			}
+
+			return result;
 		}
 	}
 }

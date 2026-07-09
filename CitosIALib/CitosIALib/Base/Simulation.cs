@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using CitosIALib.Agents;
 using CitosIALib.ECS;
 using CitosIALib.ECS.Components;
 using CitosIALib.ECS.Systems;
@@ -35,7 +34,6 @@ namespace CitosIALib.Base
 			Ecs.RegisterSystem(new SimulationCreationSystem(), true);
 			Ecs.RegisterSystem(new EvolutionSystem(), true);
 			Ecs.RegisterSystem(new DependencySystem(), true);
-			Ecs.RegisterSystem(new DestroySystem(), true);
 
 			SystemsUtility.Register(Ecs);
 		}

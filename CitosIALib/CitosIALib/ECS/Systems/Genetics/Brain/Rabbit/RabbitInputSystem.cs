@@ -44,26 +44,26 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityExecute, pair =>
-			{
-				uint Entity() => pair;
-
-				EntityThinkingComponent Thinking() => entityThinkingComponents[Entity()];
-				RabbitSenseComponent Sense() => rabbitSenseComponents[Entity()];
-
-				BrainComponent FsmBrain() => brainComponents[Thinking().Brains[(int)BrainType.FSM]];
-				BrainComponent EscapeBrain() => brainComponents[Thinking().Brains[(int)BrainType.Escape]];
-
-				NeuralInputComponent FsmInput() => inputComponents[FsmBrain().EntityOwnerID];
-				NeuralInputComponent EscapeInput() => inputComponents[EscapeBrain().EntityOwnerID];
-
-				FsmInput().Values[0] = Sense().NearestDeadTree;
-				FsmInput().Values[1] = Sense().NearestLion;
-
-				EscapeInput().Values[0] = Sense().DirectionX;
-				EscapeInput().Values[1] = Sense().DirectionY;
-				EscapeInput().Values[2] = Sense().NearestDeadTree;
-			});
+			// Parallel.ForEach(entityExecute, pair =>
+			// {
+			// 	uint Entity() => pair;
+			//
+			// 	EntityThinkingComponent Thinking() => entityThinkingComponents[Entity()];
+			// 	RabbitSenseComponent Sense() => rabbitSenseComponents[Entity()];
+			//
+			// 	BrainComponent FsmBrain() => brainComponents[Thinking().Brains[(int)BrainType.FSM]];
+			// 	BrainComponent EscapeBrain() => brainComponents[Thinking().Brains[(int)BrainType.Escape]];
+			//
+			// 	NeuralInputComponent FsmInput() => inputComponents[FsmBrain().EntityOwnerId];
+			// 	NeuralInputComponent EscapeInput() => inputComponents[EscapeBrain().EntityOwnerId];
+			//
+			// 	FsmInput().Values[0] = Sense().NearestDeadTreeDistanceNormalized;
+			// 	FsmInput().Values[1] = Sense().NearestLionDistanceNormalized;
+			//
+			// 	EscapeInput().Values[0] = Sense().DirectionX;
+			// 	EscapeInput().Values[1] = Sense().DirectionY;
+			// 	EscapeInput().Values[2] = Sense().NearestDeadTreeDistanceNormalized;
+			// });
 		}
 
 		public override void PostExecute(float deltaTime)

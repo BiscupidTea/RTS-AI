@@ -20,8 +20,6 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			ConcurrentBag<uint> destroyList = new ConcurrentBag<uint>();
-
 			Parallel.ForEach(entityDependencyComponents, pair =>
 			{
 				uint entity = pair.Key;
@@ -38,13 +36,8 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				destroyList.Add(entity);
+				EcsManager.AddComponent(entity, new DestroyComponent());
 			});
-
-			foreach (uint entity in destroyList)
-			{
-				EcsManager.DestroyEntity(entity);
-			}
 		}
 
 		public override void PostExecute(float deltaTime)

@@ -44,8 +44,6 @@ public class SimulationLogic : MonoBehaviour
 
 	private EntityType currentSelectionCategory = EntityType.Villager;
 
-	private uint townCenterEntity;
-
 	public void Init(Simulation newSimulation)
 	{
 		simulation = newSimulation;
@@ -53,8 +51,7 @@ public class SimulationLogic : MonoBehaviour
 		eventBus = ServiceProvider.Instance.GetService<EventBus>();
 		eventBus.Subscribe<EntityDestroyedEvent>(OnEntityDestroyed);
 		eventBus.Subscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
-
-		CacheTownCenter();
+		
 		RebuildSelectionList();
 	}
 
@@ -150,32 +147,10 @@ public class SimulationLogic : MonoBehaviour
 		selectedEntityIndex = selectedCategoryEntities.Count > 0 ? 0 : -1;
 	}
 
-	private void CacheTownCenter()
-	{
-		ConcurrentDictionary<uint, EntityTypeComponent> entities =
-			simulation.Ecs.GetComponents<EntityTypeComponent>();
-
-		foreach (KeyValuePair<uint, EntityTypeComponent> pair in entities)
-		{
-			if (pair.Value.EntityType != EntityType.TownCenter)
-			{
-				continue;
-			}
-
-			townCenterEntity = pair.Key;
-			return;
-		}
-	}
-
 	private void OnEntityDestroyed(in EntityDestroyedEvent evt)
 	{
 		selectedCategoryEntities.Remove(evt.EntityId);
-
-		if (townCenterEntity == evt.EntityId)
-		{
-			townCenterEntity = 0;
-		}
-
+		
 		if (SelectedEntity == 0)
 		{
 			RebuildSelectionList();
@@ -194,11 +169,6 @@ public class SimulationLogic : MonoBehaviour
 			{
 				selectedEntityIndex = 0;
 			}
-		}
-
-		if (type == EntityType.TownCenter)
-		{
-			townCenterEntity = evt.EntityId;
 		}
 	}
 }

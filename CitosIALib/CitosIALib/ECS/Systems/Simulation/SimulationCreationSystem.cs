@@ -77,7 +77,11 @@ namespace CitosIALib.ECS.Systems
 
 		private void DeleteSimulation(SimulationComponent simulation)
 		{
-			EcsManager.DestroyNonPersistentEntities();
+			foreach (uint entityId in EcsManager.GetEntitiesWithoutComponent<PersistentComponent>())
+			{
+				EcsManager.AddComponent(entityId, new DestroyComponent());
+			}
+			
 			simulation.State = SimulationState.Load;
 			Log.LogMessage("Simulation deleted");
 		}

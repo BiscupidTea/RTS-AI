@@ -46,7 +46,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				if (!inputComponents.ContainsKey(brain.EntityOwnerID) ||
+				if (!inputComponents.ContainsKey(brain.EntityOwnerId) ||
 				    !lionSenseComponents.ContainsKey(entity))
 				{
 					continue;
@@ -64,7 +64,7 @@ namespace CitosIALib.ECS.Systems
 				
 				EntityThinkingComponent Thinking() => entityThinkingComponents[Entity()];
 				BrainComponent Brain() => brainComponents[Thinking().Brains[(int)BrainType.FSM]];
-				NeuralInputComponent Input() => inputComponents[Brain().EntityOwnerID];
+				NeuralInputComponent Input() => inputComponents[Brain().EntityOwnerId];
 				LionSenseComponent Sense() => lionSenseComponents[Entity()];
 
 				Input().Values[0] = Sense().NearestRabbit;
