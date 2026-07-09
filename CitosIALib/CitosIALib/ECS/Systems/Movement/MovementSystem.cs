@@ -73,6 +73,15 @@ namespace CitosIALib.ECS.Systems
 				{
 					position().Position = target;
 					move().CurrentPathIndex++;
+
+					if (move().CurrentPathIndex >= move().Path.Count)
+					{
+						move().Path = null;
+						move().CurrentPathIndex = 0;
+
+						fsmComponents[entity].transitionTransitionsFlag = TransitionsFlags.ToIdle;
+					}
+
 					return;
 				}
 
