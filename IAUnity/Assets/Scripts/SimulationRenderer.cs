@@ -76,6 +76,7 @@ public class SimulationRenderer : MonoBehaviour
 		UpdateEntityMatrices();
 		DrawGrid();
 		DrawEntities();
+		DrawSelectionArrow();
 	}
 
 	private void InitEntityRendering()
@@ -110,6 +111,38 @@ public class SimulationRenderer : MonoBehaviour
 			entityTypesCache[entityId] = type;
 			entityMatrices[type][entityId] = BuildMatrix(kvp.Value.Position, settings.Height);
 		}
+	}
+	
+	private void DrawSelectionArrow()
+	{
+		uint entity = logic.SelectedEntity;
+
+		if (entity == 0)
+		{
+			return;
+		}
+
+		if (!logic.Simulation.Ecs.TryGetComponent(entity, out PositionComponent<CoordinateType> position))
+		{
+			return;
+		}
+
+		float bounce = Mathf.Sin(Time.time * 3.0f) * 0.4f;
+
+		Vector3 tip = new Vector3(
+			position.Position.X,
+			3.0f + bounce,
+			position.Position.Y);
+
+		Vector3 basePoint = tip + Vector3.up * 6.0f;
+
+		Debug.DrawLine(basePoint, tip, Color.black);
+
+		Vector3 left = tip + new Vector3(-1.0f, 1.5f, 0.0f);
+		Vector3 right = tip + new Vector3(1.0f, 1.5f, 0.0f);
+
+		Debug.DrawLine(left, tip, Color.black);
+		Debug.DrawLine(right, tip, Color.black);
 	}
 
 	private void UpdateEntityMatrices()

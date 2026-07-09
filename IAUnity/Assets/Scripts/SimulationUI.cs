@@ -12,6 +12,7 @@ public class SimulationUI : MonoBehaviour
 	private SaveSystem saveSystem => ServiceProvider.Instance.GetService<SaveSystem>();
 	private List<int> rabbitGenerations = new List<int>();
 	private List<int> lionGenerations = new List<int>();
+	private Vector2 entityScroll;
 
 	private int rabbitGenerationIndex;
 	private int lionGenerationIndex;
@@ -45,8 +46,8 @@ public class SimulationUI : MonoBehaviour
 		}
 
 		DrawDebugUI();
-		DrawCategoriesUI();
 		DrawSelectedEntityStats();
+		DrawControlsUI();
 	}
 
 	private void DrawSettingsUI()
@@ -85,20 +86,22 @@ public class SimulationUI : MonoBehaviour
 		GUILayout.EndArea();
 	}
 
-	private void DrawCategoriesUI()
+	private void DrawControlsUI()
 	{
-		GUILayout.BeginArea(new Rect(Screen.width - 260, 10, 250, 300), GUI.skin.box);
+		GUILayout.BeginArea(
+			new Rect(Screen.width - 220, Screen.height - 220, 210, 220),
+			GUI.skin.box);
 
-		GUILayout.Label("Categories");
-
-		if (GUILayout.Button("Villager (F1)")) logic.ChangeCategory(EntityType.Villager);
-		if (GUILayout.Button("Caravan (F2)")) logic.ChangeCategory(EntityType.Caravan);
-		if (GUILayout.Button("Builder (F3)")) logic.ChangeCategory(EntityType.Builder);
-		if (GUILayout.Button("TownCenter (F4)")) logic.ChangeCategory(EntityType.TownCenter);
-		if (GUILayout.Button("Rabbit (F5)")) logic.ChangeCategory(EntityType.Rabbit);
-		if (GUILayout.Button("Lion (F6)")) logic.ChangeCategory(EntityType.Lion);
-		GUILayout.Label($"Category: {logic.CurrentSelectionCategory}");
-		GUILayout.Label($"Count: {logic.SelectedCategoryEntities.Count}");
+		GUILayout.Label("Controls");
+		GUILayout.Space(5);
+		GUILayout.Label("F1 - Villagers");
+		GUILayout.Label("F2 - Caravans");
+		GUILayout.Label("F3 - Builders");
+		GUILayout.Label("F4 - Town Centers");
+		GUILayout.Label("F5 - Rabbits");
+		GUILayout.Label("F6 - Lions");
+		GUILayout.Space(5);
+		GUILayout.Label("F9  - Toggle UI");
 		GUILayout.EndArea();
 	}
 
@@ -148,33 +151,38 @@ public class SimulationUI : MonoBehaviour
 
 	private void DrawDebugUI()
 	{
-		GUILayout.BeginArea(new Rect(10, 10, 260, 160), GUI.skin.box);
+		GUILayout.BeginArea(new Rect(10, 10, 280, 300), GUI.skin.box);
 
-		GUILayout.Label("Debug");
-		GUILayout.Label($"Selected Index: {logic.SelectedEntityIndex}");
+		GUILayout.Label($"{logic.CurrentSelectionCategory} ({logic.SelectedCategoryEntities.Count})");
 
-		uint selectedEntity = logic.SelectedEntity;
+		entityScroll = GUILayout.BeginScrollView(entityScroll);
 
-		GUILayout.Space(5);
-
-		if (selectedEntity != 0)
+		for (int i = 0; i < logic.SelectedCategoryEntities.Count; i++)
 		{
-			GUILayout.Label($"Entity ID: {selectedEntity}");
+			uint entity = logic.SelectedCategoryEntities[i];
 
-			if (GUILayout.Button("Previous"))
+			string label = entity.ToString();
+
+			if (logic.Simulation.Ecs.TryGetComponent(entity, out FSMComponent fsm))
 			{
-				logic.SelectPreviousEntity();
+				label += $" - {fsm.currentBehaviour}";
 			}
 
-			if (GUILayout.Button("Next"))
+			GUIStyle style = GUI.skin.button;
+
+			if (i == logic.SelectedEntityIndex)
 			{
-				logic.SelectNextEntity();
+				style = new GUIStyle(GUI.skin.button);
+				style.fontStyle = FontStyle.Bold;
+			}
+
+			if (GUILayout.Button(label, style))
+			{
+				logic.SelectEntity(i);
 			}
 		}
-		else
-		{
-			GUILayout.Label("No entity selected");
-		}
+
+		GUILayout.EndScrollView();
 
 		GUILayout.EndArea();
 	}

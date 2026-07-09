@@ -71,6 +71,21 @@ public class SimulationLogic : MonoBehaviour
 			eventBus.Unsubscribe<ComponentAddedEvent<EntityTypeComponent>>(OnEntityTypeAdded);
 		}
 	}
+	
+	public void SelectEntity(int index)
+	{
+		if (index < 0)
+		{
+			return;
+		}
+
+		if (index >= selectedCategoryEntities.Count)
+		{
+			return;
+		}
+
+		selectedEntityIndex = index;
+	}
 
 	public void ChangeCategory(EntityType type)
 	{
