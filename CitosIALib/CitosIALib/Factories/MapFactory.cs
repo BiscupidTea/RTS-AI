@@ -52,10 +52,6 @@ namespace CitosIALib.Factories
 					type.NodeType = NodeType.Plain;
 					ecs.AddComponent(nodeEntity, type);
 
-					NodeIndexComponent index = new NodeIndexComponent();
-					index.Index = y * width + x;
-					ecs.AddComponent(nodeEntity, index);
-
 					graph.Nodes[y * width + x] = nodeEntity;
 				}
 			}

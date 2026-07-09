@@ -1,7 +1,4 @@
 namespace CitosIALib.ECS.Components
 {
-	public sealed class DestroyComponent : ECSComponent
-	{
-		
-	}
+	public sealed class DestroyComponent : ECSComponent { }
 }

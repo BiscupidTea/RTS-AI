@@ -166,6 +166,12 @@ namespace CitosIALib.ECS.Systems
 		{
 			foreach (KeyValuePair<uint, VoronoiMapComponent> pair in voronoiMapComponents)
 			{
+				if (pair.Value == null)
+				{
+					Log.LogMessage("VoronoiMapComponent is NULL: " + pair.Key);
+					continue;
+				}
+				
 				if (!pair.Value.Key.Equals(key))
 				{
 					continue;

@@ -114,7 +114,6 @@ namespace CitosIALib.ECS.Systems
 			PriorityQueue<VoronoiNode, int> open = new PriorityQueue<VoronoiNode, int>();
 
 			AddEntitySeeds(map, open);
-
 			ExpandVoronoi(map, open);
 		}
 

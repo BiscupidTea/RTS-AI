@@ -10,18 +10,11 @@ namespace CitosIALib.Pathfinding
 	{
 		public static List<uint> FindPath<CoordType>
 		(
-			uint startNode,
-			uint destinationNode,
-			GridGraphComponent graph,
-			TraversalType traversalType,
-			ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates,
-			ConcurrentDictionary<uint, NodeTypeComponent> nodeTypes,
-			ConcurrentDictionary<uint, NodeCostComponent> nodeCosts,
-			ConcurrentDictionary<uint, NodeNeighboursComponent> neighbours
+			uint startNode, uint destinationNode, GridGraphComponent graph, TraversalType traversalType,
+			ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates, ConcurrentDictionary<uint, NodeTypeComponent> nodeTypes,
+			ConcurrentDictionary<uint, NodeCostComponent> nodeCosts, ConcurrentDictionary<uint, NodeNeighboursComponent> neighbours
 		)
-			where CoordType : IEquatable<CoordType>,
-			ICoordType<float, CoordType>,
-			new()
+			where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 		{
 			Dictionary<uint, PathfinderNodeData> nodes =
 				new Dictionary<uint, PathfinderNodeData>();
