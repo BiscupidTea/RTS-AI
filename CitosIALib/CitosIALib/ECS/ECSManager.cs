@@ -20,6 +20,8 @@ namespace CitosIALib.ECS
 		
 		private readonly List<uint> entities;
 		private readonly ConcurrentDictionary<Type, object> components;
+		private readonly ConcurrentDictionary<Type, HashSet<uint>> componentEntities;
+		
 		private readonly ConcurrentDictionary<Type, (bool IsActive, ECSSystem System)> systems;
 
 		private readonly EventBus eventBus;
@@ -36,7 +38,10 @@ namespace CitosIALib.ECS
 			nextEntityId = 0;
 			
 			entities = new List<uint>();
+			
 			components = new ConcurrentDictionary<Type, object>();
+			componentEntities = new ConcurrentDictionary<Type, HashSet<uint>>();
+			
 			systems = new ConcurrentDictionary<Type, (bool, ECSSystem)>();
 
 			pendingDestroy = new ConcurrentQueue<uint>();
@@ -165,6 +170,14 @@ namespace CitosIALib.ECS
 
 				foreach (KeyValuePair<Type, object> pair in components)
 				{
+					if (componentEntities.TryGetValue(pair.Key, out HashSet<uint> entitySet))
+					{
+						lock (entitySet)
+						{
+							entitySet.Remove(entityId);
+						}
+					}
+
 					IDictionary dictionary = (IDictionary)pair.Value;
 					dictionary.Remove(entityId);
 				}
@@ -180,23 +193,40 @@ namespace CitosIALib.ECS
 			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
 			component.EntityOwnerID = entityID;
 			dict[entityID] = component;
+			
+			HashSet<uint> entitySet = componentEntities.GetOrAdd(type, _ => new HashSet<uint>());
 
+			lock (entitySet)
+			{
+				entitySet.Add(entityID);
+			}
+			
 			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
 		}
 		
-		public bool RemoveComponent<ComponentType>(uint entityID)
+		public void RemoveComponent<ComponentType>(uint entityID)
 			where ComponentType : ECSComponent
 		{
 			Type type = typeof(ComponentType);
 
 			if (!components.TryGetValue(type, out object dictObj))
 			{
-				return false;
+				return;
 			}
 
 			ConcurrentDictionary<uint, ComponentType> dict = (ConcurrentDictionary<uint, ComponentType>)dictObj;
 
-			return dict.TryRemove(entityID, out _);
+			dict.TryRemove(entityID, out _);
+
+			if (componentEntities.TryGetValue(type, out HashSet<uint> entitySet))
+			{
+				lock (entitySet)
+				{
+					entitySet.Remove(entityID);
+				}
+			}
+			
+			dict.TryRemove(entityID, out _);
 		}
 
 		public bool HasComponent<ComponentType>(uint entityID)
@@ -287,6 +317,56 @@ namespace CitosIALib.ECS
 			{
 				DestroyEntity(entitiesToDestroy[i]);
 			}
+		}
+		
+		public IEnumerable<uint> GetEntitiesWithComponents(params Type[] componentTypes)
+		{
+			if (componentTypes == null || componentTypes.Length == 0)
+			{
+				return Array.Empty<uint>();
+			}
+
+			List<HashSet<uint>> collections = new List<HashSet<uint>>();
+
+			foreach (Type componentType in componentTypes)
+			{
+				if (!componentEntities.TryGetValue(componentType, out HashSet<uint> entities))
+				{
+					return Array.Empty<uint>();
+				}
+
+				collections.Add(entities);
+			}
+
+			return GetCommonElements(collections.ToArray());
+		}
+		
+		public IEnumerable<uint> GetEntitiesWithoutComponent<ComponentType>() where ComponentType : ECSComponent
+		{
+			Type type = typeof(ComponentType);
+
+			foreach (uint entityId in entities)
+			{
+				if (!HasComponent<ComponentType>(entityId))
+				{
+					yield return entityId;
+				}
+			}
+		}
+
+		private IEnumerable<T> GetCommonElements<T>(params IEnumerable<T>[] collections)
+		{
+			if (collections == null || collections.Length == 0)
+				return new HashSet<T>();
+
+			HashSet<T> result = new HashSet<T>(collections[0]);
+
+			for (int i = 1; i < collections.Length; i++)
+			{
+				result.IntersectWith(collections[i]);
+			}
+
+			return result;
 		}
 	}
 }
