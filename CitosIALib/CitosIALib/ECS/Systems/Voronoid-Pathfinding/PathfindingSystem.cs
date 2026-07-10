@@ -103,7 +103,7 @@ namespace CitosIALib.ECS.Systems
 				}
 				else
 				{
-					fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
 					return;
 				}
 

@@ -16,13 +16,11 @@ namespace CitosIALib.Pathfinding
 		)
 			where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 		{
-			Dictionary<uint, PathfinderNodeData> nodes =
-				new Dictionary<uint, PathfinderNodeData>();
+			Dictionary<uint, PathfinderNodeData> nodes = new Dictionary<uint, PathfinderNodeData>();
 
 			foreach (uint nodeEntity in graph.Nodes)
 			{
-				PathfinderNodeData data =
-					new PathfinderNodeData();
+				PathfinderNodeData data = new PathfinderNodeData();
 
 				data.Parent = 0;
 				data.Cost = int.MaxValue;

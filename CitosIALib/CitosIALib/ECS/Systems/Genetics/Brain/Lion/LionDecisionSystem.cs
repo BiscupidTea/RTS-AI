@@ -66,7 +66,7 @@ namespace CitosIALib.ECS.Systems
 				uint entity() => pair;
 
 				AnimalBehaviourComponent CurrentBehaviour() => behaviourComponents[entity()];
-				FSMComponent CurrentFsm() => fsmComponents[entity()];
+				FSMComponent Fsm() => fsmComponents[entity()];
 				MovementComponent<CoordinateType> MovementComponent() => movementComponents[entity()];
 				LionSenseComponent LionSenseComponent() => lionSenseComponents[entity()];
 				BrainComponent BrainComponent() => brainComponents[entityThinkingComponents[entity()].Brains[(int)BrainType.FSM]];
@@ -93,7 +93,7 @@ namespace CitosIALib.ECS.Systems
 					MovementComponent().TargetId = LionSenseComponent().NearestCaravanEntity;
 				}
 
-				CurrentFsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
+				Fsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
 			});
 		}
 
