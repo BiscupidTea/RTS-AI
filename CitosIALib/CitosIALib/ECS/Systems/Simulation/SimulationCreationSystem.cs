@@ -139,8 +139,8 @@ namespace CitosIALib.ECS.Systems
 			SpeciesGenerationData rabbitGeneration = LoadGeneration(EntityType.Rabbit, simulation.RabbitGeneration);
 			SpeciesGenerationData lionGeneration = LoadGeneration(EntityType.Lion, simulation.LionGeneration);
 
-			//CreateSpecies(graphEntity, rabbitGeneration);
-			//CreateSpecies(graphEntity, lionGeneration);
+			CreateSpecies(graphEntity, rabbitGeneration);
+			CreateSpecies(graphEntity, lionGeneration);
 		}
 
 		private void CreateSpecies(uint graphEntity, SpeciesGenerationData generation)
