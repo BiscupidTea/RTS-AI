@@ -16,7 +16,9 @@ namespace CitosIALib.ECS
 
 		private readonly ParallelOptions parallelOptions;
 
-		private readonly ConcurrentDictionary<uint, ECSEntity> entities;
+		private uint nextEntityId;
+		
+		private readonly List<uint> entities;
 		private readonly ConcurrentDictionary<Type, object> components;
 		private readonly ConcurrentDictionary<Type, (bool IsActive, ECSSystem System)> systems;
 
@@ -31,7 +33,9 @@ namespace CitosIALib.ECS
 				MaxDegreeOfParallelism = maxThreads
 			};
 
-			entities = new ConcurrentDictionary<uint, ECSEntity>();
+			nextEntityId = 0;
+			
+			entities = new List<uint>();
 			components = new ConcurrentDictionary<Type, object>();
 			systems = new ConcurrentDictionary<Type, (bool, ECSSystem)>();
 
@@ -116,16 +120,15 @@ namespace CitosIALib.ECS
 
 		public uint CreateEntity()
 		{
-			ECSEntity entity = new ECSEntity();
-
-			entities.TryAdd(entity.GetID(), entity);
-			eventBus.Raise<EntityCreatedEvent>(entity.GetID());
-			return entity.GetID();
+			uint entityId = nextEntityId++;
+			entities.Add(entityId);
+			eventBus.Raise<EntityCreatedEvent>(entityId);
+			return entityId;
 		}
 
 		public bool EntityExists(uint entityId)
 		{
-			return entities.ContainsKey(entityId);
+			return entities.Contains(entityId);
 		}
 
 		public void DestroyEntity(uint entityId)
@@ -137,7 +140,7 @@ namespace CitosIALib.ECS
 		{
 			while (pendingDestroy.TryDequeue(out uint entityId))
 			{
-				if (!entities.TryRemove(entityId, out _))
+				if (!entities.Remove(entityId))
 				{
 					continue;
 				}
@@ -270,10 +273,8 @@ namespace CitosIALib.ECS
 		{
 			List<uint> entitiesToDestroy = new List<uint>();
 
-			foreach (KeyValuePair<uint, ECSEntity> pair in entities)
+			foreach (uint entityId in entities)
 			{
-				uint entityId = pair.Key;
-
 				if (HasComponent<PersistentComponent>(entityId))
 				{
 					continue;
