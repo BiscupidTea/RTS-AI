@@ -53,7 +53,7 @@ namespace CitosIALib.ECS.Systems
 			nodeTypeComponents = EcsManager.GetComponents<NodeTypeComponent>();
 			nodeCostComponents = EcsManager.GetComponents<NodeCostComponent>();
 			nodeNeighboursComponents = EcsManager.GetComponents<NodeNeighboursComponent>();
-			
+
 			foreach (KeyValuePair<uint, PathfindingComponent> pair in pathfindingComponents)
 			{
 				uint entity = pair.Key;
@@ -81,7 +81,7 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			foreach (uint entity in entitiesExecute)
+			Parallel.ForEach(entitiesExecute, entity =>
 			{
 				PathfindingComponent pathComp = pathfindingComponents[entity];
 				MovementComponent<CoordType> move = movementComponents[entity];
@@ -125,7 +125,7 @@ namespace CitosIALib.ECS.Systems
 				move.CurrentPathIndex = 0;
 
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToMove;
-			}
+			});
 		}
 
 		public override void PostExecute(float deltaTime)

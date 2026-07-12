@@ -10,7 +10,7 @@ namespace CitosIALib.ECS
 	{
 		private readonly ConcurrentQueue<ProfileEntry> frameProfile;
 
-		private const double SlowFrameThresholdMs = 33.3;
+		private const double SlowFrameThresholdMs = 450.0;
 		private const double SlowSystemThresholdMs = 10;
 		
 		private Stopwatch frameWatch;
