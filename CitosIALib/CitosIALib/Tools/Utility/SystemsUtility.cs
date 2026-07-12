@@ -93,14 +93,14 @@ namespace CitosIALib.Tools
 			Ecs.SetSystem<LionDecisionSystem>(state);
 			Ecs.SetSystem<LionInputSystem>(state);
 			Ecs.SetSystem<LionHuntSystem>(state);
-			//Ecs.SetSystem<LionSenseSystem>(state);
+			Ecs.SetSystem<LionSenseSystem>(state);
 
 			Ecs.SetSystem<RabbitDecisionSystem>(state);
 			Ecs.SetSystem<RabbitInputSystem>(state);
 			Ecs.SetSystem<RabbitEscapeRewardSystem>(state);
 			Ecs.SetSystem<RabbitEatSystem>(state);
 			Ecs.SetSystem<RabbitEscapeSystem>(state);
-			//Ecs.SetSystem<RabbitSenseSystem>(state);
+			Ecs.SetSystem<RabbitSenseSystem>(state);
 		}
 	}
 }

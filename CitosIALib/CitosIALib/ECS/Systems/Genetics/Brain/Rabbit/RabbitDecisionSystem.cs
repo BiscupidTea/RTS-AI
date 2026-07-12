@@ -10,7 +10,7 @@ namespace CitosIALib.ECS.Systems
 	public sealed class RabbitDecisionSystem : ECSSystem
 	{
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
+		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
 
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
 		private ConcurrentDictionary<uint, NeuralOutputComponent> outputComponents;
@@ -27,7 +27,7 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
-			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
 
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
 			outputComponents = EcsManager.GetComponents<NeuralOutputComponent>();
@@ -35,14 +35,9 @@ namespace CitosIALib.ECS.Systems
 			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
 
-			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			foreach (KeyValuePair<uint, RabbitSenseComponent> pair in rabbitSenseComponents)
 			{
 				uint entity = pair.Key;
-
-				if (entityTypesComponents[entity].EntityType != EntityType.Rabbit)
-				{
-					continue;
-				}
 
 				if (escapeStateComponents[entity].PendingEvaluation)
 				{
@@ -93,7 +88,7 @@ namespace CitosIALib.ECS.Systems
 		public override void PostExecute(float deltaTime)
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
+			rabbitSenseComponents = null;
 			brainComponents = null;
 			outputComponents = null;
 			fsmComponents = null;
@@ -106,7 +101,7 @@ namespace CitosIALib.ECS.Systems
 		public override void Dispose()
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
+			rabbitSenseComponents = null;
 			brainComponents = null;
 			outputComponents = null;
 			fsmComponents = null;

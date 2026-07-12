@@ -16,9 +16,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, ResourceReservationComponent> resourceReservationComponents;
 		private ConcurrentDictionary<uint, NodeBlockedComponent> nodeBlockedComponents;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -70,49 +68,46 @@ namespace CitosIALib.ECS.Systems
 
 				bool reserved = false;
 
-				lock (resource)
+				for (int i = 0; i < resource.Slots.Length; i++)
 				{
-					for (int i = 0; i < resource.Slots.Length; i++)
-					{
-						ReservationSlot slot = resource.Slots[i];
+					ReservationSlot slot = resource.Slots[i];
 
-						if (slot.WorkerId != 0)
+					if (slot.WorkerId != 0)
+					{
+						continue;
+					}
+
+					if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
+					{
+						if (blocked.IsBlocked)
 						{
 							continue;
 						}
-
-						if (nodeBlockedComponents.TryGetValue(slot.NodeId, out NodeBlockedComponent blocked))
-						{
-							if (blocked.IsBlocked)
-							{
-								continue;
-							}
-						}
-
-						slot.WorkerId = entity;
-
-						resource.Slots[i] = slot;
-
-						ResourceReservationComponent reservation;
-
-						if (!resourceReservationComponents.TryGetValue(entity, out reservation))
-						{
-							reservation = new ResourceReservationComponent();
-
-							EcsManager.AddComponent(entity, reservation);
-						}
-
-						reservation.ResourceId = resourceEntity;
-						gather.TargetResourceEntity = resourceEntity;
-
-						movement.TargetId = slot.NodeId;
-
-						fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
-
-						reserved = true;
-
-						break;
 					}
+
+					slot.WorkerId = entity;
+
+					resource.Slots[i] = slot;
+
+					ResourceReservationComponent reservation;
+
+					if (!resourceReservationComponents.TryGetValue(entity, out reservation))
+					{
+						reservation = new ResourceReservationComponent();
+
+						EcsManager.AddComponent(entity, reservation);
+					}
+
+					reservation.ResourceId = resourceEntity;
+					gather.TargetResourceEntity = resourceEntity;
+
+					movement.TargetId = slot.NodeId;
+
+					fsm.transitionTransitionsFlag = TransitionsFlags.ToPathing;
+
+					reserved = true;
+
+					break;
 				}
 
 				if (!reserved)
@@ -133,9 +128,7 @@ namespace CitosIALib.ECS.Systems
 			resourceReservationComponents = null;
 			nodeBlockedComponents = null;
 		}
-		
-		public override void Dispose()
-		{
-		}
+
+		public override void Dispose() { }
 	}
 }

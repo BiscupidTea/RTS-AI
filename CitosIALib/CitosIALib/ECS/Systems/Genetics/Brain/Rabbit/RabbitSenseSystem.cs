@@ -15,7 +15,14 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
-		public override void Initialize() { }
+		private IEnumerable<uint> lionEntities;
+		private IEnumerable<uint> deadTreeEntities;
+
+		public override void Initialize()
+		{
+			lionEntities = Array.Empty<uint>();
+			deadTreeEntities = Array.Empty<uint>();
+		}
 
 		public override void PreExecute(float deltaTime)
 		{
@@ -23,97 +30,69 @@ namespace CitosIALib.ECS.Systems
 			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
 
-			// lionEntities = EcsManager.Lions;
-			// deadTreeEntities = EcsManager.GetEntitiesByType(EntityType.DeadTree);
+			lionEntities = EcsManager.GetEntitiesWithComponents(typeof(LionSenseComponent));
+			deadTreeEntities = EcsManager.GetEntitiesByType(EntityType.DeadTree);
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			// Parallel.ForEach(rabbitSenseComponents, pair =>
-			// {
-			// 	if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> position))
-			// 	{
-			// 		return;
-			// 	}
-			//
-			// 	RabbitSenseComponent sense = pair.Value;
-			//
-			// 	uint nearestLion = GetNearestEntity(position, lionEntities, EntityType.Lion);
-			// 	uint nearestDeadTree = GetNearestEntity(position, deadTreeEntities, EntityType.DeadTree);
-			//
-			// 	sense.NearestLionDistanceNormalized = GetNormalizedDistance(position, nearestLion);
-			// 	sense.NearestDeadTreeDistanceNormalized = GetNormalizedDistance(position, nearestDeadTree);
-			//
-			// 	GetDirection(position, nearestLion, out sense.DirectionX, out sense.DirectionY);
-			// });
+			Parallel.ForEach(rabbitSenseComponents, pair =>
+			{
+				if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> position))
+				{
+					return;
+				}
+
+				RabbitSenseComponent sense = pair.Value;
+
+				uint nearestLion = GetNearestEntity(position, lionEntities, out float lionDistance);
+				uint nearestDeadTree = GetNearestEntity(position, deadTreeEntities, out float treeDistance);
+
+				sense.NearestLionDistanceNormalized = NormalizeDistance(lionDistance);
+				sense.NearestDeadTreeDistanceNormalized = NormalizeDistance(treeDistance);
+
+				GetDirection(position, nearestLion, out sense.DirectionX, out sense.DirectionY);
+			});
 		}
 
-		private uint GetNearestEntity(PositionComponent<CoordinateType> selfPosition, List<uint> entities, EntityType entityType)
+		private uint GetNearestEntity(PositionComponent<CoordinateType> selfPosition, IEnumerable<uint> entities, out float nearestDistance)
 		{
-			float nearestDistance = float.MaxValue;
+			float nearestDistanceSquared = MaxSenseDistance * MaxSenseDistance;
 			uint nearestEntity = 0;
 
-			foreach (uint entity in entities) { }
+			foreach (uint entity in entities)
+			{
+				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> targetPosition))
+				{
+					continue;
+				}
 
-			// for (int i = 0; i < entities; i++)
-			// {
-			// 	uint entity = entities[i];
-			//
-			// 	if (!IsValidTarget(entity, entityType))
-			// 	{
-			// 		continue;
-			// 	}
-			//
-			// 	if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> position))
-			// 	{
-			// 		continue;
-			// 	}
-			//
-			// 	float dx = selfPosition.Position.X - position.Position.X;
-			// 	float dy = selfPosition.Position.Y - position.Position.Y;
-			//
-			// 	float distance = dx * dx + dy * dy;
-			//
-			// 	if (distance < nearestDistance)
-			// 	{
-			// 		nearestDistance = distance;
-			// 		nearestEntity = entity;
-			// 	}
-			// }
+				float dx = selfPosition.Position.X - targetPosition.Position.X;
+				float dy = selfPosition.Position.Y - targetPosition.Position.Y;
+
+				float distanceSquared = dx * dx + dy * dy;
+
+				if (distanceSquared < nearestDistanceSquared)
+				{
+					nearestDistanceSquared = distanceSquared;
+					nearestEntity = entity;
+				}
+			}
+
+			nearestDistance = MathF.Sqrt(nearestDistanceSquared);
 
 			return nearestEntity;
 		}
 
-		private bool IsValidTarget(uint entity, EntityType entityType)
+
+		private float NormalizeDistance(float distance)
 		{
-			if (entityType != EntityType.Lion)
-			{
-				return true;
-			}
-
-			if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
-			{
-				return false;
-			}
-
-			return fitness.Alive;
-		}
-
-		private float GetNormalizedDistance(PositionComponent<CoordinateType> selfPosition, uint targetEntity)
-		{
-			if (targetEntity == 0)
+			if (distance >= MaxSenseDistance)
 			{
 				return 0f;
 			}
 
-			if (!positionComponents.TryGetValue(targetEntity, out PositionComponent<CoordinateType> targetPosition))
-			{
-				return 0f;
-			}
-
-			float distance = selfPosition.Position.DistanceTo(targetPosition.Position);
-
-			return 1f - MathF.Min(distance / MaxSenseDistance, 1f);
+			return 1f - (distance / MaxSenseDistance);
 		}
 
 		private void GetDirection(PositionComponent<CoordinateType> selfPosition, uint targetEntity, out float x, out float y)
@@ -142,6 +121,9 @@ namespace CitosIALib.ECS.Systems
 			positionComponents = null;
 			rabbitSenseComponents = null;
 			fitnessComponents = null;
+
+			lionEntities = null;
+			deadTreeEntities = null;
 		}
 
 		public override void Dispose()
@@ -149,6 +131,9 @@ namespace CitosIALib.ECS.Systems
 			positionComponents = null;
 			rabbitSenseComponents = null;
 			fitnessComponents = null;
+
+			lionEntities = null;
+			deadTreeEntities = null;
 		}
 	}
 }

@@ -9,7 +9,6 @@ namespace CitosIALib.ECS.Systems
 	public sealed class RabbitEscapeRewardSystem : ECSSystem
 	{
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
 		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
 
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
@@ -26,21 +25,15 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
-			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
 
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 
-			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			foreach (KeyValuePair<uint, RabbitSenseComponent> pair in rabbitSenseComponents)
 			{
 				uint entity = pair.Key;
-
-				if (entityTypesComponents[entity].EntityType != EntityType.Rabbit)
-				{
-					continue;
-				}
 				
 				if (!escapeStateComponents[entity].PendingEvaluation)
 				{
@@ -62,14 +55,17 @@ namespace CitosIALib.ECS.Systems
 				PositionComponent<CoordinateType> Position() => positionComponents[Entity()];
 				RabbitSenseComponent Sense() => rabbitSenseComponents[Entity()];
 
-				float currentThreat = Sense().NearestDeadTree;
+				float currentThreat = Sense().NearestLionDistanceNormalized;
 
 				float reward = 0f;
+				reward += EscapeState().PreviousThreat - currentThreat;
 
-				reward -= currentThreat * 0.2f;
-				reward += (EscapeState().PreviousThreat - currentThreat);
+				float dx = EscapeState().PreviousPosition.X - Position().Position.X;
+				float dy = EscapeState().PreviousPosition.Y - Position().Position.Y;
 
-				if (EscapeState().PreviousPosition.DistanceTo(Position().Position) < 0.01f)
+				float distanceSquared = dx * dx + dy * dy;
+
+				if (distanceSquared < 0.0001f)
 				{
 					reward -= 0.05f;
 				}
@@ -82,7 +78,6 @@ namespace CitosIALib.ECS.Systems
 		public override void PostExecute(float deltaTime)
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
 			rabbitSenseComponents = null;
 			fitnessComponents = null;
 			escapeStateComponents = null;
@@ -94,7 +89,6 @@ namespace CitosIALib.ECS.Systems
 		public override void Dispose()
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
 			rabbitSenseComponents = null;
 			fitnessComponents = null;
 			escapeStateComponents = null;

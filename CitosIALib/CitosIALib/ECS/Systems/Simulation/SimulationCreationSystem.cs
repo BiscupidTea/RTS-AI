@@ -236,7 +236,7 @@ namespace CitosIALib.ECS.Systems
 				{
 					case EntityType.Rabbit:
 						architectures[(int)BrainType.FSM] = new[] { 2, 3, 1 };
-						architectures[(int)BrainType.Escape] = new[] { 3, 4, 3 };
+						architectures[(int)BrainType.Escape] = new[] { 4, 4, 3 };
 						break;
 
 					case EntityType.Lion:

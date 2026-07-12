@@ -10,48 +10,58 @@ namespace CitosIALib.Pathfinding
 	{
 		public static List<uint> FindPath<CoordType>
 		(
-			uint startNode, uint destinationNode, GridGraphComponent graph, TraversalType traversalType,
-			ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates, ConcurrentDictionary<uint, NodeTypeComponent> nodeTypes,
-			ConcurrentDictionary<uint, NodeCostComponent> nodeCosts, ConcurrentDictionary<uint, NodeNeighboursComponent> neighbours
+			uint startNode, uint destinationNode, TraversalType traversalType,
+			ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates, 
+			ConcurrentDictionary<uint, NodeTypeComponent> nodeTypes,
+			ConcurrentDictionary<uint, NodeCostComponent> nodeCosts, 
+			ConcurrentDictionary<uint, NodeNeighboursComponent> neighbours
 		)
 			where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 		{
-			Dictionary<uint, PathfinderNodeData> nodes = new Dictionary<uint, PathfinderNodeData>();
-
-			foreach (uint nodeEntity in graph.Nodes)
+			if (!nodeTypes.TryGetValue(startNode, out NodeTypeComponent startType))
 			{
-				PathfinderNodeData data = new PathfinderNodeData();
-
-				data.Parent = 0;
-				data.Cost = int.MaxValue;
-				data.Heuristic = 0;
-
-				nodes[nodeEntity] = data;
+				return null;
 			}
 
-			List<uint> openList =
-				new List<uint>();
+			if (!nodeTypes.TryGetValue(destinationNode, out NodeTypeComponent destinationType))
+			{
+				return null;
+			}
 
-			HashSet<uint> closedList =
-				new HashSet<uint>();
+			if (TraversalRulesUtility.IsBlocked(traversalType, startType.NodeType))
+			{
+				return null;
+			}
 
-			PathfinderNodeData startData =
-				nodes[startNode];
+			if (TraversalRulesUtility.IsBlocked(traversalType, destinationType.NodeType))
+			{
+				return null;
+			}
 
+			Dictionary<uint, PathfinderNodeData> nodes = new Dictionary<uint, PathfinderNodeData>();
+
+			List<uint> openList = new List<uint>();
+			HashSet<uint> closedList = new HashSet<uint>();
+
+			PathfinderNodeData startData = new PathfinderNodeData();
+
+			startData.Parent = 0;
 			startData.Cost = 0;
-
-			startData.Heuristic =
-				Distance(
-					startNode,
-					destinationNode,
-					coordinates);
+			startData.Heuristic = Distance(startNode, destinationNode, coordinates);
 
 			nodes[startNode] = startData;
 
 			openList.Add(startNode);
-
+			int expandedNodes = 0;
+			int maxOpenList = 0;
 			while (openList.Count > 0)
 			{
+				if (openList.Count > maxOpenList)
+				{
+					maxOpenList = openList.Count;
+				}
+				
+				expandedNodes++;
 				uint currentNode =
 					openList[0];
 
@@ -59,43 +69,28 @@ namespace CitosIALib.Pathfinding
 
 				for (int i = 1; i < openList.Count; i++)
 				{
-					PathfinderNodeData currentData =
-						nodes[currentNode];
+					PathfinderNodeData currentData = nodes[currentNode];
+					PathfinderNodeData compareData = nodes[openList[i]];
 
-					PathfinderNodeData compareData =
-						nodes[openList[i]];
-
-					float currentScore =
-						currentData.Cost +
-						currentData.Heuristic;
-
-					float compareScore =
-						compareData.Cost +
-						compareData.Heuristic;
+					float currentScore = currentData.Cost + currentData.Heuristic;
+					float compareScore = compareData.Cost + compareData.Heuristic;
 
 					if (compareScore < currentScore)
 					{
-						currentNode =
-							openList[i];
-
+						currentNode = openList[i];
 						currentIndex = i;
 					}
 				}
 
 				openList.RemoveAt(currentIndex);
-
 				closedList.Add(currentNode);
 
 				if (currentNode == destinationNode)
 				{
-					return GeneratePath(
-						startNode,
-						destinationNode,
-						nodes);
+					return GeneratePath(startNode, destinationNode, nodes);
 				}
 
-				NodeNeighboursComponent neighbourComponent =
-					neighbours[currentNode];
+				NodeNeighboursComponent neighbourComponent = neighbours[currentNode];
 
 				foreach (uint neighbourNode in neighbourComponent.Neighbours)
 				{
@@ -104,98 +99,71 @@ namespace CitosIALib.Pathfinding
 						continue;
 					}
 
-					NodeTypeComponent nodeType =
-						nodeTypes[neighbourNode];
+					NodeTypeComponent nodeType = nodeTypes[neighbourNode];
 
-					if (TraversalRulesUtility.IsBlocked(
-						    traversalType,
-						    nodeType.NodeType))
+					if (TraversalRulesUtility.IsBlocked(traversalType, nodeType.NodeType))
 					{
 						continue;
 					}
 
-					NodeCostComponent nodeCost =
-						nodeCosts[neighbourNode];
+					NodeCostComponent nodeCost = nodeCosts[neighbourNode];
+					int newCost = nodes[currentNode].Cost + nodeCost.Cost;
 
-					int newCost =
-						nodes[currentNode].Cost +
-						nodeCost.Cost;
+					PathfinderNodeData neighbourData;
 
-					PathfinderNodeData neighbourData =
-						nodes[neighbourNode];
+					if (!nodes.TryGetValue(neighbourNode, out neighbourData))
+					{
+						neighbourData = new PathfinderNodeData();
+
+						neighbourData.Parent = 0;
+						neighbourData.Cost = int.MaxValue;
+						neighbourData.Heuristic = 0;
+
+						nodes[neighbourNode] = neighbourData;
+					}
 
 					if (newCost < neighbourData.Cost)
 					{
-						neighbourData.Parent =
-							currentNode;
-
-						neighbourData.Cost =
-							newCost;
-
-						neighbourData.Heuristic =
-							Distance(
-								neighbourNode,
-								destinationNode,
-								coordinates);
-
-						nodes[neighbourNode] =
-							neighbourData;
+						neighbourData.Parent = currentNode;
+						neighbourData.Cost = newCost;
+						neighbourData.Heuristic = Distance(neighbourNode, destinationNode, coordinates);
+						nodes[neighbourNode] = neighbourData;
 
 						if (!openList.Contains(neighbourNode))
 						{
 							openList.Add(neighbourNode);
 						}
 					}
+
 				}
 			}
-
+			
+			Log.LogMessage($"Expanded nodes: {expandedNodes}");
+			Log.LogMessage($"Max open list: {maxOpenList}");
 			return null;
 		}
 
-		private static float Distance<CoordType>
-		(
-			uint a,
-			uint b,
-			ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates
-		)
-			where CoordType : IEquatable<CoordType>,
-			ICoordType<float, CoordType>,
-			new()
+		private static float Distance<CoordType>(uint a, uint b, ConcurrentDictionary<uint, NodeCoordinateComponent<CoordType>> coordinates)
+			where CoordType : IEquatable<CoordType>, ICoordType<float, CoordType>, new()
 		{
-			CoordType coordA =
-				coordinates[a].Coordinate;
+			CoordType coordA = coordinates[a].Coordinate;
+			CoordType coordB = coordinates[b].Coordinate;
 
-			CoordType coordB =
-				coordinates[b].Coordinate;
-
-			float dx =
-				Math.Abs(coordA.X - coordB.X);
-
-			float dy =
-				Math.Abs(coordA.Y - coordB.Y);
+			float dx = Math.Abs(coordA.X - coordB.X);
+			float dy = Math.Abs(coordA.Y - coordB.Y);
 
 			return dx + dy;
 		}
 
-		private static List<uint> GeneratePath
-		(
-			uint startNode,
-			uint goalNode,
-			Dictionary<uint, PathfinderNodeData> nodes
-		)
+		private static List<uint> GeneratePath(uint startNode, uint goalNode, Dictionary<uint, PathfinderNodeData> nodes)
 		{
-			List<uint> path =
-				new List<uint>();
-
-			uint currentNode =
-				goalNode;
+			List<uint> path = new List<uint>();
+			uint currentNode = goalNode;
 
 			while (currentNode != startNode)
 			{
 				path.Add(currentNode);
-
-				currentNode =
-					nodes[currentNode].Parent;
+				currentNode = nodes[currentNode].Parent;
 			}
 
 			path.Reverse();

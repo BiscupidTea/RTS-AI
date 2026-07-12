@@ -57,12 +57,13 @@ namespace CitosIALib.ECS.Systems
 				NeuralInputComponent FsmInput() => inputComponents[FsmBrain().EntityOwnerID];
 				NeuralInputComponent EscapeInput() => inputComponents[EscapeBrain().EntityOwnerID];
 
-				FsmInput().Values[0] = Sense().NearestDeadTree;
-				FsmInput().Values[1] = Sense().NearestLion;
+				FsmInput().Values[0] = Sense().NearestDeadTreeDistanceNormalized;
+				FsmInput().Values[1] = Sense().NearestLionDistanceNormalized;
 
-				EscapeInput().Values[0] = Sense().DirectionX;
-				EscapeInput().Values[1] = Sense().DirectionY;
-				EscapeInput().Values[2] = Sense().NearestDeadTree;
+				EscapeInput().Values[0] = -Sense().DirectionX;
+				EscapeInput().Values[1] = -Sense().DirectionY;
+				EscapeInput().Values[2] = Sense().NearestLionDistanceNormalized;
+				EscapeInput().Values[3] = Sense().NearestDeadTreeDistanceNormalized;
 			});
 		}
 

@@ -12,7 +12,6 @@ namespace CitosIALib.ECS.Systems
 	public sealed class RabbitEscapeSystem : ECSSystem
 	{
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
 		private ConcurrentDictionary<uint, RabbitSenseComponent> rabbitSenseComponents;
 
 		private ConcurrentDictionary<uint, BrainComponent> brainComponents;
@@ -34,7 +33,6 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
-			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			rabbitSenseComponents = EcsManager.GetComponents<RabbitSenseComponent>();
 
 			brainComponents = EcsManager.GetComponents<BrainComponent>();
@@ -47,17 +45,11 @@ namespace CitosIALib.ECS.Systems
 
 			escapeStateComponents = EcsManager.GetComponents<EscapeStateComponent<CoordinateType>>();
 
-			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+			foreach (KeyValuePair<uint, RabbitSenseComponent> pair in rabbitSenseComponents)
 			{
 				uint entity = pair.Key;
-
-				EntityTypeComponent entityType() => entityTypesComponents[entity];
+				
 				FSMComponent fsm() => fsmComponents[entity];
-
-				if (entityType().EntityType != EntityType.Rabbit)
-				{
-					continue;
-				}
 
 				if (fsm().currentBehaviour != Behaviours.Escape || fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
@@ -125,7 +117,7 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				state().PreviousPosition = position().Position;
-				state().PreviousThreat = sense().NearestLion;
+				state().PreviousThreat = sense().NearestLionDistanceNormalized;
 				state().PendingEvaluation = true;
 
 				movement().TargetId = targetNode;
@@ -136,7 +128,6 @@ namespace CitosIALib.ECS.Systems
 		public override void PostExecute(float deltaTime)
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
 			rabbitSenseComponents = null;
 			brainComponents = null;
 			outputComponents = null;
@@ -151,7 +142,6 @@ namespace CitosIALib.ECS.Systems
 		public override void Dispose()
 		{
 			entityThinkingComponents = null;
-			entityTypesComponents = null;
 			rabbitSenseComponents = null;
 			brainComponents = null;
 			outputComponents = null;

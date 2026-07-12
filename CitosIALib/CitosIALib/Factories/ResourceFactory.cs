@@ -21,8 +21,7 @@ namespace CitosIALib.Factories
 
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			List<ReservationSlot> slots =
-				ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
+			List<ReservationSlot> slots = ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Wood, true));
 			ecs.AddComponent(entity, EcsEntityComponent.ResourceSource(EcsEntityComponent.Slots(slots)));
@@ -59,8 +58,7 @@ namespace CitosIALib.Factories
 
 			GridGraphComponent graph = ecs.GetComponent<GridGraphComponent>(graphEntity);
 
-			List<ReservationSlot> slots =
-				ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
+			List<ReservationSlot> slots = ResourceUtility.CreateResourceSlots(ecs, graph, x, y);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Seed(VoronoiGroup.Gold, true));
 			ecs.AddComponent(entity, EcsEntityComponent.ResourceSource(EcsEntityComponent.Slots(slots)));

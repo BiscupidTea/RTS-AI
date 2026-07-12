@@ -11,45 +11,39 @@ namespace CitosIALib.Tools
 				return 0;
 			}
 
-			lock (fromInventory)
+			int available = GetCurrentAmount(fromInventory, resourceType);
+
+			if (available <= 0)
 			{
-				lock (toInventory)
-				{
-					int available = GetCurrentAmount(fromInventory, resourceType);
-
-					if (available <= 0)
-					{
-						return 0;
-					}
-
-					int targetCapacity = GetMaxAmount(toInventory, resourceType);
-					int targetCurrent = GetCurrentAmount(toInventory, resourceType);
-
-					int freeSpace = targetCapacity - targetCurrent;
-
-					if (freeSpace <= 0)
-					{
-						return 0;
-					}
-
-					int transferAmount = amount;
-
-					if (transferAmount > available)
-					{
-						transferAmount = available;
-					}
-
-					if (transferAmount > freeSpace)
-					{
-						transferAmount = freeSpace;
-					}
-
-					AddResource(fromInventory, resourceType, -transferAmount);
-					AddResource(toInventory, resourceType, transferAmount);
-
-					return transferAmount;
-				}
+				return 0;
 			}
+
+			int targetCapacity = GetMaxAmount(toInventory, resourceType);
+			int targetCurrent = GetCurrentAmount(toInventory, resourceType);
+
+			int freeSpace = targetCapacity - targetCurrent;
+
+			if (freeSpace <= 0)
+			{
+				return 0;
+			}
+
+			int transferAmount = amount;
+
+			if (transferAmount > available)
+			{
+				transferAmount = available;
+			}
+
+			if (transferAmount > freeSpace)
+			{
+				transferAmount = freeSpace;
+			}
+
+			AddResource(fromInventory, resourceType, -transferAmount);
+			AddResource(toInventory, resourceType, transferAmount);
+
+			return transferAmount;
 		}
 
 		public static int TransferAll(InventoryComponent fromInventory, InventoryComponent toInventory, ResourceType resourceType)

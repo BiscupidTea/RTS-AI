@@ -47,7 +47,7 @@ public class SimulationUI : MonoBehaviour
 
 		DrawDebugUI();
 		DrawSelectedEntityStats();
-		DrawControlsUI();
+		//DrawControlsUI();
 	}
 
 	private void DrawSettingsUI()
@@ -237,28 +237,34 @@ public class SimulationUI : MonoBehaviour
 	{
 		GUILayout.Label(label);
 
+		if (generations.Count == 0)
+		{
+			GUILayout.BeginHorizontal();
+
+			GUILayout.Label("New Generation");
+
+			GUILayout.EndHorizontal();
+
+			selectedGeneration = 0;
+			index = -1;
+			return;
+		}
+
 		GUILayout.BeginHorizontal();
 
 		if (GUILayout.Button("<", GUILayout.Width(30)))
 		{
-			if (generations.Count == 0)
-			{
-				selectedGeneration = 0;
-			}
-			else
-			{
-				index--;
+			index--;
 
-				if (index < -1)
-				{
-					index = generations.Count - 1;
-				}
+			if (index < -1)
+			{
+				index = generations.Count - 1;
 			}
 		}
 
 		if (index == -1)
 		{
-			GUILayout.Label("Start from 0");
+			GUILayout.Label("New Generation");
 			selectedGeneration = 0;
 		}
 		else
@@ -269,18 +275,11 @@ public class SimulationUI : MonoBehaviour
 
 		if (GUILayout.Button(">", GUILayout.Width(30)))
 		{
-			if (generations.Count == 0)
-			{
-				selectedGeneration = 0;
-			}
-			else
-			{
-				index++;
+			index++;
 
-				if (index >= generations.Count)
-				{
-					index = -1;
-				}
+			if (index >= generations.Count)
+			{
+				index = -1;
 			}
 		}
 

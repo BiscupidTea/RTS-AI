@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
@@ -11,22 +13,20 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
-		
+
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
-		
+
 		private ConcurrentDictionary<uint, BuilderComponent> builderComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, ConstructionProgressComponent> constructionProgressComponents;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
 			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
 			jobComponents = EcsManager.GetComponents<JobComponent>();
-			voronoiRequestComponents =  EcsManager.GetComponents<VoronoiRequestComponent>();
+			voronoiRequestComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			builderComponents = EcsManager.GetComponents<BuilderComponent>();
@@ -36,82 +36,59 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityTypeComponents, pair =>
+			Parallel.ForEach(EcsManager.GetEntitiesWithComponents(typeof(BuilderComponent)), pair =>
 			{
-				uint entity = pair.Key;
+				uint entity = pair;
 
-				if (pair.Value.EntityType != EntityType.Builder)
-				{
-					return;
-				}
-
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
-				{
-					return;
-				}
-
-				if (!jobComponents.TryGetValue(entity, out JobComponent job))
-				{
-					return;
-				}
-
-				if (!builderComponents.TryGetValue(entity, out BuilderComponent builder))
-				{
-					return;
-				}
-
-				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+				if (entityTypeComponents[entity].EntityType != EntityType.Builder)
 				{
 					return;
 				}
 				
-				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
+				FSMComponent Fsm() => fsmComponents[entity];
+				JobComponent Job() => jobComponents[entity];
+				BuilderComponent Builder() => builderComponents[entity];
+				InventoryComponent Inventory() => inventoryComponents[entity];
+				VoronoiRequestComponent Request() => voronoiRequestComponents[entity];
+
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-				
-				if (job.CurrentAction == JobType.Refuge)
-				{
-					return;
-				}
-				
-				HandleNoJob(fsm, job, request);
-				
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				if (Job().CurrentAction == JobType.Refuge)
 				{
 					return;
 				}
 				
-				HandleSearchConstruction(fsm, builder);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				HandleNoJob(Fsm(), Job(), Request());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				HandleCompletedConstruction(fsm, job, builder);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				HandleSearchConstruction(Fsm(), Builder());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				HandleStrike(fsm, builder, inventory);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
+				HandleCompletedConstruction(Fsm(), Job(), Builder());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				HandleMoveToConstruction(entity, fsm, builder);
+				HandleStrike(Fsm(), Builder(), Inventory());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
+				{
+					return;
+				}
+
+				HandleMoveToConstruction(entity, Fsm(), Builder());
 			});
 		}
-		
+
 		private void HandleNoJob(FSMComponent fsm, JobComponent job, VoronoiRequestComponent request)
 		{
 			if (fsm.currentBehaviour != Behaviours.Idle)
@@ -252,8 +229,6 @@ namespace CitosIALib.ECS.Systems
 			constructionProgressComponents = null;
 		}
 
-		public override void Dispose()
-		{
-		}
+		public override void Dispose() { }
 	}
 }

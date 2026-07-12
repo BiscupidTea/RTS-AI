@@ -3,33 +3,30 @@ using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
-using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
 	public class VillagerDecisionSystem : ECSSystem
 	{
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypeComponents;
 		private ConcurrentDictionary<uint, JobComponent> jobComponents;
 		private ConcurrentDictionary<uint, VoronoiRequestComponent> voronoiRequestComponents;
-		
+
 		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
-		
+
 		private ConcurrentDictionary<uint, GatherComponent> gatherComponents;
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, TransferResourcesComponent> transferResourcesComponents;
 
-		public override void Initialize()
-		{
-		}
+		public override void Initialize() { }
 
 		public override void PreExecute(float deltaTime)
 		{
-			entityTypeComponents = EcsManager.GetComponents<EntityTypeComponent>();
-			fsmComponents = EcsManager.GetComponents<FSMComponent>();
-			voronoiRequestComponents =  EcsManager.GetComponents<VoronoiRequestComponent>();
-			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 			jobComponents = EcsManager.GetComponents<JobComponent>();
+			voronoiRequestComponents = EcsManager.GetComponents<VoronoiRequestComponent>();
+
+			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
+
+			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 			gatherComponents = EcsManager.GetComponents<GatherComponent>();
 			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
 			transferResourcesComponents = EcsManager.GetComponents<TransferResourcesComponent>();
@@ -37,79 +34,54 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
-			Parallel.ForEach(entityTypeComponents, pair =>
+			Parallel.ForEach(gatherComponents, pair =>
 			{
 				uint entity = pair.Key;
 
-				if (pair.Value.EntityType != EntityType.Villager)
+				FSMComponent Fsm() => fsmComponents[entity];
+				JobComponent Job() => jobComponents[entity];
+				GatherComponent Gather() => gatherComponents[entity];
+				InventoryComponent Inventory() => inventoryComponents[entity];
+				TransferResourcesComponent Transfer() => transferResourcesComponents[entity];
+				VoronoiRequestComponent Request() => voronoiRequestComponents[entity];
+
+
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm))
+				if (Job().CurrentAction == JobType.Refuge)
 				{
 					return;
 				}
 
-				if (!jobComponents.TryGetValue(entity, out JobComponent job))
+
+				HandleNoJob(Fsm(), Job(), Request());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!gatherComponents.TryGetValue(entity, out GatherComponent gather))
+
+				HandleDepositCompleted(Fsm(), Job(), Transfer());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+
+				HandleStrike(Fsm(), Inventory());
+				if (Fsm().transitionTransitionsFlag != TransitionsFlags.None)
 				{
 					return;
 				}
 
-				if (!transferResourcesComponents.TryGetValue(entity, out TransferResourcesComponent transferResources))
-				{
-					return;
-				}
-				
-				if (!voronoiRequestComponents.TryGetValue(entity, out VoronoiRequestComponent request))
-				{
-					return;
-				}
 
-				if (job.CurrentAction == JobType.Refuge)
-				{
-					return;
-				}
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				HandleStrike(fsm, inventory);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				HandleDepositCompleted(fsm, job, transferResources);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				HandleMovementDecision(entity, fsm, job, gather);
-
-				if (fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					return;
-				}
-
-				HandleNoJob(fsm, job, request);
+				HandleMove(Fsm(), Job(), Gather(), entity);
 			});
 		}
+
 
 		private void HandleNoJob(FSMComponent fsm, JobComponent job, VoronoiRequestComponent request)
 		{
@@ -118,42 +90,48 @@ namespace CitosIALib.ECS.Systems
 				return;
 			}
 
-			if (job.CurrentAction == JobType.None && job.Profession != JobType.None)
-			{
-				job.CurrentAction = job.Profession;
-
-				switch (job.Profession)
-				{
-					case JobType.ChopWood:
-						request.Group = VoronoiGroup.Wood;
-						break;
-
-					case JobType.MineGold:
-						request.Group = VoronoiGroup.Gold;
-						break;
-
-					case JobType.Fish:
-						request.Group = VoronoiGroup.Food;
-						break;
-				}
-
-				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
-			}
-		}
-
-		private void HandleStrike(FSMComponent fsm, InventoryComponent inventory)
-		{
-			if (fsm.currentBehaviour != Behaviours.Strike || inventory.Food <= 0)
+			if (job.CurrentAction != JobType.None)
 			{
 				return;
 			}
 
-			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+			job.CurrentAction = job.Profession;
+
+			switch (job.Profession)
+			{
+				case JobType.ChopWood:
+					request.Group = VoronoiGroup.Wood;
+					break;
+
+				case JobType.MineGold:
+					request.Group = VoronoiGroup.Gold;
+					break;
+
+				case JobType.Fish:
+					request.Group = VoronoiGroup.Food;
+					break;
+
+				default:
+					return;
+			}
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
-		private void HandleDepositCompleted(FSMComponent fsm, JobComponent job, TransferResourcesComponent transferResources)
+
+		private void HandleDepositCompleted(FSMComponent fsm, JobComponent job, TransferResourcesComponent transfer)
 		{
-			if (fsm.currentBehaviour != Behaviours.Idle || job.CurrentAction != JobType.DepositResources || !transferResources.Completed)
+			if (fsm.currentBehaviour != Behaviours.Idle)
+			{
+				return;
+			}
+
+			if (job.CurrentAction != JobType.DepositResources)
+			{
+				return;
+			}
+
+			if (!transfer.Completed)
 			{
 				return;
 			}
@@ -162,45 +140,70 @@ namespace CitosIALib.ECS.Systems
 			fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 		}
 
-		private void HandleMovementDecision(uint entity, FSMComponent fsm, JobComponent job, GatherComponent gather)
+
+		private void HandleStrike(FSMComponent fsm, InventoryComponent inventory)
+		{
+			if (fsm.currentBehaviour != Behaviours.Strike)
+			{
+				return;
+			}
+
+			if (inventory.Food <= 0)
+			{
+				return;
+			}
+
+			fsm.transitionTransitionsFlag = TransitionsFlags.ToIdle;
+		}
+
+
+		private void HandleMove(FSMComponent fsm, JobComponent job, GatherComponent gather, uint entity)
 		{
 			if (fsm.currentBehaviour != Behaviours.Idle)
 			{
 				return;
 			}
 
-			if (job.CurrentAction != JobType.DepositResources && !IsGatherJob(job.CurrentAction))
+			if (!IsGatherJob(job.CurrentAction) && job.CurrentAction != JobType.DepositResources)
 			{
 				return;
 			}
 
-			uint targetId = job.CurrentAction == JobType.DepositResources ? job.TownCenter : gather.TargetResourceEntity;
+			uint target = job.CurrentAction == JobType.DepositResources ? job.TownCenter : gather.TargetResourceEntity;
 
-			if (!positionComponents.TryGetValue(targetId, out PositionComponent<CoordinateType> objectivePosition))
+
+			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> self))
+			{
+				return;
+			}
+
+			if (!positionComponents.TryGetValue(target, out PositionComponent<CoordinateType> objective))
 			{
 				fsm.transitionTransitionsFlag = TransitionsFlags.ToSearch;
 				return;
 			}
 
-			if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordinateType> entityPosition))
-			{
-				return;
-			}
+			float distance = self.Position.DistanceTo(objective.Position);
 
-			float distance = entityPosition.Position.DistanceTo(objectivePosition.Position);
 			if (distance > 1f)
 			{
 				return;
 			}
 
-			fsm.transitionTransitionsFlag = job.CurrentAction == JobType.DepositResources
-				? TransitionsFlags.ToTransferResources
-				: TransitionsFlags.ToCollectResources;
+			if (job.CurrentAction == JobType.DepositResources)
+			{
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToTransferResources;
+			}
+			else
+			{
+				fsm.transitionTransitionsFlag = TransitionsFlags.ToCollectResources;
+			}
 		}
 
-		private bool IsGatherJob(JobType jobType)
+
+		private bool IsGatherJob(JobType job)
 		{
-			switch (jobType)
+			switch (job)
 			{
 				case JobType.ChopWood:
 				case JobType.MineGold:
@@ -211,20 +214,28 @@ namespace CitosIALib.ECS.Systems
 			return false;
 		}
 
+
 		public override void PostExecute(float deltaTime)
 		{
-			entityTypeComponents = null;
-			fsmComponents = null;
 			jobComponents = null;
+			voronoiRequestComponents = null;
 			positionComponents = null;
+			fsmComponents = null;
 			gatherComponents = null;
 			inventoryComponents = null;
 			transferResourcesComponents = null;
-			voronoiRequestComponents = null;
 		}
+
 
 		public override void Dispose()
 		{
+			jobComponents = null;
+			voronoiRequestComponents = null;
+			positionComponents = null;
+			fsmComponents = null;
+			gatherComponents = null;
+			inventoryComponents = null;
+			transferResourcesComponents = null;
 		}
 	}
 }

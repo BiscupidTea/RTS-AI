@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
 
@@ -15,13 +16,13 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
-		private List<uint> rabbitEntities;
-		private List<uint> caravanEntities;
+		private IEnumerable<uint> rabbitEntities;
+		private IEnumerable<uint> caravanEntities;
 
 		public override void Initialize()
 		{
-			rabbitEntities = new List<uint>();
-			caravanEntities = new List<uint>();
+			rabbitEntities = Array.Empty<uint>();
+			caravanEntities = Array.Empty<uint>();
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -31,38 +32,36 @@ namespace CitosIALib.ECS.Systems
 			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
 			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
 
-			// rabbitEntities = EcsManager.GetEntitiesByType(EntityType.Rabbit);
-			// caravanEntities = EcsManager.GetEntitiesByType(EntityType.Caravan);
+			rabbitEntities = EcsManager.GetEntitiesWithComponents(typeof(RabbitSenseComponent));
+			caravanEntities = EcsManager.GetEntitiesWithComponents(typeof(CaravanComponent));
 		}
 
 		public override void Execute(float deltaTime)
 		{
-			// Parallel.ForEach(lionSenseComponents, pair =>
-			// {
-			// 	if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> position))
-			// 	{
-			// 		return;
-			// 	}
-			//
-			// 	LionSenseComponent sense = pair.Value;
-			//
-			// 	sense.NearestRabbitEntity = GetNearestEntity(position, rabbitEntities, EntityType.Rabbit);
-			// 	sense.NearestCaravanEntity = GetNearestEntity(position, caravanEntities, EntityType.Caravan);
-			//
-			// 	sense.NearestRabbit = GetNormalizedDistance(position, sense.NearestRabbitEntity);
-			// 	sense.NearestCaravan = GetNormalizedDistance(position, sense.NearestCaravanEntity);
-			// });
+			Parallel.ForEach(lionSenseComponents, pair =>
+			{
+				if (!positionComponents.TryGetValue(pair.Key, out PositionComponent<CoordinateType> position))
+				{
+					return;
+				}
+			
+				LionSenseComponent sense = pair.Value;
+			
+				sense.NearestRabbitEntity = GetNearestEntity(position, rabbitEntities, EntityType.Rabbit);
+				sense.NearestCaravanEntity = GetNearestEntity(position, caravanEntities, EntityType.Caravan);
+			
+				sense.NearestRabbit = GetNormalizedDistance(position, sense.NearestRabbitEntity);
+				sense.NearestCaravan = GetNormalizedDistance(position, sense.NearestCaravanEntity);
+			});
 		}
 
-		private uint GetNearestEntity(PositionComponent<CoordinateType> selfPosition, List<uint> entities, EntityType entityType)
+		private uint GetNearestEntity(PositionComponent<CoordinateType> selfPosition, IEnumerable<uint> entities, EntityType entityType)
 		{
 			float nearestDistance = float.MaxValue;
 			uint nearestEntity = 0;
 
-			for (int i = 0; i < entities.Count; i++)
+			foreach (uint entity in entities)
 			{
-				uint entity = entities[i];
-
 				if (!IsValidTarget(entity, entityType))
 				{
 					continue;
@@ -138,8 +137,8 @@ namespace CitosIALib.ECS.Systems
 			inventoryComponents = null;
 			fitnessComponents = null;
 
-			rabbitEntities.Clear();
-			caravanEntities.Clear();
+			rabbitEntities = null;
+			caravanEntities = null;
 		}
 
 		public override void Dispose()
