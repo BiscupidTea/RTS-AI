@@ -29,7 +29,7 @@ namespace CitosIALib.ECS
 
 		private readonly ConcurrentQueue<uint> pendingDestroy;
 		private readonly ECSDiagnostics diagnostics;
-		
+
 		public ECSManager(int maxThreads, ECSDiagnostics diagnostics = null)
 		{
 			this.diagnostics = diagnostics;
@@ -112,7 +112,7 @@ namespace CitosIALib.ECS
 
 				ExecuteSystem(system.System, "PreExecute", () => system.System.PreExecute(deltaTime));
 			});
-			
+
 			Parallel.ForEach(systems.Values, parallelOptions, system =>
 			{
 				if (!system.IsActive)
@@ -132,11 +132,11 @@ namespace CitosIALib.ECS
 
 				ExecuteSystem(system.System, "PostExecute", () => system.System.PostExecute(deltaTime));
 			});
-			
+
 			ProcessPendingDestroy();
 			diagnostics?.EndFrame();
 		}
-		
+
 		private void ExecuteSystem(ECSSystem system, string phase, Action action)
 		{
 			if (diagnostics != null)
@@ -198,7 +198,10 @@ namespace CitosIALib.ECS
 				{
 					if (componentEntities.TryGetValue(pair.Key, out HashSet<uint> entitySet))
 					{
-						entitySet.Remove(entityId);
+						lock (entitySet)
+						{
+							entitySet.Remove(entityId);
+						}
 					}
 
 					IDictionary dictionary = (IDictionary)pair.Value;
@@ -218,7 +221,11 @@ namespace CitosIALib.ECS
 			dict[entityID] = component;
 
 			HashSet<uint> entitySet = componentEntities.GetOrAdd(type, _ => new HashSet<uint>());
+
+			lock (entitySet)
+			{
 				entitySet.Add(entityID);
+			}
 
 			eventBus.Raise<ComponentAddedEvent<ComponentType>>(entityID, component);
 		}
@@ -239,7 +246,10 @@ namespace CitosIALib.ECS
 
 			if (componentEntities.TryGetValue(type, out HashSet<uint> entitySet))
 			{
+				lock (entitySet)
+				{
 					entitySet.Remove(entityID);
+				}
 			}
 
 			dict.TryRemove(entityID, out _);

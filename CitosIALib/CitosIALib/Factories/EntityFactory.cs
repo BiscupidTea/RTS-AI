@@ -60,7 +60,7 @@ namespace CitosIALib.Factories
 				return entity;
 			}
 
-			AddHumanoidMovement(ecs, entity, 10f);
+			AddHumanoidMovement(ecs, entity, 14f);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
