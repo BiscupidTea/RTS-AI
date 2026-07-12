@@ -24,7 +24,12 @@ namespace CitosIALib.Base
 		public Simulation(string savePath, int seed = 12345)
 		{
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
-			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(4));
+			
+			int threads = Math.Max(1, Environment.ProcessorCount - 2);
+			ECSDiagnostics diagnostics = new ECSDiagnostics();
+			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(8, diagnostics));
+			//ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(threads));
+			
 			ServiceProvider.Instance.AddService<SaveSystem>(new SaveSystem(savePath));
 			ServiceProvider.Instance.AddService<RandomService>(new RandomService(seed));
 
