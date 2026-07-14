@@ -116,6 +116,18 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
+				if (map == null)
+				{
+					Log.LogMessage("Map is NULL");
+					return;
+				}
+
+				if (map.Owners == null)
+				{
+					Log.LogMessage("Map Owners is NULL");
+					return;
+				}
+				
 				int index = GraphUtility.SearchNearNodeIndex(gridGraphComponent, position.Position.X, position.Position.Y);
 
 				if (index < 0 || index >= map.Owners.Length)

@@ -8,7 +8,8 @@ namespace CitosIALib.Tools
 {
 	public static class EvolutionUtility
 	{
-		public static SpeciesGenerationData Evolve( List<AnimalCandidate> population, SpeciesGenerationData previousGeneration, SpeciesGenerationData rescueGeneration, float[] fitnessHistory, int populationSize, int eliteCount)
+		public static SpeciesGenerationData Evolve(List<AnimalCandidate> population, SpeciesGenerationData previousGeneration,
+			SpeciesGenerationData rescueGeneration, float[] fitnessHistory, int populationSize, int eliteCount)
 		{
 			Random random = ServiceProvider.Instance.GetService<RandomService>().Random;
 
@@ -32,7 +33,8 @@ namespace CitosIALib.Tools
 			return BuildGeneration(previousGeneration, population, animals);
 		}
 
-		private static SpeciesGenerationData HandleExtinction(Random random,SpeciesGenerationData rescueGeneration, int populationSize, int currentGeneration)
+		private static SpeciesGenerationData HandleExtinction(Random random, SpeciesGenerationData rescueGeneration, int populationSize,
+			int currentGeneration)
 		{
 			SpeciesGenerationData newGeneration = new SpeciesGenerationData();
 
@@ -54,9 +56,9 @@ namespace CitosIALib.Tools
 
 				SavedAnimal parentB = rescueGeneration.Animals[random.Next(rescueGeneration.Animals.Length)];
 
-				SavedAnimal child = Crossover(random,parentA, parentB);
+				SavedAnimal child = Crossover(random, parentA, parentB);
 
-				Mutate(random,child, newGeneration.MutationRate, newGeneration.MutationStrength);
+				Mutate(random, child, newGeneration.MutationRate, newGeneration.MutationStrength);
 
 				animals.Add(child);
 			}
@@ -94,7 +96,7 @@ namespace CitosIALib.Tools
 			return maxFitness - minFitness <= stagnationThreshold;
 		}
 
-		private static SpeciesGenerationData GrowArchitectures(Random random,SpeciesGenerationData generation)
+		private static SpeciesGenerationData GrowArchitectures(Random random, SpeciesGenerationData generation)
 		{
 			SpeciesGenerationData newGeneration = new SpeciesGenerationData();
 
@@ -108,13 +110,14 @@ namespace CitosIALib.Tools
 
 			ArchitectureGrowth growth;
 
-			newGeneration.BrainArchitectures = ApplyArchitectureGrowth(random,generation.BrainArchitectures, out growth);
-			newGeneration.Animals = GrowAnimalGenomes(random, generation.Animals, generation.BrainArchitectures, newGeneration.BrainArchitectures, growth);
+			newGeneration.BrainArchitectures = ApplyArchitectureGrowth(random, generation.BrainArchitectures, out growth);
+			newGeneration.Animals =
+				GrowAnimalGenomes(random, generation.Animals, generation.BrainArchitectures, newGeneration.BrainArchitectures, growth);
 
 			return newGeneration;
 		}
 
-		private static int[][] ApplyArchitectureGrowth(Random random,int[][] architectures, out ArchitectureGrowth growth)
+		private static int[][] ApplyArchitectureGrowth(Random random, int[][] architectures, out ArchitectureGrowth growth)
 		{
 			int[][] newArchitectures = new int[architectures.Length][];
 
@@ -127,36 +130,44 @@ namespace CitosIALib.Tools
 
 			growth.BrainIndex = random.Next(newArchitectures.Length);
 
+			int[] selectedArchitecture = newArchitectures[growth.BrainIndex];
+
+			if (selectedArchitecture.Length <= 2)
+			{
+				return newArchitectures;
+			}
+
 			if (random.NextDouble() < 0.5)
 			{
 				growth.Type = GrowthType.AddNeuron;
 
-				growth.LayerIndex = random.Next(newArchitectures[growth.BrainIndex].Length);
+				growth.LayerIndex = random.Next(1, selectedArchitecture.Length - 1);
 
 				growth.AddedNeurons = random.Next(1, 3);
 
-				newArchitectures[growth.BrainIndex][growth.LayerIndex] += growth.AddedNeurons;
+				selectedArchitecture[growth.LayerIndex] += growth.AddedNeurons;
 			}
 			else
 			{
 				growth.Type = GrowthType.AddLayer;
 
-				growth.LayerIndex = newArchitectures[growth.BrainIndex].Length;
+				growth.LayerIndex = selectedArchitecture.Length - 1;
 
 				growth.AddedNeurons = random.Next(2, 6);
 
-				int[] oldArchitecture = newArchitectures[growth.BrainIndex];
+				int[] newArchitecture = new int[selectedArchitecture.Length + 1];
 
-				int[] architecture = new int[oldArchitecture.Length + 1];
-
-				for (int i = 0; i < oldArchitecture.Length; i++)
+				for (int i = 0; i < selectedArchitecture.Length - 1; i++)
 				{
-					architecture[i] = oldArchitecture[i];
+					newArchitecture[i] = selectedArchitecture[i];
 				}
 
-				architecture[architecture.Length - 1] = growth.AddedNeurons;
+				newArchitecture[newArchitecture.Length - 2] = growth.AddedNeurons;
 
-				newArchitectures[growth.BrainIndex] = architecture;
+				newArchitecture[newArchitecture.Length - 1] =
+					selectedArchitecture[selectedArchitecture.Length - 1];
+
+				newArchitectures[growth.BrainIndex] = newArchitecture;
 			}
 
 			return newArchitectures;
@@ -170,33 +181,28 @@ namespace CitosIALib.Tools
 			for (int animalIndex = 0; animalIndex < animals.Length; animalIndex++)
 			{
 				SavedAnimal animal = new SavedAnimal();
-
 				animal.Brains = new float[animals[animalIndex].Brains.Length][];
 
 				for (int brainIndex = 0; brainIndex < animal.Brains.Length; brainIndex++)
 				{
-					float[] genes = animals[animalIndex].Brains[brainIndex];
+					float[] oldGenes = animals[animalIndex].Brains[brainIndex];
 
 					if (brainIndex != growth.BrainIndex)
 					{
-						animal.Brains[brainIndex] = (float[])genes.Clone();
+						animal.Brains[brainIndex] = (float[])oldGenes.Clone();
 						continue;
 					}
 
-					int newWeightCount = CalculateWeightCount(newArchitectures[brainIndex]);
-
-					float[] newGenes = new float[newWeightCount];
-
-					int copyCount = Math.Min(genes.Length, newGenes.Length);
-
-					Array.Copy(genes, newGenes, copyCount);
-
-					for (int i = copyCount; i < newGenes.Length; i++)
+					if (growth.Type == GrowthType.AddNeuron)
 					{
-						newGenes[i] = RandomRange(random,-1f, 1f);
+						animal.Brains[brainIndex] =
+							ExpandGenome(oldGenes, oldArchitectures[brainIndex], newArchitectures[brainIndex], random);
 					}
-
-					animal.Brains[brainIndex] = newGenes;
+					else
+					{
+						animal.Brains[brainIndex] =
+							RebuildGenome(oldGenes, oldArchitectures[brainIndex], newArchitectures[brainIndex], random);
+					}
 				}
 
 				newAnimals[animalIndex] = animal;
@@ -204,22 +210,60 @@ namespace CitosIALib.Tools
 
 			return newAnimals;
 		}
-		
-		private static float RandomRange(Random random,float min, float max)
+
+		private static float[] ExpandGenome(float[] oldGenes, int[] oldArchitecture, int[] newArchitecture, Random random)
 		{
-			return (float)(random.NextDouble() * (max - min) + min);
+			int newSize = CalculateGenomeSize(newArchitecture);
+
+			float[] newGenes = new float[newSize];
+
+			int copy = Math.Min(oldGenes.Length, newGenes.Length);
+
+			Array.Copy(oldGenes, newGenes, copy);
+
+			for (int i = copy; i < newGenes.Length; i++)
+			{
+				newGenes[i] = RandomRange(random, -1f, 1f);
+			}
+
+			return newGenes;
 		}
-		
-		private static int CalculateWeightCount(int[] architecture)
+
+		private static float[] RebuildGenome(float[] oldGenes, int[] oldArchitecture, int[] newArchitecture, Random random)
 		{
-			int weights = 0;
+			int size = CalculateGenomeSize(newArchitecture);
+
+			float[] newGenes = new float[size];
+
+			for (int i = 0; i < newGenes.Length; i++)
+			{
+				newGenes[i] = RandomRange(random, -1f, 1f);
+			}
+
+			return newGenes;
+		}
+
+		private static int CalculateGenomeSize(int[] architecture)
+		{
+			int total = 0;
 
 			for (int i = 0; i < architecture.Length - 1; i++)
 			{
-				weights += architecture[i] * architecture[i + 1];
+				int inputNeurons = architecture[i];
+				int outputNeurons = architecture[i + 1];
+
+				int weights = inputNeurons * outputNeurons;
+				int bias = outputNeurons;
+
+				total += weights + bias;
 			}
 
-			return weights;
+			return total;
+		}
+
+		private static float RandomRange(Random random, float min, float max)
+		{
+			return (float)(random.NextDouble() * (max - min) + min);
 		}
 
 		private static SpeciesGenerationData BuildGeneration(SpeciesGenerationData previousGeneration, List<AnimalCandidate> population,
@@ -283,23 +327,24 @@ namespace CitosIALib.Tools
 			return savedAnimal;
 		}
 
-		private static void CreateChildren(Random random,List<SavedAnimal> animals, List<AnimalCandidate> population, int populationSize, float mutationRate,
+		private static void CreateChildren(Random random, List<SavedAnimal> animals, List<AnimalCandidate> population, int populationSize,
+			float mutationRate,
 			float mutationStrength)
 		{
 			while (animals.Count < populationSize)
 			{
-				AnimalCandidate parentA = SelectParent(random,population);
-				AnimalCandidate parentB = SelectParent(random,population);
+				AnimalCandidate parentA = SelectParent(random, population);
+				AnimalCandidate parentB = SelectParent(random, population);
 
-				SavedAnimal child = Crossover(random,parentA, parentB);
+				SavedAnimal child = Crossover(random, parentA, parentB);
 
-				Mutate(random,child, mutationRate, mutationStrength);
+				Mutate(random, child, mutationRate, mutationStrength);
 
 				animals.Add(child);
 			}
 		}
 
-		private static AnimalCandidate SelectParent(Random random,List<AnimalCandidate> population)
+		private static AnimalCandidate SelectParent(Random random, List<AnimalCandidate> population)
 		{
 			float totalFitness = 0f;
 
@@ -330,7 +375,7 @@ namespace CitosIALib.Tools
 			return population[population.Count - 1];
 		}
 
-		private static SavedAnimal Crossover(Random random,AnimalCandidate parentA, AnimalCandidate parentB)
+		private static SavedAnimal Crossover(Random random, AnimalCandidate parentA, AnimalCandidate parentB)
 		{
 			SavedAnimal child = new SavedAnimal();
 
@@ -364,7 +409,7 @@ namespace CitosIALib.Tools
 			return child;
 		}
 
-		private static SavedAnimal Crossover(Random random,SavedAnimal parentA, SavedAnimal parentB)
+		private static SavedAnimal Crossover(Random random, SavedAnimal parentA, SavedAnimal parentB)
 		{
 			SavedAnimal child = new SavedAnimal();
 
@@ -402,7 +447,7 @@ namespace CitosIALib.Tools
 			return child;
 		}
 
-		private static void Mutate(Random random,SavedAnimal animal, float mutationRate, float mutationStrength)
+		private static void Mutate(Random random, SavedAnimal animal, float mutationRate, float mutationStrength)
 		{
 			for (int brainIndex = 0; brainIndex < animal.Brains.Length; brainIndex++)
 			{

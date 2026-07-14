@@ -10,7 +10,6 @@ namespace CitosIALib.ECS.Systems
 		where CoordType : ICoordType<float, CoordType>
 	{
 		private ConcurrentDictionary<uint, PositionComponent<CoordType>> positionComponents;
-		private ConcurrentDictionary<uint, MovementComponent<CoordType>> movementComponents;
 		private ConcurrentDictionary<uint, FlockingComponent<CoordType>> flockingComponents;
 
 		public override void Initialize()
@@ -20,7 +19,6 @@ namespace CitosIALib.ECS.Systems
 		public override void PreExecute(float deltaTime)
 		{
 			positionComponents = EcsManager.GetComponents<PositionComponent<CoordType>>();
-			movementComponents = EcsManager.GetComponents<MovementComponent<CoordType>>();
 			flockingComponents = EcsManager.GetComponents<FlockingComponent<CoordType>>();
 			fsmComponents = EcsManager.GetComponents<FSMComponent>();
 		}
@@ -33,11 +31,6 @@ namespace CitosIALib.ECS.Systems
 				FlockingComponent<CoordType> flocking = pair.Value;
 
 				if (!positionComponents.TryGetValue(entity, out PositionComponent<CoordType> position))
-				{
-					return;
-				}
-
-				if (!movementComponents.TryGetValue(entity, out MovementComponent<CoordType> movement))
 				{
 					return;
 				}
@@ -117,7 +110,6 @@ namespace CitosIALib.ECS.Systems
 		public override void PostExecute(float deltaTime)
 		{
 			positionComponents = null;
-			movementComponents = null;
 			flockingComponents = null;
 			fsmComponents = null;
 		}

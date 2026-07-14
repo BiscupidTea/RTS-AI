@@ -1,11 +1,8 @@
-﻿using System;
-using System.Diagnostics;
-using CitosIALib;
-using CitosIALib.Base;
-
-public class Program
+﻿public static class Program
 {
-	static void Main(string[] args)
+	private static void Main(string[] args)
 	{
+		ConsoleMenu menu = new ConsoleMenu();
+		menu.Run();
 	}
 }

@@ -97,7 +97,7 @@ namespace CitosIALib.ECS.Systems
 
 					for (int inputIndex = 0; inputIndex < currentLayer.Length; inputIndex++)
 					{
-						sum += inputIndex * genome.Genes[geneIndex];
+						sum += currentLayer[inputIndex] * genome.Genes[geneIndex];
 						geneIndex++;
 					}
 

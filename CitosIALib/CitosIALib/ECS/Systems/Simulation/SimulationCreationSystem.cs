@@ -32,14 +32,17 @@ namespace CitosIALib.ECS.Systems
 				{
 					case SimulationState.Load:
 						StartSimulation(pair.Key, simulation);
+						Log.LogMessage("Simulation Load/Start", ConsoleColor.Green);
 						break;
 
 					case SimulationState.End:
 						EndSimulation(simulation);
+						Log.LogMessage("Simulation ended", ConsoleColor.Red);
 						break;
 
 					case SimulationState.Delete:
 						DeleteSimulation(simulation);
+						Log.LogMessage("Simulation deleted", ConsoleColor.DarkRed);
 						break;
 				}
 			}
