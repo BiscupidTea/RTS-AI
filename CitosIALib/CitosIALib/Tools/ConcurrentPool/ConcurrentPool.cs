@@ -8,21 +8,21 @@ namespace CitosIALib.Tools
         private readonly ConcurrentDictionary<Type, ConcurrentStack<IResettable>> concurrentPool =
             new ConcurrentDictionary<Type, ConcurrentStack<IResettable>>();
 
-        public ResettableType Get<ResettableType>(params object[] parameters) where ResettableType : IResettable 
+        public ResettableType Get<ResettableType>(params object[] parameters)
+            where ResettableType : IResettable
         {
-            Type ressetteableType = typeof(ResettableType);
-            if (!concurrentPool.ContainsKey(ressetteableType))
-                concurrentPool.TryAdd(ressetteableType, new ConcurrentStack<IResettable>());
+            Type resettableType = typeof(ResettableType);
 
+            ConcurrentStack<IResettable> stack = concurrentPool.GetOrAdd(resettableType, _ => new ConcurrentStack<IResettable>());
             ResettableType value;
-            if (concurrentPool[ressetteableType].Count > 0)
+
+            if (stack.TryPop(out IResettable resettable))
             {
-                concurrentPool[ressetteableType].TryPop(out IResettable resettable);
                 value = (ResettableType)resettable;
             }
             else
             {
-                value = (ResettableType)Activator.CreateInstance(ressetteableType);
+                value = (ResettableType)Activator.CreateInstance(resettableType);
             }
 
             value.Assign(parameters);
@@ -31,8 +31,10 @@ namespace CitosIALib.Tools
 
         public void Release<ResettableType>(ResettableType ressettable) where ResettableType : IResettable 
         {
+            ConcurrentStack<IResettable> stack = concurrentPool.GetOrAdd(typeof(ResettableType), _ => new ConcurrentStack<IResettable>());
+
             ressettable.Reset();
-            concurrentPool[typeof(ResettableType)].Push(ressettable);
+            stack.Push(ressettable);
         }
     }
 }

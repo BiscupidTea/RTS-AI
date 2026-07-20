@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using CitosIALib;
-using CitosIALib.Tools;
 using CitosIALib.ECS.Components;
 using CitosIALib.Save;
+using CitosIALib.Tools;
 using UnityEngine;
 
 public class SimulationUI : MonoBehaviour
@@ -14,8 +14,8 @@ public class SimulationUI : MonoBehaviour
 	private List<int> lionGenerations = new List<int>();
 	private Vector2 entityScroll;
 
-	private int rabbitGenerationIndex;
-	private int lionGenerationIndex;
+	private string rabbitGenerationText = "0";
+	private string lionGenerationText = "0";
 
 	private SimulationSettingsComponent settings = new SimulationSettingsComponent()
 	{
@@ -73,15 +73,18 @@ public class SimulationUI : MonoBehaviour
 
 		settings.FishCount = DrawInt("Fish", settings.FishCount);
 
-		DrawGenerationSelector("Rabbit Generation", rabbitGenerations, ref rabbitGenerationIndex, ref settings.RabbitGeneration);
+		bool rabbitValid = DrawGenerationSelector("Rabbit Generation", rabbitGenerations, ref rabbitGenerationText, ref settings.RabbitGeneration);
+		bool lionValid = DrawGenerationSelector("Lion Generation", lionGenerations, ref lionGenerationText, ref settings.LionGeneration);
 
-		DrawGenerationSelector("Lion Generation", lionGenerations, ref lionGenerationIndex, ref settings.LionGeneration);
+		GUI.enabled = rabbitValid && lionValid;
 
 		if (GUILayout.Button("Start Simulation"))
 		{
 			settingsConfirmed = true;
 			simulation.StartSimulation(settings);
 		}
+
+		GUI.enabled = true;
 
 		GUILayout.EndArea();
 	}
@@ -194,11 +197,11 @@ public class SimulationUI : MonoBehaviour
 		rabbitGenerations = saveSystem.GetGenerations(EntityType.Rabbit);
 		lionGenerations = saveSystem.GetGenerations(EntityType.Lion);
 
-		rabbitGenerationIndex = 0;
-		lionGenerationIndex = 0;
-
 		settings.RabbitGeneration = 0;
 		settings.LionGeneration = 0;
+
+		rabbitGenerationText = "0";
+		lionGenerationText = "0";
 	}
 
 	private int DrawInt(string label, int value)
@@ -233,56 +236,72 @@ public class SimulationUI : MonoBehaviour
 		return value;
 	}
 
-	private void DrawGenerationSelector(string label, List<int> generations, ref int index, ref int selectedGeneration)
+	private bool DrawGenerationSelector(string label, List<int> generations, ref string generationText, ref int selectedGeneration)
 	{
 		GUILayout.Label(label);
 
-		if (generations.Count == 0)
-		{
-			GUILayout.BeginHorizontal();
-
-			GUILayout.Label("New Generation");
-
-			GUILayout.EndHorizontal();
-
-			selectedGeneration = 0;
-			index = -1;
-			return;
-		}
-
 		GUILayout.BeginHorizontal();
 
-		if (GUILayout.Button("<", GUILayout.Width(30)))
-		{
-			index--;
+		GUILayout.Label("Generation", GUILayout.Width(80));
 
-			if (index < -1)
+		generationText = GUILayout.TextField(generationText, GUILayout.Width(60));
+
+		if (generations.Count > 0)
+		{
+			if (GUILayout.Button("Latest", GUILayout.Width(60)))
 			{
-				index = generations.Count - 1;
-			}
-		}
-
-		if (index == -1)
-		{
-			GUILayout.Label("New Generation");
-			selectedGeneration = 0;
-		}
-		else
-		{
-			GUILayout.Label($"Generation {generations[index]}");
-			selectedGeneration = generations[index];
-		}
-
-		if (GUILayout.Button(">", GUILayout.Width(30)))
-		{
-			index++;
-
-			if (index >= generations.Count)
-			{
-				index = -1;
+				selectedGeneration = generations[generations.Count - 1];
+				generationText = selectedGeneration.ToString();
 			}
 		}
 
 		GUILayout.EndHorizontal();
+
+		int generation;
+
+		if (!int.TryParse(generationText, out generation))
+		{
+			GUI.color = Color.red;
+			GUILayout.Label("Invalid number");
+			GUI.color = Color.white;
+			return false;
+		}
+
+		if (generation == 0)
+		{
+			selectedGeneration = 0;
+
+			GUI.color = Color.green;
+			GUILayout.Label("New Generation");
+			GUI.color = Color.white;
+
+			return true;
+		}
+
+		if (generations.Contains(generation))
+		{
+			selectedGeneration = generation;
+
+			GUI.color = Color.green;
+			GUILayout.Label($"Generation {generation} found");
+			GUI.color = Color.white;
+
+			return true;
+		}
+
+		GUI.color = Color.red;
+
+		if (generations.Count > 0)
+		{
+			GUILayout.Label($"Generation not found (Latest: {generations[generations.Count - 1]})");
+		}
+		else
+		{
+			GUILayout.Label("Generation not found");
+		}
+
+		GUI.color = Color.white;
+
+		return false;
 	}
 }

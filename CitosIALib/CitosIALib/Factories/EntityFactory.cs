@@ -28,7 +28,7 @@ namespace CitosIALib.Factories
 				return entity;
 			}
 
-			AddHumanoidMovement(ecs, entity, 8f);
+			AddHumanoidMovement(ecs, entity, EntitySettings.VillagerSpeedMovement);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
@@ -60,7 +60,7 @@ namespace CitosIALib.Factories
 				return entity;
 			}
 
-			AddHumanoidMovement(ecs, entity, 14f);
+			AddHumanoidMovement(ecs, entity, EntitySettings.CaravanSpeedMovement);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
@@ -92,7 +92,7 @@ namespace CitosIALib.Factories
 				return entity;
 			}
 
-			AddHumanoidMovement(ecs, entity, 6f);
+			AddHumanoidMovement(ecs, entity, EntitySettings.BuilderSpeedMovement);
 
 			ecs.AddComponent(entity, EcsEntityComponent.Fsm(Behaviours.Idle));
 
@@ -105,7 +105,7 @@ namespace CitosIALib.Factories
 			ecs.AddComponent(entity, EcsEntityComponent.Transfer(entity, townCenter));
 			ecs.AddComponent(entity, EcsEntityComponent.Inventory(20, 20, 20, 20, 20, 20));
 
-			ecs.AddComponent(entity, EcsEntityComponent.Builder(0.5f));
+			ecs.AddComponent(entity, EcsEntityComponent.Builder(EntitySettings.BuilderBuildingTime));
 
 			TownCenterComponent townCenterOwner = ecs.GetComponent<TownCenterComponent>(townCenter);
 			townCenterOwner.CreatedBuilders++;
