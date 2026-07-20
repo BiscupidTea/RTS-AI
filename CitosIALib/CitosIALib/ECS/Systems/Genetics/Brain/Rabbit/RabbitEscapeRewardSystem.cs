@@ -58,19 +58,31 @@ namespace CitosIALib.ECS.Systems
 				float currentThreat = Sense().NearestLionDistanceNormalized;
 
 				float reward = 0f;
-				reward += EscapeState().PreviousThreat - currentThreat;
+
+				float threatImprovement = EscapeState().PreviousThreat - currentThreat;
+
+				if (threatImprovement > 0f)
+				{
+					reward += threatImprovement;
+				}
 
 				float dx = EscapeState().PreviousPosition.X - Position().Position.X;
 				float dy = EscapeState().PreviousPosition.Y - Position().Position.Y;
 
 				float distanceSquared = dx * dx + dy * dy;
 
-				if (distanceSquared < 0.0001f)
+				if (distanceSquared < 0.1f)
 				{
-					reward -= 0.05f;
+					Fitness().Value -= 0.05f;
 				}
 
 				Fitness().Value += reward;
+
+				if (Fitness().Value < 0f)
+				{
+					Fitness().Value = 0f;
+				}
+
 				EscapeState().PendingEvaluation = false;
 			});
 		}

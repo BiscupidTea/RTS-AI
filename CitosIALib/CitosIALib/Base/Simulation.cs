@@ -55,7 +55,7 @@ namespace CitosIALib.Base
 			simulationComponent.LionGeneration = settings.LionGeneration;
 			simulationComponent.State = SimulationState.Load;
 			simulationComponent.CurrentTime = 0;
-			simulationComponent.SimulationDuration = 120.0f;
+			simulationComponent.SimulationDuration = 180.0f;
 			simulationComponent.GraphEntity = graphEntity;
 
 			Ecs.AddComponent(simulationEntity, simulationComponent);

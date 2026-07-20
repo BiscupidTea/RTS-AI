@@ -9,7 +9,7 @@ namespace CitosIALib.Tools
 	public static class EvolutionUtility
 	{
 		public static SpeciesGenerationData Evolve(List<AnimalCandidate> population, SpeciesGenerationData previousGeneration,
-			SpeciesGenerationData rescueGeneration, float[] fitnessHistory, int populationSize, int eliteCount)
+			SpeciesGenerationData rescueGeneration, int populationSize, int eliteCount, int stagnationWindow)
 		{
 			Random random = ServiceProvider.Instance.GetService<RandomService>().Random;
 
@@ -20,15 +20,30 @@ namespace CitosIALib.Tools
 
 			population.Sort((a, b) => b.Fitness.CompareTo(a.Fitness));
 
-			if (IsStagnated(fitnessHistory))
+			bool architectureChanged = false;
+
+			if (IsStagnated(stagnationWindow, previousGeneration))
 			{
 				previousGeneration = GrowArchitectures(random, previousGeneration);
+				architectureChanged = true;
 			}
 
 			List<SavedAnimal> animals = new List<SavedAnimal>(populationSize);
 
-			AddElites(animals, population, eliteCount);
-			CreateChildren(random, animals, population, populationSize, previousGeneration.MutationRate, previousGeneration.MutationStrength);
+			if (architectureChanged)
+			{
+				foreach (SavedAnimal animal in previousGeneration.Animals)
+				{
+					animals.Add(animal);
+				}
+
+				CreateChildren(random, animals, population, populationSize, previousGeneration.MutationRate, previousGeneration.MutationStrength);
+			}
+			else
+			{
+				AddElites(animals, population, eliteCount);
+				CreateChildren(random, animals, population, populationSize, previousGeneration.MutationRate, previousGeneration.MutationStrength);
+			}
 
 			return BuildGeneration(previousGeneration, population, animals);
 		}
@@ -47,6 +62,8 @@ namespace CitosIALib.Tools
 			newGeneration.MutationStrength = MathF.Min(5f, rescueGeneration.MutationStrength * 1.5f);
 
 			newGeneration.AverageFitness = 0f;
+			newGeneration.BestFitness = 0f;
+			newGeneration.GenerationsWithoutImprovement = 0;
 
 			List<SavedAnimal> animals = new List<SavedAnimal>(populationSize);
 
@@ -68,32 +85,9 @@ namespace CitosIALib.Tools
 			return newGeneration;
 		}
 
-		private static bool IsStagnated(float[] fitnessHistory)
+		private static bool IsStagnated(int stagnationWindow, SpeciesGenerationData generation)
 		{
-			if (fitnessHistory == null || fitnessHistory.Length < 2)
-			{
-				return false;
-			}
-
-			float minFitness = fitnessHistory[0];
-			float maxFitness = fitnessHistory[0];
-
-			for (int i = 1; i < fitnessHistory.Length; i++)
-			{
-				if (fitnessHistory[i] < minFitness)
-				{
-					minFitness = fitnessHistory[i];
-				}
-
-				if (fitnessHistory[i] > maxFitness)
-				{
-					maxFitness = fitnessHistory[i];
-				}
-			}
-
-			const float stagnationThreshold = 0.05f;
-
-			return maxFitness - minFitness <= stagnationThreshold;
+			return generation.GenerationsWithoutImprovement >= stagnationWindow;
 		}
 
 		private static SpeciesGenerationData GrowArchitectures(Random random, SpeciesGenerationData generation)
@@ -108,6 +102,9 @@ namespace CitosIALib.Tools
 
 			newGeneration.AverageFitness = generation.AverageFitness;
 
+			newGeneration.BestFitness = generation.BestFitness;
+			newGeneration.GenerationsWithoutImprovement = 0;
+
 			ArchitectureGrowth growth;
 
 			newGeneration.BrainArchitectures = ApplyArchitectureGrowth(random, generation.BrainArchitectures, out growth);
@@ -121,14 +118,27 @@ namespace CitosIALib.Tools
 		{
 			int[][] newArchitectures = new int[architectures.Length][];
 
+			List<int> validBrains = new List<int>();
+
 			for (int i = 0; i < architectures.Length; i++)
 			{
+				if (architectures[i] == null)
+				{
+					continue;
+				}
+
 				newArchitectures[i] = (int[])architectures[i].Clone();
+				validBrains.Add(i);
 			}
 
 			growth = new ArchitectureGrowth();
 
-			growth.BrainIndex = random.Next(newArchitectures.Length);
+			if (validBrains.Count == 0)
+			{
+				return newArchitectures;
+			}
+
+			growth.BrainIndex = validBrains[random.Next(validBrains.Count)];
 
 			int[] selectedArchitecture = newArchitectures[growth.BrainIndex];
 
@@ -142,7 +152,6 @@ namespace CitosIALib.Tools
 				growth.Type = GrowthType.AddNeuron;
 
 				growth.LayerIndex = random.Next(1, selectedArchitecture.Length - 1);
-
 				growth.AddedNeurons = random.Next(1, 3);
 
 				selectedArchitecture[growth.LayerIndex] += growth.AddedNeurons;
@@ -152,7 +161,6 @@ namespace CitosIALib.Tools
 				growth.Type = GrowthType.AddLayer;
 
 				growth.LayerIndex = selectedArchitecture.Length - 1;
-
 				growth.AddedNeurons = random.Next(2, 6);
 
 				int[] newArchitecture = new int[selectedArchitecture.Length + 1];
@@ -163,9 +171,7 @@ namespace CitosIALib.Tools
 				}
 
 				newArchitecture[newArchitecture.Length - 2] = growth.AddedNeurons;
-
-				newArchitecture[newArchitecture.Length - 1] =
-					selectedArchitecture[selectedArchitecture.Length - 1];
+				newArchitecture[newArchitecture.Length - 1] = selectedArchitecture[selectedArchitecture.Length - 1];
 
 				newArchitectures[growth.BrainIndex] = newArchitecture;
 			}
@@ -181,11 +187,16 @@ namespace CitosIALib.Tools
 			for (int animalIndex = 0; animalIndex < animals.Length; animalIndex++)
 			{
 				SavedAnimal animal = new SavedAnimal();
-				animal.Brains = new float[animals[animalIndex].Brains.Length][];
+				animal.Brains = new float[newArchitectures.Length][];
 
 				for (int brainIndex = 0; brainIndex < animal.Brains.Length; brainIndex++)
 				{
 					float[] oldGenes = animals[animalIndex].Brains[brainIndex];
+
+					if (oldGenes == null)
+					{
+						continue;
+					}
 
 					if (brainIndex != growth.BrainIndex)
 					{
@@ -281,6 +292,19 @@ namespace CitosIALib.Tools
 
 			generation.AverageFitness = CalculateAverageFitness(population);
 
+			float bestFitness = population[0].Fitness;
+
+			generation.BestFitness = MathF.Max(previousGeneration.BestFitness, bestFitness);
+
+			if (bestFitness > previousGeneration.BestFitness)
+			{
+				generation.GenerationsWithoutImprovement = 0;
+			}
+			else
+			{
+				generation.GenerationsWithoutImprovement = previousGeneration.GenerationsWithoutImprovement + 1;
+			}
+
 			generation.Animals = animals.ToArray();
 
 			return generation;
@@ -328,8 +352,7 @@ namespace CitosIALib.Tools
 		}
 
 		private static void CreateChildren(Random random, List<SavedAnimal> animals, List<AnimalCandidate> population, int populationSize,
-			float mutationRate,
-			float mutationStrength)
+			float mutationRate, float mutationStrength)
 		{
 			while (animals.Count < populationSize)
 			{

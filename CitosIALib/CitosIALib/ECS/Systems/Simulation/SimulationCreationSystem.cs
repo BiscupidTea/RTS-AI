@@ -204,6 +204,8 @@ namespace CitosIALib.ECS.Systems
 			generationData.Species = species;
 			generationData.Generation = generation;
 			generationData.AverageFitness = 0;
+			generationData.BestFitness = 0f;
+			generationData.GenerationsWithoutImprovement = 0;
 			generationData.MutationRate = 0.03f;
 			generationData.MutationStrength = 0.2f;
 

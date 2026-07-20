@@ -7,6 +7,9 @@ namespace CitosIALib.Save
 		public int Generation;
 
 		public float AverageFitness;
+		
+		public float BestFitness;
+		public int GenerationsWithoutImprovement;
 
 		public float MutationRate;
 		public float MutationStrength;

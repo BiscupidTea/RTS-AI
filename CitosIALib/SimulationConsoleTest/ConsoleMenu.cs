@@ -28,6 +28,7 @@ public sealed class ConsoleMenu
 			Console.WriteLine("1 - Start Simulation");
 			Console.WriteLine("2 - View Generation");
 			Console.WriteLine("3 - List Generations");
+			Console.WriteLine("4 - Export Generations to Unity");
 			Console.WriteLine("0 - Exit");
 			Console.WriteLine();
 
@@ -47,6 +48,10 @@ public sealed class ConsoleMenu
 
 				case "3":
 					ListGenerations();
+					break;
+
+				case "4":
+					ExportGenerationsToUnity();
 					break;
 
 				case "0":
@@ -169,7 +174,7 @@ public sealed class ConsoleMenu
 
 						Console.WriteLine();
 					}
-					
+
 					Console.WriteLine();
 					Console.WriteLine("Genomes");
 					Console.WriteLine("------------------------------------");
@@ -262,7 +267,7 @@ public sealed class ConsoleMenu
 
 		return total;
 	}
-	
+
 	private string FormatArchitecture(int[] architecture)
 	{
 		string result = "";
@@ -279,7 +284,7 @@ public sealed class ConsoleMenu
 
 		return result;
 	}
-	
+
 	private void ListGenerations()
 	{
 		Console.Clear();
@@ -404,6 +409,68 @@ public sealed class ConsoleMenu
 			}
 
 			return generationValue;
+		}
+	}
+
+	private void ExportGenerationsToUnity()
+	{
+		string sourcePath = Path.Combine(AppContext.BaseDirectory, "Generations");
+
+		string unityPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "IAUnity", "Assets", "Generations"));
+
+		if (!Directory.Exists(sourcePath))
+		{
+			Console.WriteLine("Source Generations folder not found.");
+			Console.WriteLine("Press ENTER...");
+			Console.ReadLine();
+			return;
+		}
+
+		Console.WriteLine($"Source: {sourcePath}");
+		Console.WriteLine($"Destination: {unityPath}");
+		
+		try
+		{
+			if (Directory.Exists(unityPath))
+			{
+				Directory.Delete(unityPath, true);
+			}
+
+			CopyDirectory(sourcePath, unityPath);
+
+			Console.WriteLine($"Copied generations to:");
+			Console.WriteLine(unityPath);
+		}
+		catch (Exception exception)
+		{
+			Console.WriteLine("Export failed.");
+			Console.WriteLine(exception.Message);
+		}
+
+		Console.WriteLine();
+		Console.WriteLine("Press ENTER...");
+		Console.ReadLine();
+	}
+
+	private void CopyDirectory(string sourceDirectory, string destinationDirectory)
+	{
+		Directory.CreateDirectory(destinationDirectory);
+
+		string[] files = Directory.GetFiles(sourceDirectory, "*", SearchOption.AllDirectories);
+
+		foreach (string file in files)
+		{
+			string relativePath = Path.GetRelativePath(sourceDirectory, file);
+			string destinationFile = Path.Combine(destinationDirectory, relativePath);
+
+			string destinationFolder = Path.GetDirectoryName(destinationFile);
+
+			if (!Directory.Exists(destinationFolder))
+			{
+				Directory.CreateDirectory(destinationFolder);
+			}
+
+			File.Copy(file, destinationFile, true);
 		}
 	}
 }

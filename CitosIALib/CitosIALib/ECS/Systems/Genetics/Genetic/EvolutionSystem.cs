@@ -14,7 +14,7 @@ namespace CitosIALib.ECS.Systems
 		private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
 
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-		
+
 		private ConcurrentDictionary<uint, GenomeComponent> genomeComponents;
 		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
 
@@ -52,8 +52,8 @@ namespace CitosIALib.ECS.Systems
 			}
 		}
 
-		private void Evolve(EntityType species, int currentGeneration, int totalPopulation, int eliteCount, int stagnationWindow,
-			float extinctionRollbackPercentage)
+		private void Evolve(EntityType species, int currentGeneration, int totalPopulation, int eliteCount, int stagnationWindow
+			, float extinctionRollbackPercentage)
 		{
 			List<AnimalCandidate> population = CollectPopulation(species);
 
@@ -61,10 +61,8 @@ namespace CitosIALib.ECS.Systems
 
 			SpeciesGenerationData rescueGeneration = saveSystem.LoadRescueGeneration(species, currentGeneration, extinctionRollbackPercentage);
 
-			float[] fitnessHistory = saveSystem.LoadAverageFitnessHistory(species, currentGeneration, stagnationWindow);
-
 			SpeciesGenerationData nextGeneration =
-				EvolutionUtility.Evolve(population, previousGeneration, rescueGeneration, fitnessHistory, totalPopulation, eliteCount);
+				EvolutionUtility.Evolve(population, previousGeneration, rescueGeneration, totalPopulation, eliteCount, stagnationWindow);
 
 			saveSystem.SaveGeneration(nextGeneration);
 		}

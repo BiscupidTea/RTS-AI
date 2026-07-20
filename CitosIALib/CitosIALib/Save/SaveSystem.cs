@@ -35,6 +35,9 @@ namespace CitosIALib.Save
 			writer.Write(data.Generation);
 
 			writer.Write(data.AverageFitness);
+			writer.Write(data.BestFitness);
+			writer.Write(data.GenerationsWithoutImprovement);
+
 			writer.Write(data.MutationRate);
 			writer.Write(data.MutationStrength);
 			
@@ -65,7 +68,11 @@ namespace CitosIALib.Save
 
 				data.Species = (EntityType)reader.ReadByte();
 				data.Generation = reader.ReadInt32();
+				
 				data.AverageFitness = reader.ReadSingle();
+				data.BestFitness = reader.ReadSingle();
+				data.GenerationsWithoutImprovement = reader.ReadInt32();
+
 				data.MutationRate = reader.ReadSingle();
 				data.MutationStrength = reader.ReadSingle();
 				int brainCount = reader.ReadInt32();
