@@ -12,6 +12,6 @@ namespace CitosIALib.Tools
 		public const float RabbitSpeedMovement = 10;
 		public const float RabbitEatTime = 1;
 
-		public const float LionSpeedMovement = 4;
+		public const float LionSpeedMovement = 2;
 	}
 }

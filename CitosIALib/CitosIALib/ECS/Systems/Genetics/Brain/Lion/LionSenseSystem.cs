@@ -89,25 +89,14 @@ namespace CitosIALib.ECS.Systems
 
 		private bool IsValidTarget(uint entity, EntityType entityType)
 		{
-			switch (entityType)
+			if (entityType == EntityType.Caravan)
 			{
-				case EntityType.Rabbit:
+				if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
+				{
+					return false;
+				}
 
-					if (!fitnessComponents.TryGetValue(entity, out FitnessComponent rabbitFitness))
-					{
-						return false;
-					}
-
-					return rabbitFitness.Alive;
-
-				case EntityType.Caravan:
-
-					if (!inventoryComponents.TryGetValue(entity, out InventoryComponent inventory))
-					{
-						return false;
-					}
-
-					return inventory.Food > 0;
+				return inventory.Food > 0;
 			}
 
 			return true;

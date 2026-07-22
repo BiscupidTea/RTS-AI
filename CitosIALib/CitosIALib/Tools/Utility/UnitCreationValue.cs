@@ -36,7 +36,7 @@ namespace CitosIALib.Tools
 					value.canCreate = true;
 					break;
 				default:
-					Log.LogMessage("Unit dont have value" + entityType);
+					//Log.LogMessage("Unit dont have value" + entityType);
 					break;
 			}
 

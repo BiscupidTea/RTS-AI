@@ -98,14 +98,25 @@ public sealed class ConsoleMenu
 
 			Simulation simulation = new Simulation(savePath);
 			simulation.Init(settings);
-
-			Console.Clear();
+			
 			Console.WriteLine("Simulation started.");
 			Console.WriteLine();
 
+			float simulationSpeed = 1800f;
+			float fixedStep = 0.5f;
+			
 			while (true)
 			{
-				simulation.Update(0.016f);
+				float remainingTime = simulationSpeed;
+
+				while (remainingTime > 0f)
+				{
+					float deltaTime = MathF.Min(fixedStep, remainingTime);
+
+					simulation.Update(deltaTime);
+
+					remainingTime -= deltaTime;
+				}
 			}
 		}
 	}
@@ -143,9 +154,24 @@ public sealed class ConsoleMenu
 					Console.WriteLine();
 
 					Console.WriteLine($"Average Fitness   : {data.AverageFitness:F2}");
+					Console.WriteLine($"Best Fitness      : {data.BestFitness:F2}");
+					Console.WriteLine();
+					
 					Console.WriteLine($"Mutation Rate     : {data.MutationRate:F3}");
 					Console.WriteLine($"Mutation Strength : {data.MutationStrength:F3}");
-					Console.WriteLine($"Animals           : {data.Animals.Length}");
+
+					Console.WriteLine();
+					Console.WriteLine($"Initial Animals : {data.InitialPopulation}");
+					Console.WriteLine($"Survivors       : {data.Survivors}");
+					Console.WriteLine($"Dead            : {data.Dead}");
+					Console.WriteLine($"Next Generation : {data.Animals.Length}");
+
+					if (data.Extinct)
+					{
+						Console.ForegroundColor = ConsoleColor.Red;
+						Console.WriteLine("EXTINCTION");
+						Console.ResetColor();
+					}
 					Console.WriteLine();
 
 					Console.WriteLine("Architectures");
@@ -176,35 +202,6 @@ public sealed class ConsoleMenu
 					}
 
 					Console.WriteLine();
-					Console.WriteLine("Genomes");
-					Console.WriteLine("------------------------------------");
-
-					for (int i = 0; i < data.BrainArchitectures.Length; i++)
-					{
-						int[] architecture = data.BrainArchitectures[i];
-
-						if (architecture == null)
-						{
-							continue;
-						}
-
-						float[] genome = data.Animals[0].Brains[i];
-
-						int expectedGenes = CalculateGenomeSize(architecture);
-						int realGenes = genome != null ? genome.Length : 0;
-
-						Console.WriteLine($"{(BrainType)i}");
-						Console.WriteLine($"Architecture : {FormatArchitecture(architecture)}");
-						Console.WriteLine($"Expected     : {expectedGenes}");
-						Console.WriteLine($"Saved        : {realGenes}");
-
-						if (expectedGenes != realGenes)
-						{
-							Console.WriteLine("WARNING: Genome size mismatch");
-						}
-
-						Console.WriteLine();
-					}
 
 					Console.WriteLine();
 					Console.WriteLine("[Enter] Generation selector");
@@ -248,41 +245,6 @@ public sealed class ConsoleMenu
 				}
 			}
 		}
-	}
-
-	private int CalculateGenomeSize(int[] architecture)
-	{
-		int total = 0;
-
-		for (int i = 0; i < architecture.Length - 1; i++)
-		{
-			int inputNeurons = architecture[i];
-			int outputNeurons = architecture[i + 1];
-
-			int weights = inputNeurons * outputNeurons;
-			int bias = outputNeurons;
-
-			total += weights + bias;
-		}
-
-		return total;
-	}
-
-	private string FormatArchitecture(int[] architecture)
-	{
-		string result = "";
-
-		for (int i = 0; i < architecture.Length; i++)
-		{
-			if (i > 0)
-			{
-				result += " -> ";
-			}
-
-			result += architecture[i];
-		}
-
-		return result;
 	}
 
 	private void ListGenerations()

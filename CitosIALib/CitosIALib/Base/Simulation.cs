@@ -77,15 +77,15 @@ namespace CitosIALib.Base
 
 		private void CreateWorld(SimulationSettingsComponent settings)
 		{
-			Log.LogMessage("Create Graph");
+			//Log.LogMessage("Create Graph");
 			graphEntity = MapFactory.CreateGraph(Ecs, settings.MapWidth, settings.MapHeight, settings.NodeGap);
 
 			MapFactory.BuildNeighbours(Ecs, graphEntity);
 
-			Log.LogMessage("Create Terrain");
+			//Log.LogMessage("Create Terrain");
 			MapFactory.CreateTerrain(Ecs, graphEntity);
 
-			Log.LogMessage("Create Voronoi Maps");
+			//Log.LogMessage("Create Voronoi Maps");
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Wood);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Gold);
 			MapFactory.CreateVoronoiMap(Ecs, TraversalType.Villager, VoronoiGroup.Food);

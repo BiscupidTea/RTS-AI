@@ -14,6 +14,11 @@ namespace CitosIALib.Save
 		public float MutationRate;
 		public float MutationStrength;
 
+		public int InitialPopulation;
+		public int Survivors;
+		public int Dead;
+		public bool Extinct;
+		
 		public SavedAnimal[] Animals;
 		public int[][] BrainArchitectures;
 	}

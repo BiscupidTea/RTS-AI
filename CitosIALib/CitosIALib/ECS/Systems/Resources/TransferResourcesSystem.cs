@@ -47,13 +47,13 @@ namespace CitosIALib.ECS.Systems
 
 				if (!inventoryComponents.TryGetValue(transfer.SourceInventoryEntity, out InventoryComponent sourceInventory))
 				{
-					Log.LogMessage("Failed to get source inventory entity " + transfer.SourceInventoryEntity);
+					//Log.LogMessage("Failed to get source inventory entity " + transfer.SourceInventoryEntity);
 					return;
 				}
 
 				if (!inventoryComponents.TryGetValue(transfer.TargetInventoryEntity, out InventoryComponent targetInventory))
 				{
-					Log.LogMessage("Failed to get target inventory entity " + transfer.TargetInventoryEntity);
+					//Log.LogMessage("Failed to get target inventory entity " + transfer.TargetInventoryEntity);
 					return;
 				}
 

@@ -66,7 +66,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				Log.LogMessage($"Rebuild voronoi: {map.Key.Group}");
+				//Log.LogMessage($"Rebuild voronoi: {map.Key.Group}");
 
 				BuildMap(map);
 

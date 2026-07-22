@@ -39,7 +39,7 @@ namespace CitosIALib.ECS.Systems
 					continue;
 				}
 
-				Log.LogMessage("Simulation Evolve");
+				//Log.LogMessage("Simulation Evolve");
 
 				Evolve(EntityType.Rabbit, simulation.RabbitGeneration, EvolutionSettings.TotalRabbitPopulation, EvolutionSettings.EliteRabbitCount,
 					EvolutionSettings.StagnationWindow, EvolutionSettings.ExtinctionRollbackPercentage);
@@ -81,13 +81,6 @@ namespace CitosIALib.ECS.Systems
 				if (!fitnessComponents.TryGetValue(entity, out FitnessComponent fitness))
 				{
 					continue;
-				}
-				else
-				{
-					if (!fitness.Alive)
-					{
-						continue;
-					}
 				}
 
 				AnimalCandidate candidate = new AnimalCandidate();

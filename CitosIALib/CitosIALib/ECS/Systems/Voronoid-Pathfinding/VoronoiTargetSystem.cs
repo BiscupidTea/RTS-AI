@@ -59,7 +59,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			if (gridGraphComponent == null)
 			{
-				Log.LogMessage("Graph is NULL");
+				//Log.LogMessage("Graph is NULL");
 				return;
 			}
 
@@ -92,7 +92,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (request == null)
 				{
-					Log.LogMessage("Request is NULL for entity: " + entity);
+					//Log.LogMessage("Request is NULL for entity: " + entity);
 					return;
 				}
 
@@ -111,20 +111,20 @@ namespace CitosIALib.ECS.Systems
 						totalMaps++;
 					}
 					
-					Log.LogMessage("Map not found. Group: " + key.Group + " | TraversalType: " + key.TraversalType + " | Available maps: " + totalMaps);
+					//Log.LogMessage("Map not found. Group: " + key.Group + " | TraversalType: " + key.TraversalType + " | Available maps: " + totalMaps);
 
 					return;
 				}
 
 				if (map == null)
 				{
-					Log.LogMessage("Map is NULL");
+					//Log.LogMessage("Map is NULL");
 					return;
 				}
 
 				if (map.Owners == null)
 				{
-					Log.LogMessage("Map Owners is NULL");
+					//Log.LogMessage("Map Owners is NULL");
 					return;
 				}
 				
@@ -132,7 +132,7 @@ namespace CitosIALib.ECS.Systems
 
 				if (index < 0 || index >= map.Owners.Length)
 				{
-					Log.LogMessage("Index out of bounds: " + index);
+					//Log.LogMessage("Index out of bounds: " + index);
 					return;
 				}
 
@@ -180,7 +180,7 @@ namespace CitosIALib.ECS.Systems
 			{
 				if (pair.Value == null)
 				{
-					Log.LogMessage("VoronoiMapComponent is NULL: " + pair.Key);
+					//Log.LogMessage("VoronoiMapComponent is NULL: " + pair.Key);
 					continue;
 				}
 				

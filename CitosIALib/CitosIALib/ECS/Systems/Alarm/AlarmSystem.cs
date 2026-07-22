@@ -57,7 +57,7 @@ namespace CitosIALib.ECS.Systems
 					alarm.ShelteredUnits = 0;
 					alarm.UnitsCollected = true;
 
-					Log.LogMessage($"Alarm started. Units: {alarm.TotalUnits}");
+					//Log.LogMessage($"Alarm started. Units: {alarm.TotalUnits}");
 				}
 
 				UpdateShelteredUnits(alarm);
@@ -93,7 +93,7 @@ namespace CitosIALib.ECS.Systems
 				shelter.IsSheltered = true;
 				alarm.ShelteredUnits++;
 
-				Log.LogMessage($"Sheltered: {alarm.ShelteredUnits}/{alarm.TotalUnits}");
+				//Log.LogMessage($"Sheltered: {alarm.ShelteredUnits}/{alarm.TotalUnits}");
 			}
 		}
 
@@ -123,7 +123,7 @@ namespace CitosIALib.ECS.Systems
 
 		private void DisableAlarm(AlarmComponent alarm)
 		{
-			Log.LogMessage("Disable Alarm");
+			//Log.LogMessage("Disable Alarm");
 
 			alarm.Active = false;
 			alarm.CurrentShelteredTimer = 0f;

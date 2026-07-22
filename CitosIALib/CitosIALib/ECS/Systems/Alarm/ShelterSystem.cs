@@ -80,7 +80,7 @@ namespace CitosIALib.ECS.Systems
 				job().CurrentAction = JobType.Refuge;
 				fsm().transitionTransitionsFlag = TransitionsFlags.ToSearch;
 
-				Log.LogMessage($"Entity: {entity} going to shelter");
+				//Log.LogMessage($"Entity: {entity} going to shelter");
 			});
 		}
 

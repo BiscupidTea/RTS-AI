@@ -32,17 +32,17 @@ namespace CitosIALib.ECS.Systems
 				{
 					case SimulationState.Load:
 						StartSimulation(pair.Key, simulation);
-						Log.LogMessage("Simulation Load/Start", ConsoleColor.Green);
+						//Log.LogMessage("Simulation Load/Start", ConsoleColor.Green);
 						break;
 
 					case SimulationState.End:
 						EndSimulation(simulation);
-						Log.LogMessage("Simulation ended", ConsoleColor.Red);
+						//Log.LogMessage("Simulation ended", ConsoleColor.Red);
 						break;
 
 					case SimulationState.Delete:
 						DeleteSimulation(simulation);
-						Log.LogMessage("Simulation deleted", ConsoleColor.DarkRed);
+						//Log.LogMessage("Simulation deleted", ConsoleColor.DarkRed);
 						break;
 				}
 			}
@@ -57,7 +57,7 @@ namespace CitosIALib.ECS.Systems
 
 		private void StartSimulation(uint simulationEntity, SimulationComponent simulation)
 		{
-			Log.LogMessage("Simulation started");
+			//Log.LogMessage("Simulation started");
 
 			SimulationSettingsComponent settings =
 				EcsManager.GetComponent<SimulationSettingsComponent>(simulationEntity);
@@ -73,7 +73,7 @@ namespace CitosIALib.ECS.Systems
 
 		private void EndSimulation(SimulationComponent simulation)
 		{
-			Log.LogMessage("Simulation ended");
+			//Log.LogMessage("Simulation ended");
 			simulation.State = SimulationState.Evolve;
 			SystemsUtility.SetState(EcsManager, false);
 		}
@@ -82,7 +82,7 @@ namespace CitosIALib.ECS.Systems
 		{
 			EcsManager.DestroyNonPersistentEntities();
 			simulation.State = SimulationState.Load;
-			Log.LogMessage("Simulation deleted");
+			//	Log.LogMessage("Simulation deleted");
 		}
 
 		private SpeciesGenerationData LoadGeneration(EntityType species, int generation)

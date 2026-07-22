@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -11,6 +12,8 @@ namespace CitosIALib.ECS.Systems
 	{
 		private const float ATTACK_DISTANCE = 0.1f;
 		private const int FOOD_RABBIT = 10;
+		
+		private const float CHASE_REWARD = 0.1f;
 
 		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
 		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
@@ -108,12 +111,32 @@ namespace CitosIALib.ECS.Systems
 
 				Movement().TargetId = targetEntity;
 
-				PositionComponent<CoordinateType> targetPosition = positionComponents[targetEntity];
+				if (!positionComponents.TryGetValue(targetEntity, out PositionComponent<CoordinateType> targetPosition))
+				{
+					Behaviour().Behaviour = AnimalBehaviourType.None;
+					Movement().TargetId = 0;
+					return;
+				}
 
 				float distance = LionPosition().Position.DistanceTo(targetPosition.Position);
 
+				switch (Behaviour().Behaviour)
+				{
+					case AnimalBehaviourType.HuntRabbit:
+						LionFitness().Value += Sense().NearestRabbit * 0.01f;
+						break;
+
+					case AnimalBehaviourType.HuntCaravan:
+						LionFitness().Value += Sense().NearestCaravan * 0.01f;
+						break;
+				}
+
 				if (distance > ATTACK_DISTANCE)
 				{
+					float closeness = 1f - MathF.Min(distance / 50f, 1f);
+
+					LionFitness().Value += closeness * CHASE_REWARD * deltaTime;
+
 					Fsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
 					return;
 				}
@@ -121,10 +144,6 @@ namespace CitosIALib.ECS.Systems
 				switch (Behaviour().Behaviour)
 				{
 					case AnimalBehaviourType.HuntRabbit:
-
-						FitnessComponent rabbitFitness = fitnessComponents[targetEntity];
-						rabbitFitness.Alive = false;
-
 						LionFitness().Value += FOOD_RABBIT;
 						EcsManager.AddComponent(targetEntity, new DestroyComponent());
 						break;

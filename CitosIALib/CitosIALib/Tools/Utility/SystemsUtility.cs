@@ -8,7 +8,7 @@ namespace CitosIALib.Tools
 	{
 		public static void Register(ECSManager Ecs)
 		{
-			Log.LogMessage("Register ECS Systems");
+			//Log.LogMessage("Register ECS Systems");
 			Ecs.RegisterSystem(new FSMSystem(), false);
 
 			Ecs.RegisterSystem(new ResourceSystem(), false);

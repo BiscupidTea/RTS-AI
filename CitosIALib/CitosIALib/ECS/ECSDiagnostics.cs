@@ -75,15 +75,15 @@ namespace CitosIALib.ECS
 
 			entries.Sort((a, b) => b.TimeMs.CompareTo(a.TimeMs));
 
-			Log.LogMessage("========== Slow Frame ==========");
-			Log.LogMessage($"Frame Time: {frameTimeMs:F2} ms");
+			//Log.LogMessage("========== Slow Frame ==========");
+			//Log.LogMessage($"Frame Time: {frameTimeMs:F2} ms");
 
-			for (int i = 0; i < entries.Count; i++)
-			{
-				Log.LogMessage($"{entries[i].Name,-45} {entries[i].TimeMs:F3} ms");
-			}
+			//for (int i = 0; i < entries.Count; i++)
+			//{
+			//	Log.LogMessage($"{entries[i].Name,-45} {entries[i].TimeMs:F3} ms");
+			//}
 
-			Log.LogMessage("================================");
+			//Log.LogMessage("================================");
 		}
 
 		public sealed class ProfileEntry

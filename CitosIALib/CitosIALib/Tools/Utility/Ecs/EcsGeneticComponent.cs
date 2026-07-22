@@ -69,8 +69,7 @@ namespace CitosIALib.Tools
 		public static FitnessComponent Fitness()
 		{
 			FitnessComponent fitnessComponent = new FitnessComponent();
-			fitnessComponent.Alive = true;
-			fitnessComponent.Value = 0;
+			fitnessComponent.Value = 1;
 
 			return fitnessComponent;
 		}

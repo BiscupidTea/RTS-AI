@@ -73,16 +73,11 @@ namespace CitosIALib.ECS.Systems
 
 				if (distanceSquared < 0.1f)
 				{
-					Fitness().Value -= 0.05f;
+					Fitness().Value *= 0.95f;
 				}
 
 				Fitness().Value += reward;
-
-				if (Fitness().Value < 0f)
-				{
-					Fitness().Value = 0f;
-				}
-
+				
 				EscapeState().PendingEvaluation = false;
 			});
 		}

@@ -16,7 +16,7 @@ namespace CitosIALib.Save
 		{
 			this.rootPath = rootPath;
 			Directory.CreateDirectory(rootPath);
-			Log.LogMessage($"SaveSystem initialized: {rootPath}");
+			//Log.LogMessage($"SaveSystem initialized: {rootPath}");
 		}
 
 		public void SaveGeneration(SpeciesGenerationData data)
@@ -41,12 +41,17 @@ namespace CitosIALib.Save
 			writer.Write(data.MutationRate);
 			writer.Write(data.MutationStrength);
 			
+			writer.Write(data.InitialPopulation);
+			writer.Write(data.Survivors);
+			writer.Write(data.Dead);
+			writer.Write(data.Extinct);
+			
 			writer.Write(data.BrainArchitectures.Length);
 
 			WriteArchitectures(writer, data.BrainArchitectures);
 			WriteAnimals(writer, data.Animals);
 
-			Log.LogMessage($"[SAVE] Generation {data.Generation} saved for {data.Species}");
+			//Log.LogMessage($"[SAVE] Generation {data.Generation} saved for {data.Species}");
 		}
 
 		public SpeciesGenerationData LoadGeneration(EntityType species, int generation)
@@ -55,7 +60,7 @@ namespace CitosIALib.Save
 
 			if (!File.Exists(path))
 			{
-				Log.LogMessage($"[ERROR] File not found: Generation={generation}");
+				//Log.LogMessage($"[ERROR] File not found: Generation={generation}");
 				throw new FileNotFoundException($"Generation file not found: {path}");
 			}
 			try
@@ -75,11 +80,17 @@ namespace CitosIALib.Save
 
 				data.MutationRate = reader.ReadSingle();
 				data.MutationStrength = reader.ReadSingle();
+				
+				data.InitialPopulation = reader.ReadInt32();
+				data.Survivors = reader.ReadInt32();
+				data.Dead = reader.ReadInt32();
+				data.Extinct = reader.ReadBoolean();
+				
 				int brainCount = reader.ReadInt32();
 				data.BrainArchitectures = ReadArchitectures(reader);
 				data.Animals = ReadAnimals(reader, brainCount);
 
-				Log.LogMessage($"[SUCCESS] Generation {generation} loaded for {species}");
+				//Log.LogMessage($"[SUCCESS] Generation {generation} loaded for {species}");
 				return data;
 			}
 			catch (EndOfStreamException)
