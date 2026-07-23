@@ -27,8 +27,7 @@ public sealed class ConsoleMenu
 			Console.WriteLine();
 			Console.WriteLine("1 - Start Simulation");
 			Console.WriteLine("2 - View Generation");
-			Console.WriteLine("3 - List Generations");
-			Console.WriteLine("4 - Export Generations to Unity");
+			Console.WriteLine("3 - Export Generations to Unity");
 			Console.WriteLine("0 - Exit");
 			Console.WriteLine();
 
@@ -47,10 +46,6 @@ public sealed class ConsoleMenu
 					break;
 
 				case "3":
-					ListGenerations();
-					break;
-
-				case "4":
 					ExportGenerationsToUnity();
 					break;
 
@@ -62,254 +57,165 @@ public sealed class ConsoleMenu
 
 	private void StartSimulation()
 	{
+		Console.Clear();
+		int rabbitGeneration = GetLastGeneration(EntityType.Rabbit);
+		int lionGeneration = GetLastGeneration(EntityType.Lion);
+
+		SimulationSettingsComponent settings = new SimulationSettingsComponent()
+		{
+			MapWidth = 200,
+			MapHeight = 200,
+			NodeGap = 1f,
+
+			TreeCount = 900,
+			TreeResources = 800,
+
+			GoldMineCount = 100,
+			GoldMineResources = 1200,
+
+			FishCount = 200,
+
+			RabbitGeneration = rabbitGeneration,
+			LionGeneration = lionGeneration
+		};
+
+		Simulation simulation = new Simulation(savePath);
+		simulation.Init(settings);
+
+		Console.WriteLine($"Simulation started.");
+		Console.WriteLine($"Rabbit generation: {rabbitGeneration}");
+		Console.WriteLine($"Lion generation: {lionGeneration}");
+		Console.WriteLine();
+
+		float simulationSpeed = 1800f;
+		float fixedStep = 0.5f;
+
 		while (true)
 		{
-			int? rabbitGeneration = SelectGeneration(EntityType.Rabbit);
+			float remainingTime = simulationSpeed;
 
-			if (!rabbitGeneration.HasValue)
+			while (remainingTime > 0f)
 			{
-				return;
-			}
+				float deltaTime = MathF.Min(fixedStep, remainingTime);
 
-			int? lionGeneration = SelectGeneration(EntityType.Lion);
+				simulation.Update(deltaTime);
 
-			if (!lionGeneration.HasValue)
-			{
-				return;
-			}
-
-			SimulationSettingsComponent settings = new SimulationSettingsComponent()
-			{
-				MapWidth = 200,
-				MapHeight = 200,
-				NodeGap = 1f,
-
-				TreeCount = 900,
-				TreeResources = 800,
-
-				GoldMineCount = 100,
-				GoldMineResources = 1200,
-
-				FishCount = 200,
-
-				RabbitGeneration = rabbitGeneration.Value,
-				LionGeneration = lionGeneration.Value
-			};
-
-			Simulation simulation = new Simulation(savePath);
-			simulation.Init(settings);
-			
-			Console.WriteLine("Simulation started.");
-			Console.WriteLine();
-
-			float simulationSpeed = 1800f;
-			float fixedStep = 0.5f;
-			
-			while (true)
-			{
-				float remainingTime = simulationSpeed;
-
-				while (remainingTime > 0f)
-				{
-					float deltaTime = MathF.Min(fixedStep, remainingTime);
-
-					simulation.Update(deltaTime);
-
-					remainingTime -= deltaTime;
-				}
+				remainingTime -= deltaTime;
 			}
 		}
 	}
 
 	private void ShowGeneration()
 	{
+		EntityType species = EntityType.Rabbit;
+
 		while (true)
 		{
-			EntityType? species = SelectSpecies();
+			int? generation = SelectGeneration(species);
 
-			if (!species.HasValue)
+			if (!generation.HasValue)
 			{
 				return;
 			}
+			
+			Console.Clear();
 
 			while (true)
 			{
-				int? generation = SelectGeneration(species.Value);
+				SpeciesGenerationData data =
+					saveSystem.LoadGeneration(species, generation.Value);
 
-				if (!generation.HasValue)
+				RefreshConsole();
+
+				Console.WriteLine("====================================");
+				Console.WriteLine($"{data.Species} - Generation {data.Generation}");
+				Console.WriteLine("====================================");
+				Console.WriteLine();
+
+				Console.WriteLine($"Average Fitness : {data.AverageFitness:F2}");
+				Console.WriteLine($"Best Fitness    : {data.BestFitness:F2}");
+				Console.WriteLine();
+
+				Console.WriteLine($"Initial Animals : {data.InitialPopulation}");
+				Console.WriteLine($"Survivors       : {data.Survivors}");
+				Console.WriteLine($"Dead            : {data.Dead}");
+
+				if (data.Extinct)
 				{
-					break;
+					Console.ForegroundColor = ConsoleColor.Red;
+					Console.WriteLine("EXTINCTION");
+					Console.ResetColor();
+				}
+				else
+				{
+					Console.ForegroundColor = ConsoleColor.Green;
+					Console.WriteLine("SURVIVE");
+					Console.ResetColor();
 				}
 
-				while (true)
+				Console.WriteLine();
+				Console.WriteLine("Architectures");
+				Console.WriteLine("------------------------------------");
+
+				for (int i = 0; i < data.BrainArchitectures.Length; i++)
 				{
-					SpeciesGenerationData data =
-						saveSystem.LoadGeneration(species.Value, generation.Value);
+					int[] architecture = data.BrainArchitectures[i];
 
-					Console.Clear();
-
-					Console.WriteLine("====================================");
-					Console.WriteLine($"{data.Species} - Generation {data.Generation}");
-					Console.WriteLine("====================================");
-					Console.WriteLine();
-
-					Console.WriteLine($"Average Fitness   : {data.AverageFitness:F2}");
-					Console.WriteLine($"Best Fitness      : {data.BestFitness:F2}");
-					Console.WriteLine();
-					
-					Console.WriteLine($"Mutation Rate     : {data.MutationRate:F3}");
-					Console.WriteLine($"Mutation Strength : {data.MutationStrength:F3}");
-
-					Console.WriteLine();
-					Console.WriteLine($"Initial Animals : {data.InitialPopulation}");
-					Console.WriteLine($"Survivors       : {data.Survivors}");
-					Console.WriteLine($"Dead            : {data.Dead}");
-					Console.WriteLine($"Next Generation : {data.Animals.Length}");
-
-					if (data.Extinct)
+					if (architecture == null)
 					{
-						Console.ForegroundColor = ConsoleColor.Red;
-						Console.WriteLine("EXTINCTION");
-						Console.ResetColor();
+						continue;
 					}
-					Console.WriteLine();
 
-					Console.WriteLine("Architectures");
-					Console.WriteLine("------------------------------------");
+					Console.Write($"{(BrainType)i,-15}");
 
-					for (int i = 0; i < data.BrainArchitectures.Length; i++)
+					for (int j = 0; j < architecture.Length; j++)
 					{
-						int[] architecture = data.BrainArchitectures[i];
-
-						if (architecture == null)
+						if (j > 0)
 						{
+							Console.Write(" -> ");
+						}
+
+						Console.Write(architecture[j]);
+					}
+
+					Console.WriteLine();
+				}
+
+				Console.WriteLine();
+				Console.WriteLine("[A] Previous generation");
+				Console.WriteLine("[D] Next generation");
+				Console.WriteLine("[Enter] Generation selector");
+
+				ConsoleKeyInfo key = Console.ReadKey(true);
+
+				List<int> generations = saveSystem.GetGenerations(species);
+				int index = generations.IndexOf(generation.Value);
+
+				switch (key.Key)
+				{
+					case ConsoleKey.D:
+						if (index < generations.Count - 1)
+						{
+							generation = generations[index + 1];
 							continue;
 						}
 
-						Console.Write($"{(BrainType)i,-15}");
+						break;
 
-						for (int j = 0; j < architecture.Length; j++)
+					case ConsoleKey.A:
+						if (index > 0)
 						{
-							if (j > 0)
-							{
-								Console.Write(" -> ");
-							}
-
-							Console.Write(architecture[j]);
+							generation = generations[index - 1];
+							continue;
 						}
 
-						Console.WriteLine();
-					}
+						break;
 
-					Console.WriteLine();
-
-					Console.WriteLine();
-					Console.WriteLine("[Enter] Generation selector");
-					Console.WriteLine("[A] Previous generation");
-					Console.WriteLine("[D] Next generation");
-					Console.WriteLine("[B] Back");
-
-					ConsoleKeyInfo key = Console.ReadKey(true);
-
-					List<int> generations = saveSystem.GetGenerations(species.Value);
-					int index = generations.IndexOf(generation.Value);
-
-					switch (key.Key)
-					{
-						case ConsoleKey.D:
-							if (index < generations.Count - 1)
-							{
-								generation = generations[index + 1];
-								continue;
-							}
-
-							break;
-
-						case ConsoleKey.A:
-							if (index > 0)
-							{
-								generation = generations[index - 1];
-								continue;
-							}
-
-							break;
-
-						case ConsoleKey.B:
-							break;
-
-						case ConsoleKey.Enter:
-							break;
-					}
-
-					break;
+					case ConsoleKey.Enter:
+						break;
 				}
-			}
-		}
-	}
 
-	private void ListGenerations()
-	{
-		Console.Clear();
-
-		PrintGenerations(EntityType.Rabbit);
-
-		Console.WriteLine();
-
-		PrintGenerations(EntityType.Lion);
-
-		Console.WriteLine();
-		Console.WriteLine("Press ENTER...");
-		Console.ReadLine();
-	}
-
-	private void PrintGenerations(EntityType species)
-	{
-		List<int> generations = saveSystem.GetGenerations(species);
-
-		Console.WriteLine(species);
-		Console.WriteLine("----------------");
-
-		if (generations.Count == 0)
-		{
-			Console.WriteLine("No saved generations.");
-			Console.WriteLine("Generation 0 will be created on first simulation.");
-			return;
-		}
-
-		foreach (int generation in generations)
-		{
-			Console.WriteLine(generation);
-		}
-	}
-
-	private EntityType? SelectSpecies()
-	{
-		while (true)
-		{
-			Console.Clear();
-
-			Console.WriteLine("====================================");
-			Console.WriteLine("Select Species");
-			Console.WriteLine("====================================");
-			Console.WriteLine();
-			Console.WriteLine("1 - Rabbit");
-			Console.WriteLine("2 - Lion");
-			Console.WriteLine();
-			Console.WriteLine("B - Back");
-			Console.WriteLine();
-
-			string option = Console.ReadLine()?.Trim().ToUpper();
-
-			switch (option)
-			{
-				case "1":
-					return EntityType.Rabbit;
-
-				case "2":
-					return EntityType.Lion;
-
-				case "B":
-					return null;
+				break;
 			}
 		}
 	}
@@ -329,21 +235,16 @@ public sealed class ConsoleMenu
 
 			if (generations.Count == 0)
 			{
-				Console.WriteLine("No saved generations found.");
-				Console.WriteLine("Generation 0 will be created automatically.");
-				Console.WriteLine();
+				Console.WriteLine("No generations found.");
 			}
 			else
 			{
-				foreach (int generation in generations)
-				{
-					Console.WriteLine(generation);
-				}
-
-				Console.WriteLine();
+				Console.WriteLine($"Available generations: 0 - {generations[generations.Count - 1]}");
 			}
 
-			Console.WriteLine("B - Back");
+			Console.WriteLine();
+			Console.WriteLine("[N] Next animal");
+			Console.WriteLine("[B] Back");
 			Console.WriteLine();
 
 			Console.Write("Generation: ");
@@ -355,23 +256,37 @@ public sealed class ConsoleMenu
 				return null;
 			}
 
+			if (text == "N")
+			{
+				species = GetNextSpecies(species);
+				generations = saveSystem.GetGenerations(species);
+				continue;
+			}
+
 			if (!int.TryParse(text, out int generationValue))
 			{
 				continue;
 			}
 
-			if (generations.Count == 0 && generationValue == 0)
+			if (generations.Contains(generationValue))
 			{
-				return 0;
+				return generationValue;
 			}
-
-			if (!generations.Contains(generationValue))
-			{
-				continue;
-			}
-
-			return generationValue;
 		}
+	}
+
+	private EntityType GetNextSpecies(EntityType species)
+	{
+		switch (species)
+		{
+			case EntityType.Rabbit:
+				return EntityType.Lion;
+
+			case EntityType.Lion:
+				return EntityType.Rabbit;
+		}
+
+		return EntityType.Rabbit;
 	}
 
 	private void ExportGenerationsToUnity()
@@ -390,7 +305,7 @@ public sealed class ConsoleMenu
 
 		Console.WriteLine($"Source: {sourcePath}");
 		Console.WriteLine($"Destination: {unityPath}");
-		
+
 		try
 		{
 			if (Directory.Exists(unityPath))
@@ -434,5 +349,22 @@ public sealed class ConsoleMenu
 
 			File.Copy(file, destinationFile, true);
 		}
+	}
+	
+	private void RefreshConsole()
+	{
+		Console.SetCursorPosition(0, 0);
+	}
+	
+	private int GetLastGeneration(EntityType species)
+	{
+		List<int> generations = saveSystem.GetGenerations(species);
+
+		if (generations.Count == 0)
+		{
+			return 0;
+		}
+
+		return generations[generations.Count - 1];
 	}
 }

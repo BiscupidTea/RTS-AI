@@ -8,7 +8,7 @@ namespace CitosIALib.Tools
 		public const int EliteRabbitCount = 3;
 		public const int EliteLionCount = 2;
 
-		public const int StagnationWindow = 20;
+		public const int StagnationWindow = 80;
 
 		public const float ExtinctionRollbackPercentage = 0.10f;
 	}
