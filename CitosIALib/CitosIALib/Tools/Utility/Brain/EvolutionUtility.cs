@@ -122,11 +122,10 @@ namespace CitosIALib.Tools
 			generation.Dead = populationSize - survivorCount;
 			generation.Extinct = false;
 
-
 			generation.AverageFitness = CalculateAverageFitness(population);
 
 			float bestFitness = population[0].Fitness;
-			generation.BestFitness = MathF.Max(previousGeneration.BestFitness, bestFitness);
+			generation.BestFitness = bestFitness;
 			
 			if (bestFitness > previousGeneration.BestFitness)
 			{

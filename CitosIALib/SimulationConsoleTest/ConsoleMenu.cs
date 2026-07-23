@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CitosIALib;
 using CitosIALib.Base;
 using CitosIALib.ECS.Components;
@@ -87,20 +88,26 @@ public sealed class ConsoleMenu
 		Console.WriteLine($"Lion generation: {lionGeneration}");
 		Console.WriteLine();
 
-		float simulationSpeed = 1800f;
-		float fixedStep = 0.5f;
+		float simulationSpeed = 1000f;
+		float fixedStep = 0.02f;
+
+		Stopwatch stopwatch = new Stopwatch();
+		stopwatch.Start();
 
 		while (true)
 		{
-			float remainingTime = simulationSpeed;
+			float realDeltaTime = (float)stopwatch.Elapsed.TotalSeconds;
+			stopwatch.Restart();
 
-			while (remainingTime > 0f)
+			float simulationTime = realDeltaTime * simulationSpeed;
+
+			while (simulationTime > 0f)
 			{
-				float deltaTime = MathF.Min(fixedStep, remainingTime);
+				float deltaTime = MathF.Min(fixedStep, simulationTime);
 
 				simulation.Update(deltaTime);
 
-				remainingTime -= deltaTime;
+				simulationTime -= deltaTime;
 			}
 		}
 	}
@@ -111,7 +118,7 @@ public sealed class ConsoleMenu
 
 		while (true)
 		{
-			int? generation = SelectGeneration(species);
+			int? generation = SelectGeneration(ref species);
 
 			if (!generation.HasValue)
 			{
@@ -132,24 +139,24 @@ public sealed class ConsoleMenu
 				Console.WriteLine("====================================");
 				Console.WriteLine();
 
-				Console.WriteLine($"Average Fitness : {data.AverageFitness:F2}");
-				Console.WriteLine($"Best Fitness    : {data.BestFitness:F2}");
+				Console.WriteLine($"Average Fitness : {data.AverageFitness:F2}                                        ");
+				Console.WriteLine($"Best Fitness    : {data.BestFitness:F2}                                           ");
 				Console.WriteLine();
 
-				Console.WriteLine($"Initial Animals : {data.InitialPopulation}");
-				Console.WriteLine($"Survivors       : {data.Survivors}");
-				Console.WriteLine($"Dead            : {data.Dead}");
+				Console.WriteLine($"Initial Animals : {data.InitialPopulation}                                        ");
+				Console.WriteLine($"Survivors       : {data.Survivors}                                                ");
+				Console.WriteLine($"Dead            : {data.Dead}                                                     ");
 
 				if (data.Extinct)
 				{
 					Console.ForegroundColor = ConsoleColor.Red;
-					Console.WriteLine("EXTINCTION");
+					Console.WriteLine("EXTINCTION                                                                      ");
 					Console.ResetColor();
 				}
 				else
 				{
 					Console.ForegroundColor = ConsoleColor.Green;
-					Console.WriteLine("SURVIVE");
+					Console.WriteLine("SURVIVE                                                                         ");
 					Console.ResetColor();
 				}
 
@@ -220,7 +227,7 @@ public sealed class ConsoleMenu
 		}
 	}
 
-	private int? SelectGeneration(EntityType species)
+	private int? SelectGeneration(ref EntityType species)
 	{
 		List<int> generations = saveSystem.GetGenerations(species);
 

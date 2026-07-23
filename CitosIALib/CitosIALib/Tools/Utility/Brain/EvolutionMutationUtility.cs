@@ -44,10 +44,7 @@ namespace CitosIALib.Tools
 					continue;
 				}
 
-				float mutation =
-					((float)random.NextDouble() * 2f - 1f) *
-					mutationStrength;
-
+				float mutation = ((float)random.NextDouble() * 2f - 1f) * mutationStrength;
 				genes[geneIndex] += mutation;
 			}
 		}

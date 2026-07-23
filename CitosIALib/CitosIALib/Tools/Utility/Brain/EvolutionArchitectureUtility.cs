@@ -153,8 +153,7 @@ namespace CitosIALib.Tools
 
 					if (brain >= animals[i].Brains.Length || animals[i].Brains[brain] == null)
 					{
-						throw new InvalidOperationException(
-							$"Missing genome for brain {brain}.");
+						throw new InvalidOperationException($"Missing genome for brain {brain}.");
 					}
 				}
 
@@ -173,8 +172,7 @@ namespace CitosIALib.Tools
 
 					if (genes == null)
 					{
-						throw new InvalidOperationException(
-							$"Missing genes for brain {brain}");
+						throw new InvalidOperationException($"Missing genes for brain {brain}");
 					}
 
 					if (brain != growth.BrainIndex)
@@ -192,28 +190,14 @@ namespace CitosIALib.Tools
 			return result;
 		}
 
-		private static float[] ExpandGenome(
-			Random random,
-			float[] oldGenes,
-			int[] oldArchitecture,
-			int[] newArchitecture,
-			ArchitectureGrowth growth)
+		private static float[] ExpandGenome(Random random, float[] oldGenes, int[] oldArchitecture, int[] newArchitecture, ArchitectureGrowth growth)
 		{
 			if (growth.AddedLayer)
 			{
-				return ExpandLayer(
-					random,
-					oldGenes,
-					oldArchitecture,
-					newArchitecture,
-					growth);
+				return ExpandLayer(random, oldGenes, oldArchitecture, newArchitecture, growth);
 			}
 
-			return ExpandNeurons(
-				random,
-				oldGenes,
-				oldArchitecture,
-				newArchitecture);
+			return ExpandNeurons(random, oldGenes, oldArchitecture, newArchitecture);
 		}
 
 		private static float[] ExpandNeurons(Random random, float[] oldGenes, int[] oldArchitecture, int[] newArchitecture)
@@ -231,51 +215,36 @@ namespace CitosIALib.Tools
 				int newInputs = newArchitecture[layer];
 				int newOutputs = newArchitecture[layer + 1];
 
-				int expectedOldOffset = oldInputs * oldOutputs + oldOutputs;
+				//int expectedOldOffset = oldInputs * oldOutputs + oldOutputs;
+				// if (oldOffset + expectedOldOffset > oldGenes.Length)
+				// {
+				// 	throw new InvalidOperationException(
+				// 		"ExpandNeurons failed.\n" +
+				// 		"\n" +
+				// 		"Layer: " + layer + "\n" +
+				// 		"OldArchitecture: " + string.Join(",", oldArchitecture) + "\n" +
+				// 		"NewArchitecture: " + string.Join(",", newArchitecture) + "\n" +
+				// 		"\n" +
+				// 		"OldInputs: " + oldInputs + "\n" +
+				// 		"OldOutputs: " + oldOutputs + "\n" +
+				// 		"NewInputs: " + newInputs + "\n" +
+				// 		"NewOutputs: " + newOutputs + "\n" +
+				// 		"\n" +
+				// 		"OldOffset: " + oldOffset + "\n" +
+				// 		"NewOffset: " + newOffset + "\n" +
+				// 		"\n" +
+				// 		"OldGenesLength: " + oldGenes.Length + "\n" +
+				// 		"ExpectedOldGenome: " + CalculateGenomeSize(oldArchitecture) + "\n" +
+				// 		"ExpectedNewGenome: " + CalculateGenomeSize(newArchitecture));
+				// }
 
-				if (oldOffset + expectedOldOffset > oldGenes.Length)
-				{
-					throw new InvalidOperationException(
-						"ExpandNeurons failed.\n" +
-						"\n" +
-						"Layer: " + layer + "\n" +
-						"OldArchitecture: " + string.Join(",", oldArchitecture) + "\n" +
-						"NewArchitecture: " + string.Join(",", newArchitecture) + "\n" +
-						"\n" +
-						"OldInputs: " + oldInputs + "\n" +
-						"OldOutputs: " + oldOutputs + "\n" +
-						"NewInputs: " + newInputs + "\n" +
-						"NewOutputs: " + newOutputs + "\n" +
-						"\n" +
-						"OldOffset: " + oldOffset + "\n" +
-						"NewOffset: " + newOffset + "\n" +
-						"\n" +
-						"OldGenesLength: " + oldGenes.Length + "\n" +
-						"ExpectedOldGenome: " + CalculateGenomeSize(oldArchitecture) + "\n" +
-						"ExpectedNewGenome: " + CalculateGenomeSize(newArchitecture));
-				}
-
-				CopyExpandedLayer(
-					random,
-					oldGenes,
-					genes,
-					ref oldOffset,
-					ref newOffset,
-					oldInputs,
-					oldOutputs,
-					newInputs,
-					newOutputs);
+				CopyExpandedLayer(random, oldGenes, genes, ref oldOffset, ref newOffset, oldInputs, oldOutputs, newInputs, newOutputs);
 			}
 
 			return genes;
 		}
 
-		private static float[] ExpandLayer(
-			Random random,
-			float[] oldGenes,
-			int[] oldArchitecture,
-			int[] newArchitecture,
-			ArchitectureGrowth growth)
+		private static float[] ExpandLayer(Random random, float[] oldGenes, int[] oldArchitecture, int[] newArchitecture, ArchitectureGrowth growth)
 		{
 			float[] newGenes = new float[CalculateGenomeSize(newArchitecture)];
 
@@ -285,18 +254,12 @@ namespace CitosIALib.Tools
 
 			for (int newLayer = 0; newLayer < newArchitecture.Length - 1; newLayer++)
 			{
-				// Primera mitad de la nueva conexión
 				if (newLayer == growth.LayerIndex - 1)
 				{
 					int inputs = newArchitecture[newLayer];
 					int outputs = newArchitecture[newLayer + 1];
 
-					WriteRandomLayer(
-						random,
-						newGenes,
-						ref newOffset,
-						inputs,
-						outputs);
+					WriteRandomLayer(random, newGenes, ref newOffset, inputs, outputs);
 
 					oldOffset += oldArchitecture[oldLayer] * oldArchitecture[oldLayer + 1];
 					oldOffset += oldArchitecture[oldLayer + 1];
@@ -306,18 +269,12 @@ namespace CitosIALib.Tools
 					continue;
 				}
 
-				// Segunda mitad de la nueva conexión
 				if (newLayer == growth.LayerIndex)
 				{
 					int inputs = newArchitecture[newLayer];
 					int outputs = newArchitecture[newLayer + 1];
 
-					WriteRandomLayer(
-						random,
-						newGenes,
-						ref newOffset,
-						inputs,
-						outputs);
+					WriteRandomLayer(random, newGenes, ref newOffset, inputs, outputs);
 
 					continue;
 				}
@@ -325,13 +282,7 @@ namespace CitosIALib.Tools
 				int oldInputs = oldArchitecture[oldLayer];
 				int oldOutputs = oldArchitecture[oldLayer + 1];
 
-				CopyLayerExact(
-					oldGenes,
-					newGenes,
-					ref oldOffset,
-					ref newOffset,
-					oldInputs,
-					oldOutputs);
+				CopyLayerExact(oldGenes, newGenes, ref oldOffset, ref newOffset, oldInputs, oldOutputs);
 
 				oldLayer++;
 			}
@@ -339,13 +290,7 @@ namespace CitosIALib.Tools
 			return newGenes;
 		}
 
-		private static void CopyLayerExact(
-			float[] oldGenes,
-			float[] newGenes,
-			ref int oldOffset,
-			ref int newOffset,
-			int inputs,
-			int outputs)
+		private static void CopyLayerExact(float[] oldGenes, float[] newGenes, ref int oldOffset, ref int newOffset, int inputs, int outputs)
 		{
 			int weights = inputs * outputs;
 
@@ -360,12 +305,7 @@ namespace CitosIALib.Tools
 			}
 		}
 
-		private static void WriteRandomLayer(
-			Random random,
-			float[] genes,
-			ref int offset,
-			int inputs,
-			int outputs)
+		private static void WriteRandomLayer(Random random, float[] genes, ref int offset, int inputs, int outputs)
 		{
 			int weights = inputs * outputs;
 
@@ -419,14 +359,9 @@ namespace CitosIALib.Tools
 
 					if (index < 0 || index >= oldGenes.Length)
 					{
-						throw new InvalidOperationException(
-							"Bias index overflow.\n" +
-							"Index=" + index + "\n" +
-							"OldGenesLength=" + oldGenes.Length + "\n" +
-							"OldOffset=" + oldOffset + "\n" +
-							"OldInputs=" + oldInputs + "\n" +
-							"OldOutputs=" + oldOutputs + "\n" +
-							"Output=" + output);
+						throw new InvalidOperationException("Bias index overflow.\n" + "Index=" + index + "\n" + "OldGenesLength=" + oldGenes.Length +
+						                                    "\n" + "OldOffset=" + oldOffset + "\n" + "OldInputs=" + oldInputs + "\n" + "OldOutputs=" +
+						                                    oldOutputs + "\n" + "Output=" + output);
 					}
 
 					newGenes[newOffset] = oldGenes[index];

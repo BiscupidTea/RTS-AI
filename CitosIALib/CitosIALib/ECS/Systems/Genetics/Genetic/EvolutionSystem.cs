@@ -52,8 +52,8 @@ namespace CitosIALib.ECS.Systems
 			}
 		}
 
-		private void Evolve(EntityType species, int currentGeneration, int totalPopulation, int eliteCount, int stagnationWindow
-			, float extinctionRollbackPercentage)
+		private void Evolve(EntityType species, int currentGeneration, int totalPopulation, int eliteCount, int stagnationWindow,
+			float extinctionRollbackPercentage)
 		{
 			List<AnimalCandidate> population = CollectPopulation(species);
 
@@ -70,7 +70,7 @@ namespace CitosIALib.ECS.Systems
 		private List<AnimalCandidate> CollectPopulation(EntityType species)
 		{
 			List<AnimalCandidate> animals = new List<AnimalCandidate>();
-
+			int index = 0;
 			foreach (uint entity in EcsManager.GetEntitiesByType(species))
 			{
 				if (!entityThinkingComponents.TryGetValue(entity, out EntityThinkingComponent entityThinking))
@@ -82,6 +82,8 @@ namespace CitosIALib.ECS.Systems
 				{
 					continue;
 				}
+
+				Log.LogMessage($"{species} {index} fitness: {fitness.Value}");
 
 				AnimalCandidate candidate = new AnimalCandidate();
 				candidate.Fitness = fitness.Value;
@@ -104,6 +106,7 @@ namespace CitosIALib.ECS.Systems
 				}
 
 				animals.Add(candidate);
+				index++;
 			}
 
 			return animals;

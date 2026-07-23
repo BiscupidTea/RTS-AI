@@ -66,16 +66,6 @@ namespace CitosIALib.ECS.Systems
 					reward += threatImprovement;
 				}
 
-				float dx = EscapeState().PreviousPosition.X - Position().Position.X;
-				float dy = EscapeState().PreviousPosition.Y - Position().Position.Y;
-
-				float distanceSquared = dx * dx + dy * dy;
-
-				if (distanceSquared < 0.1f)
-				{
-					Fitness().Value *= 0.95f;
-				}
-
 				Fitness().Value += reward;
 				
 				EscapeState().PendingEvaluation = false;
