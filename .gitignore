@@ -80,3 +80,12 @@
 
 # Gradle (Android)
 .gradle/
+
+# Keep SimulationConsoleTest generations
+!CitosIALib/
+!CitosIALib/SimulationConsoleTest/
+!CitosIALib/SimulationConsoleTest/bin/
+!CitosIALib/SimulationConsoleTest/bin/Debug/
+!CitosIALib/SimulationConsoleTest/bin/Debug/net9.0/
+!CitosIALib/SimulationConsoleTest/bin/Debug/net9.0/Generations/
+!CitosIALib/SimulationConsoleTest/bin/Debug/net9.0/Generations/**
