@@ -81,9 +81,7 @@
 # Gradle (Android)
 .gradle/
 
-# Keep SimulationConsoleTest generations
-!CitosIALib/
-!CitosIALib/SimulationConsoleTest/
+# Keep simulation generations only
 !CitosIALib/SimulationConsoleTest/bin/
 !CitosIALib/SimulationConsoleTest/bin/Debug/
 !CitosIALib/SimulationConsoleTest/bin/Debug/net9.0/
