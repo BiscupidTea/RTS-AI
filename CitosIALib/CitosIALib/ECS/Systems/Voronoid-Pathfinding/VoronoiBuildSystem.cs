@@ -163,6 +163,10 @@ namespace CitosIALib.ECS.Systems
 				uint currentNodeEntity() => gridGraphComponent.Nodes[current.Index];
 				NodeTypeComponent currentType() => nodeTypeComponents[currentNodeEntity()];
 
+				//int[] neighbours = new int[4]; <- es lo mismo pero un poco mas optimizado. deberia hacer un chequeo de rendimiento pero funca
+				//nota mental:
+				//el stackalloc reserva memoria en el stack en lugar del heap, esto me sirve para evitar [escribir muchas veces = caca rendimiento]
+				//el span accede a una memoria existente, en este caso al array que se esta creando ahi 
 				Span<int> neighbours = stackalloc int[4];
 				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, current.Index, neighbours);
 
