@@ -2,7 +2,7 @@ namespace CitosIALib.Tools
 {
 	public static class EvolutionSettings
 	{
-		public const int TotalRabbitPopulation = 80;
+		public const int TotalRabbitPopulation = 10;
 		public const int TotalLionPopulation = 15;
 
 		public const int EliteRabbitCount = 3;

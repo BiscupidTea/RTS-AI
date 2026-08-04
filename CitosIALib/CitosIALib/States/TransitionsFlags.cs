@@ -21,5 +21,7 @@ namespace CitosIALib.Agents
 
 		ToDeath,
 		ToCorpse,
+		
+		ToBroken,
 	}
 }

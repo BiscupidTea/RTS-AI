@@ -74,7 +74,7 @@ namespace CitosIALib.ECS.Systems
 					return;
 				}
 
-				if (fsm.currentBehaviour != Behaviours.Idle)
+				if (fsm.currentBehaviour != Behaviours.Idle && fsm.currentBehaviour != Behaviours.Broken)
 				{
 					return;
 				}

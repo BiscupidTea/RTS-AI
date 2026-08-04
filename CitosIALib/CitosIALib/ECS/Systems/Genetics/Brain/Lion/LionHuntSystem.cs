@@ -5,205 +5,228 @@ using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
 using CitosIALib.Map;
+using CitosIALib.Tools;
 
 namespace CitosIALib.ECS.Systems
 {
-	public sealed class LionHuntSystem : ECSSystem
-	{
-		private const float ATTACK_DISTANCE = 0.1f;
-		private const int FOOD_RABBIT = 10;
-		
-		private const float CHASE_REWARD = 0.1f;
+    public sealed class LionHuntSystem : ECSSystem
+    {
+        private const float ATTACK_DISTANCE = 0.1f;
+        private const int FOOD_RABBIT = 10;
 
-		private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
-		private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
+        private const float CHASE_REWARD = 0.1f;
 
-		private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
-		private ConcurrentDictionary<uint, LionSenseComponent> lionSenseComponents;
+        private ConcurrentDictionary<uint, EntityThinkingComponent> entityThinkingComponents;
+        private ConcurrentDictionary<uint, EntityTypeComponent> entityTypesComponents;
 
-		private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
-		private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
+        private ConcurrentDictionary<uint, AnimalBehaviourComponent> behaviourComponents;
+        private ConcurrentDictionary<uint, LionSenseComponent> lionSenseComponents;
 
-		private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
-		private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
+        private ConcurrentDictionary<uint, MovementComponent<CoordinateType>> movementComponents;
+        private ConcurrentDictionary<uint, PositionComponent<CoordinateType>> positionComponents;
 
-		private ConcurrentBag<uint> entityExecute;
+        private ConcurrentDictionary<uint, FitnessComponent> fitnessComponents;
+        private ConcurrentDictionary<uint, InventoryComponent> inventoryComponents;
 
-		public override void Initialize()
-		{
-			entityExecute = new ConcurrentBag<uint>();
-		}
+        private ConcurrentDictionary<uint, SimulationComponent> simulationComponents;
 
-		public override void PreExecute(float deltaTime)
-		{
-			entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
-			entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
+        private ConcurrentBag<uint> entityExecute;
 
-			behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
-			lionSenseComponents = EcsManager.GetComponents<LionSenseComponent>();
+        private uint graphEntity;
 
-			movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
-			positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 
-			fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
-			inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
+        public override void Initialize()
+        {
+            entityExecute = new ConcurrentBag<uint>();
+        }
 
-			fsmComponents = EcsManager.GetComponents<FSMComponent>();
+        public override void PreExecute(float deltaTime)
+        {
+            entityThinkingComponents = EcsManager.GetComponents<EntityThinkingComponent>();
+            entityTypesComponents = EcsManager.GetComponents<EntityTypeComponent>();
 
-			foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
-			{
-				uint entity = pair.Key;
+            behaviourComponents = EcsManager.GetComponents<AnimalBehaviourComponent>();
+            lionSenseComponents = EcsManager.GetComponents<LionSenseComponent>();
 
-				if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent type) ||
-				    type.EntityType != EntityType.Lion)
-				{
-					continue;
-				}
+            movementComponents = EcsManager.GetComponents<MovementComponent<CoordinateType>>();
+            positionComponents = EcsManager.GetComponents<PositionComponent<CoordinateType>>();
 
-				if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
-				    fsm.currentBehaviour != Behaviours.Idle ||
-				    fsm.transitionTransitionsFlag != TransitionsFlags.None)
-				{
-					continue;
-				}
+            fitnessComponents = EcsManager.GetComponents<FitnessComponent>();
+            inventoryComponents = EcsManager.GetComponents<InventoryComponent>();
 
-				entityExecute.Add(entity);
-			}
-		}
+            fsmComponents = EcsManager.GetComponents<FSMComponent>();
+            simulationComponents = EcsManager.GetComponents<SimulationComponent>();
 
-		public override void Execute(float deltaTime)
-		{
-			Parallel.ForEach(entityExecute, pair =>
-			{
-				uint Entity() => pair;
+            foreach (KeyValuePair<uint, EntityThinkingComponent> pair in entityThinkingComponents)
+            {
+                uint entity = pair.Key;
 
-				AnimalBehaviourComponent Behaviour() => behaviourComponents[Entity()];
-				FSMComponent Fsm() => fsmComponents[Entity()];
-				MovementComponent<CoordinateType> Movement() => movementComponents[Entity()];
-				LionSenseComponent Sense() => lionSenseComponents[Entity()];
-				PositionComponent<CoordinateType> LionPosition() => positionComponents[Entity()];
-				FitnessComponent LionFitness() => fitnessComponents[Entity()];
+                if (!entityTypesComponents.TryGetValue(entity, out EntityTypeComponent type) ||
+                    type.EntityType != EntityType.Lion)
+                {
+                    continue;
+                }
 
-				uint targetEntity;
+                if (!fsmComponents.TryGetValue(entity, out FSMComponent fsm) ||
+                    fsm.currentBehaviour != Behaviours.Idle ||
+                    fsm.transitionTransitionsFlag != TransitionsFlags.None)
+                {
+                    continue;
+                }
 
-				switch (Behaviour().Behaviour)
-				{
-					case AnimalBehaviourType.HuntRabbit:
-						targetEntity = Sense().NearestRabbitEntity;
-						break;
+                entityExecute.Add(entity);
+            }
 
-					case AnimalBehaviourType.HuntCaravan:
-						targetEntity = Sense().NearestCaravanEntity;
-						break;
+            foreach (KeyValuePair<uint, SimulationComponent> pair in simulationComponents)
+            {
+                graphEntity = pair.Value.GraphEntity;
+                break;
+            }
+        }
 
-					default:
-						Behaviour().Behaviour = AnimalBehaviourType.None;
-						Movement().TargetId = 0;
-						return;
-				}
+        public override void Execute(float deltaTime)
+        {
+            Parallel.ForEach(entityExecute, pair =>
+            {
+                uint Entity() => pair;
 
-				if (targetEntity == 0)
-				{
-					Behaviour().Behaviour = AnimalBehaviourType.None;
-					Movement().TargetId = 0;
-					return;
-				}
+                AnimalBehaviourComponent Behaviour() => behaviourComponents[Entity()];
+                FSMComponent Fsm() => fsmComponents[Entity()];
+                MovementComponent<CoordinateType> Movement() => movementComponents[Entity()];
+                LionSenseComponent Sense() => lionSenseComponents[Entity()];
+                PositionComponent<CoordinateType> LionPosition() => positionComponents[Entity()];
+                FitnessComponent LionFitness() => fitnessComponents[Entity()];
 
-				Movement().TargetId = targetEntity;
+                uint targetEntity;
 
-				if (!positionComponents.TryGetValue(targetEntity, out PositionComponent<CoordinateType> targetPosition))
-				{
-					Behaviour().Behaviour = AnimalBehaviourType.None;
-					Movement().TargetId = 0;
-					return;
-				}
+                switch (Behaviour().Behaviour)
+                {
+                    case AnimalBehaviourType.HuntRabbit:
+                        targetEntity = Sense().NearestRabbitEntity;
+                        break;
 
-				float distance = LionPosition().Position.DistanceTo(targetPosition.Position);
+                    case AnimalBehaviourType.HuntCaravan:
+                        targetEntity = Sense().NearestCaravanEntity;
+                        break;
 
-				switch (Behaviour().Behaviour)
-				{
-					case AnimalBehaviourType.HuntRabbit:
-						LionFitness().Value += Sense().NearestRabbit * 0.01f;
-						break;
+                    default:
+                        Behaviour().Behaviour = AnimalBehaviourType.None;
+                        Movement().TargetId = 0;
+                        return;
+                }
 
-					case AnimalBehaviourType.HuntCaravan:
-						LionFitness().Value += Sense().NearestCaravan * 0.01f;
-						break;
-				}
+                if (targetEntity == 0)
+                {
+                    Behaviour().Behaviour = AnimalBehaviourType.None;
+                    Movement().TargetId = 0;
+                    return;
+                }
 
-				if (distance > ATTACK_DISTANCE)
-				{
-					float closeness = 1f - MathF.Min(distance / 50f, 1f);
+                Movement().TargetId = targetEntity;
 
-					LionFitness().Value += closeness * CHASE_REWARD * deltaTime;
+                if (!positionComponents.TryGetValue(targetEntity, out PositionComponent<CoordinateType> targetPosition))
+                {
+                    Behaviour().Behaviour = AnimalBehaviourType.None;
+                    Movement().TargetId = 0;
+                    return;
+                }
 
-					Fsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
-					return;
-				}
+                float distance = LionPosition().Position.DistanceTo(targetPosition.Position);
 
-				switch (Behaviour().Behaviour)
-				{
-					case AnimalBehaviourType.HuntRabbit:
-						LionFitness().Value += FOOD_RABBIT;
-						EcsManager.AddComponent(targetEntity, new DestroyComponent());
-						break;
+                switch (Behaviour().Behaviour)
+                {
+                    case AnimalBehaviourType.HuntRabbit:
+                        LionFitness().Value += Sense().NearestRabbit * 0.01f;
+                        break;
 
-					case AnimalBehaviourType.HuntCaravan:
+                    case AnimalBehaviourType.HuntCaravan:
+                        LionFitness().Value += Sense().NearestCaravan * 0.01f;
+                        break;
+                }
 
-						InventoryComponent inventory = inventoryComponents[targetEntity];
+                if (distance > ATTACK_DISTANCE)
+                {
+                    float closeness = 1f - MathF.Min(distance / 50f, 1f);
 
-						LionFitness().Value += inventory.Food;
-						inventory.Food = 0;
+                    LionFitness().Value += closeness * CHASE_REWARD * deltaTime;
 
-						if (!EcsManager.HasComponent<AlarmTriggerComponent>(targetEntity))
-						{
-							EcsManager.AddComponent(targetEntity, new AlarmTriggerComponent());
-						}
+                    Fsm().transitionTransitionsFlag = TransitionsFlags.ToPathing;
+                    return;
+                }
 
-						break;
-				}
+                switch (Behaviour().Behaviour)
+                {
+                    case AnimalBehaviourType.HuntRabbit:
+                        LionFitness().Value += FOOD_RABBIT;
+                        EcsManager.AddComponent(targetEntity, new DestroyComponent());
+                        break;
 
-				Behaviour().Behaviour = AnimalBehaviourType.None;
-				Movement().TargetId = 0;
-			});
-		}
+                    case AnimalBehaviourType.HuntCaravan:
 
-		public override void PostExecute(float deltaTime)
-		{
-			entityThinkingComponents = null;
-			entityTypesComponents = null;
+                        InventoryComponent inventory = inventoryComponents[targetEntity];
 
-			behaviourComponents = null;
-			lionSenseComponents = null;
+                        LionFitness().Value += inventory.Food;
+                        inventory.Food = 0;
 
-			movementComponents = null;
-			positionComponents = null;
+                        if (!EcsManager.HasComponent<AlarmTriggerComponent>(targetEntity))
+                        {
+                            EcsManager.AddComponent(targetEntity, new AlarmTriggerComponent());
+                        }
 
-			fitnessComponents = null;
-			inventoryComponents = null;
+                        GridGraphComponent graph = EcsManager.GetComponent<GridGraphComponent>(graphEntity);
 
-			fsmComponents = null;
+                        fsmComponents[targetEntity].transitionTransitionsFlag = TransitionsFlags.ToBroken;
+                        EcsManager.AddComponent(targetEntity, EcsEntityComponent.Seed(VoronoiGroup.Construction, true));
+                        List<ReservationSlot> slots = ResourceUtility.CreateResourceSlots(EcsManager, graph, (int)positionComponents[targetEntity].Position.X, (int)positionComponents[targetEntity].Position.Y);
+                        EcsManager.AddComponent(targetEntity, EcsEntityComponent.ConstructionSite(EcsEntityComponent.Slots(slots)));
+                        EcsManager.AddComponent(targetEntity, EcsEntityComponent.ConstructionProgress(40, 40));
 
-			entityExecute.Clear();
-		}
+                        break;
+                }
 
-		public override void Dispose()
-		{
-			entityThinkingComponents = null;
-			entityTypesComponents = null;
+                Behaviour().Behaviour = AnimalBehaviourType.None;
+                Movement().TargetId = 0;
+            });
+        }
 
-			behaviourComponents = null;
-			lionSenseComponents = null;
+        public override void PostExecute(float deltaTime)
+        {
+            entityThinkingComponents = null;
+            entityTypesComponents = null;
 
-			movementComponents = null;
-			positionComponents = null;
+            behaviourComponents = null;
+            lionSenseComponents = null;
 
-			fitnessComponents = null;
-			inventoryComponents = null;
+            movementComponents = null;
+            positionComponents = null;
 
-			fsmComponents = null;
+            fitnessComponents = null;
+            inventoryComponents = null;
 
-			entityExecute = null;
-		}
-	}
+            fsmComponents = null;
+
+            simulationComponents = null;
+
+            entityExecute.Clear();
+        }
+
+        public override void Dispose()
+        {
+            entityThinkingComponents = null;
+            entityTypesComponents = null;
+
+            behaviourComponents = null;
+            lionSenseComponents = null;
+
+            movementComponents = null;
+            positionComponents = null;
+
+            fitnessComponents = null;
+            inventoryComponents = null;
+
+            fsmComponents = null;
+
+            entityExecute = null;
+        }
+    }
 }

@@ -20,5 +20,7 @@ namespace CitosIALib.Agents
 
 		Death,
 		Corpse,
+		
+		Broken,
 	}
 }

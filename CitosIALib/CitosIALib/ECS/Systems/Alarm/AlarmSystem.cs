@@ -53,11 +53,11 @@ namespace CitosIALib.ECS.Systems
 
 				if (!alarm.UnitsCollected)
 				{
-					alarm.TotalUnits = shelterComponents.Count;
-					alarm.ShelteredUnits = 0;
+					// alarm.TotalUnits = shelterComponents.Count;
+					// alarm.ShelteredUnits = 0;
 					alarm.UnitsCollected = true;
 
-					//Log.LogMessage($"Alarm started. Units: {alarm.TotalUnits}");
+					Log.LogMessage($"Alarm started. Units: {alarm.TotalUnits}");
 				}
 
 				UpdateShelteredUnits(alarm);
@@ -99,12 +99,8 @@ namespace CitosIALib.ECS.Systems
 
 		private void UpdateAlarmTimer(AlarmComponent alarm, float deltaTime)
 		{
-			if (alarm.TotalUnits == 0)
-			{
-				return;
-			}
 
-			if (alarm.ShelteredUnits == alarm.TotalUnits)
+			if (alarm.UnitsCollected)
 			{
 				alarm.CurrentShelteredTimer += deltaTime;
 			}
@@ -123,7 +119,7 @@ namespace CitosIALib.ECS.Systems
 
 		private void DisableAlarm(AlarmComponent alarm)
 		{
-			//Log.LogMessage("Disable Alarm");
+			Log.LogMessage("Disable Alarm");
 
 			alarm.Active = false;
 			alarm.CurrentShelteredTimer = 0f;
@@ -140,6 +136,11 @@ namespace CitosIALib.ECS.Systems
 				VoronoiRequestComponent request() => voronoiRequestComponents[entity];
 				FSMComponent fsm() => fsmComponents[entity];
 				JobComponent job() => jobComponents[entity];
+
+				if (fsm().currentBehaviour == Behaviours.Broken)
+				{
+					continue;
+				}
 
 				if (caravanComponents.TryGetValue(entity, out CaravanComponent caravan))
 				{

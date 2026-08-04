@@ -66,6 +66,11 @@ namespace CitosIALib.ECS.Systems
 				FSMComponent fsm() => fsmComponents[entity];
 				JobComponent job() => jobComponents[entity];
 
+				if (fsm().currentBehaviour == Behaviours.Broken)
+				{
+					return;
+				}
+
 				if (job().CurrentAction == JobType.Refuge)
 				{
 					return;
