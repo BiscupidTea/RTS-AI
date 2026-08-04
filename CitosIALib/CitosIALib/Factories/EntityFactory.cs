@@ -11,9 +11,9 @@ namespace CitosIALib.Factories
 	public static class EntityFactory
 	{
 		private const float NeighborRadius = 1.2f;
-		private const float MaxOffset = 0.25f;
+		private const float MaxOffset = 0.5f;
 
-		private const float SeparationWeight = 1.0f;
+		private const float SeparationWeight = 2.0f;
 		private const float CohesionWeight = 0.25f;
 		private const float AlignmentWeight = 0.25f;
 		private const float DirectionWeight = 1.0f;

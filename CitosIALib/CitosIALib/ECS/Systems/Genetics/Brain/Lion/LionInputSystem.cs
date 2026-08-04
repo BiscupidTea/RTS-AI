@@ -58,6 +58,8 @@ namespace CitosIALib.ECS.Systems
 
 		public override void Execute(float deltaTime)
 		{
+			
+			//TODO: Pasar limite de maximo trheats
 			Parallel.ForEach(entityExecute, pair =>
 			{
 				uint Entity() => pair;

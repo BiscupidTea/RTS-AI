@@ -167,6 +167,7 @@ namespace CitosIALib.ECS.Systems
 				//nota mental:
 				//el stackalloc reserva memoria en el stack en lugar del heap, esto me sirve para evitar [escribir muchas veces = caca rendimiento]
 				//el span accede a una memoria existente, en este caso al array que se esta creando ahi 
+				//TODO ESTO PUEDEGENERAR MEMORY LEAK 
 				Span<int> neighbours = stackalloc int[4];
 				int neighbourCount = GraphUtility.GetNeighbourIndices(gridGraphComponent, current.Index, neighbours);
 

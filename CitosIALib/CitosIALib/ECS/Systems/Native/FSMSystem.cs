@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CitosIALib.Agents;
 using CitosIALib.ECS.Components;
@@ -7,8 +8,25 @@ namespace CitosIALib.ECS.Systems
 {
 	public class FSMSystem : ECSSystem
 	{
+		private Dictionary<TransitionsFlags, Behaviours> behavioursMap;
+
 		public override void Initialize()
 		{
+			behavioursMap = new Dictionary<TransitionsFlags, Behaviours>();
+			behavioursMap.Add(TransitionsFlags.ToIdle, Behaviours.Idle);
+			behavioursMap.Add(TransitionsFlags.ToSearch, Behaviours.Search);
+			behavioursMap.Add(TransitionsFlags.ToReserve, Behaviours.Reserve);
+			behavioursMap.Add(TransitionsFlags.ToPathing, Behaviours.Pathing);
+			behavioursMap.Add(TransitionsFlags.ToMove, Behaviours.Move);
+			behavioursMap.Add(TransitionsFlags.ToCollectResources, Behaviours.CollectResources);
+			behavioursMap.Add(TransitionsFlags.ToTransferResources, Behaviours.TransferResources);
+			behavioursMap.Add(TransitionsFlags.ToBuild, Behaviours.Build);
+			behavioursMap.Add(TransitionsFlags.ToStrike, Behaviours.Strike);
+			behavioursMap.Add(TransitionsFlags.ToDeath, Behaviours.Death);
+			behavioursMap.Add(TransitionsFlags.ToCorpse, Behaviours.Corpse);
+			behavioursMap.Add(TransitionsFlags.ToEat, Behaviours.Eat);
+			behavioursMap.Add(TransitionsFlags.ToEscape, Behaviours.Escape);
+			behavioursMap.Add(TransitionsFlags.ToBroken, Behaviours.Broken);
 		}
 
 		public override void PreExecute(float deltaTime)
@@ -21,54 +39,13 @@ namespace CitosIALib.ECS.Systems
 			Parallel.ForEach(fsmComponents, pair =>
 			{
 				FSMComponent fsm = pair.Value;
-
-				switch (fsm.transitionTransitionsFlag)
+				
+				if (fsm.transitionTransitionsFlag == TransitionsFlags.None)
 				{
-					case TransitionsFlags.None:
-						break;
-					case TransitionsFlags.ToIdle:
-						fsm.currentBehaviour = Behaviours.Idle;
-						break;
-					case TransitionsFlags.ToSearch:
-						fsm.currentBehaviour = Behaviours.Search;
-						break;
-					case TransitionsFlags.ToReserve:
-						fsm.currentBehaviour = Behaviours.Reserve;
-						break;
-					case TransitionsFlags.ToPathing:
-						fsm.currentBehaviour = Behaviours.Pathing;
-						break;
-					case TransitionsFlags.ToMove:
-						fsm.currentBehaviour = Behaviours.Move;
-						break;
-					case TransitionsFlags.ToCollectResources:
-						fsm.currentBehaviour = Behaviours.CollectResources;
-						break;
-					case TransitionsFlags.ToTransferResources:
-						fsm.currentBehaviour = Behaviours.TransferResources;
-						break;
-					case TransitionsFlags.ToBuild:
-						fsm.currentBehaviour = Behaviours.Build;
-						break;
-					case TransitionsFlags.ToStrike:
-						fsm.currentBehaviour = Behaviours.Strike;
-						break;
-					case TransitionsFlags.ToDeath:
-						fsm.currentBehaviour = Behaviours.Death;
-						break;
-					case TransitionsFlags.ToCorpse:
-						fsm.currentBehaviour = Behaviours.Corpse;
-						break;
-					case TransitionsFlags.ToEat:
-						fsm.currentBehaviour = Behaviours.Eat;
-						break;
-					case TransitionsFlags.ToEscape:
-						fsm.currentBehaviour = Behaviours.Escape;
-						break;
-					default:
-						throw new ArgumentOutOfRangeException();
+					return;
 				}
-
+				
+				fsm.currentBehaviour = behavioursMap[fsm.transitionTransitionsFlag];
 				fsm.transitionTransitionsFlag = TransitionsFlags.None;
 			});
 		}

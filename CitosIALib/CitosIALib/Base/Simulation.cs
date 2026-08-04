@@ -27,7 +27,7 @@ namespace CitosIALib.Base
 			
 			int threads = Math.Max(1, Environment.ProcessorCount - 2);
 			ECSDiagnostics diagnostics = new ECSDiagnostics();
-			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(8, diagnostics));
+			ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(32, diagnostics));
 			//ServiceProvider.Instance.AddService<ECSManager>(new ECSManager(threads));
 			
 			ServiceProvider.Instance.AddService<SaveSystem>(new SaveSystem(savePath));
